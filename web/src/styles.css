@@ -3,6 +3,14 @@
 /* Tailwind only emits classes it can see. Kumo's components live in node_modules, so say so. */
 @source "../node_modules/@cloudflare/kumo/dist";
 
+/* Self-hosted type for the landing page and the stage header. Latin and Devanagari subsets only. */
+@import "@fontsource/tiro-devanagari-hindi/latin-400.css";
+@import "@fontsource/tiro-devanagari-hindi/devanagari-400.css";
+@import "@fontsource/mukta/latin-400.css";
+@import "@fontsource/mukta/latin-600.css";
+@import "@fontsource/mukta/devanagari-400.css";
+@import "@fontsource/mukta/devanagari-600.css";
+
 html, body, #root { height: 100%; }
 body { background: var(--color-kumo-canvas); color: var(--text-color-kumo-default); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", sans-serif; }
 :lang(hi) { font-family: "Noto Sans Devanagari", "Nirmala UI", ui-sans-serif, system-ui, sans-serif; }
@@ -14,3 +22,48 @@ body { background: var(--color-kumo-canvas); color: var(--text-color-kumo-defaul
 @keyframes scan { 0% { top: 22% } 50% { top: 74% } 100% { top: 22% } }
 .scanline { animation: scan 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .scanline { animation: none; top: 50%; } }
+
+/* The public site: a page from a ledger. Cool grey-blue paper, slate ink, one red for the seal. */
+.site {
+  --paper: #e8edef;
+  --paper-raised: #f4f6f6;
+  --ink: #1b2a38;
+  --ink-soft: #4a5b6a;
+  --rule: #b4c1ca;
+  --seal: #a8271f;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+  font-family: "Mukta", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.site :lang(hi) { font-family: "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif; }
+.site .display { font-family: "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif; font-weight: 400; letter-spacing: -0.01em; }
+.site a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.site a:hover { text-decoration-thickness: 2px; }
+.site a:focus-visible, .site button:focus-visible, .site summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+.site .btn { display: inline-block; background: var(--ink); color: var(--paper-raised); padding: 0.7rem 1.25rem; border-radius: 3px; font-weight: 600; text-decoration: none; }
+.site .btn:hover { background: #0f1b26; }
+.site .btn-quiet { font-weight: 600; padding: 0.7rem 0.25rem; }
+
+.site .seal {
+  color: var(--seal);
+  border: 3px solid var(--seal);
+  border-radius: 6px;
+  padding: 0.35rem 0.9rem 0.45rem;
+  text-align: center;
+  line-height: 1.1;
+  background: rgba(244, 246, 246, 0.35);
+  box-shadow: inset 0 0 0 3px rgba(244, 246, 246, 0.0), inset 0 0 0 4px var(--seal);
+  mix-blend-mode: multiply;
+  filter: url(#ink-rough);
+  transform: rotate(-7deg);
+  animation: stamp-in 420ms cubic-bezier(.2, .8, .3, 1) 900ms both;
+}
+@keyframes stamp-in {
+  from { opacity: 0; transform: rotate(-13deg) scale(1.45); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: rotate(-7deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .site .seal { animation: none; } }

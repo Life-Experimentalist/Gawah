@@ -39,3 +39,8 @@ test('robots.txt, sitemap.xml and the share image exist, and the built page has 
   assert.match(built, /rel="canonical" href="https:\/\/gawah\.vkrishna04\.me\/"/);
   assert.match(built, /og:image/);
 });
+
+test('the sitemap lists the front page and the demo stage', () => {
+  const map = read('web/public/sitemap.xml');
+  assert.match(map, /<loc>https:\/\/gawah\.vkrishna04\.me\/stage<\/loc>/);
+});

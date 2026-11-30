@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import Landing from './Landing.jsx';
 import Ledger from './Ledger.jsx';
 import PhoneApp from './PhoneApp.jsx';
 import Stage from './Stage.jsx';
@@ -11,7 +12,10 @@ function App() {
   const join = path.match(/^\/j\/([\w-]+)$/);
   if (path === '/ledger') return <Ledger />;
   if (path === '/app' || join) return <div className="mx-auto h-full max-w-md bg-kumo-canvas"><PhoneApp joinId={join?.[1]} /></div>;
-  return <Stage />;
+  // The stage used to live at "/". Links with story parameters (?s=, ?auto=, ?pace=) still land on it.
+  const legacyStage = path === '/' && ['s', 'auto', 'pace'].some((k) => new URLSearchParams(location.search).has(k));
+  if (path === '/stage' || legacyStage) return <Stage />;
+  return <Landing />;
 }
 
 createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);

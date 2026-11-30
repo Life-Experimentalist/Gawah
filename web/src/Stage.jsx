@@ -38,6 +38,7 @@ export default function Stage() {
     const fit = () => setScale(Math.max(0.45, Math.min(1, (innerHeight - 235) / (H + 22), (innerWidth - 80) / (2 * (W + 22) + 40))));
     fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit);
   }, []);
+  useEffect(() => { document.title = 'Gawah demo: two phones, one deal'; }, []);
   useEffect(() => { fetch('/demo-audio/index.json').then((r) => r.json()).then(setDurations).catch(() => {}); }, []);
   useEffect(() => {
     const on = (e) => {
@@ -172,20 +173,20 @@ export default function Stage() {
   const tabs = useMemo(() => script.scenarios.map((s) => ({ value: s.id, label: s.title })), []);
 
   return (
-    <div className="flex h-full flex-col bg-gradient-to-b from-neutral-100 to-neutral-200 text-kumo-default">
+    <div className="site flex h-full flex-col">
       <header className="flex flex-wrap items-center gap-3 px-5 py-3">
-        <strong className="mr-2 text-lg">Gawah <span lang="hi" className="font-normal text-kumo-subtle">गवाह</span></strong>
+        <a href="/" className="display mr-2 text-xl no-underline" aria-label="Gawah, back to the front page">Gawah <span lang="hi" className="text-[var(--ink-soft)]">गवाह</span></a>
         <Tabs variant="segmented" value={pick} onValueChange={(v) => { if (!running) setPick(v); }} tabs={tabs} />
-        {running ? <Button variant="secondary" icon={<Stop weight="fill" />} onClick={stop}>Stop</Button> : <Button variant="primary" icon={<Play weight="fill" />} onClick={play} data-play>Play this story</Button>}
-        <span className="hidden text-sm text-kumo-subtle lg:block">{sc.blurb}</span>
-        <nav className="ml-auto flex gap-2 text-sm"><a className="underline" href="/app" target="_blank" rel="noreferrer">Use it yourself</a><a className="underline" href="/ledger">Ledger</a></nav>
+        {running ? <Button variant="secondary" icon={<Stop weight="fill" />} onClick={stop}>Stop</Button> : <button type="button" className="btn cursor-pointer items-center gap-2 border-0" style={{ display: "inline-flex" }} onClick={play} data-play><Play weight="fill" />Play this story</button>}
+        <span className="hidden text-sm text-[var(--ink-soft)] lg:block">{sc.blurb}</span>
+        <nav className="ml-auto flex gap-4 text-sm"><a href="/app" target="_blank" rel="noreferrer">Use it yourself</a><a href="/ledger">Ledger</a></nav>
       </header>
       <main className="flex min-h-0 flex-1 items-start justify-center gap-10 px-4 pb-2">
         <Phone ref={frames.a} src="/app?dev=a&embed=1" scale={scale} name={sc.a.name} role="A" sub={aSub} glow={glow === 'a'} />
         <Phone ref={frames.b} src="/app?dev=b&embed=1" scale={scale} name={sc.b.name} role="B" sub={bSub} glow={glow === 'b'} />
       </main>
       <p role="status" aria-live="polite" className="mx-auto mb-3 min-h-[3.25rem] max-w-3xl px-5 text-center text-[17px] leading-snug" data-caption>{caption}</p>
-      <p className="pb-2 text-center text-xs text-kumo-subtle">Spoken lines in these stories are prepared voice clips and are marked “demo” on the deal. The recording, the rules, the approvals and the ledger are real. Gawah is a shared record, not a legal contract.</p>
+      <p className="pb-2 text-center text-xs text-[var(--ink-soft)]">Spoken lines in these stories are prepared voice clips and are marked “demo” on the deal. The recording, the rules, the approvals and the ledger are real. Gawah is a shared record, not a legal contract.</p>
       {brief && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/55 p-6" role="dialog" aria-label="Lawyer brief">
           <div className="flex h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
