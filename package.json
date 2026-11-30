@@ -4,6 +4,25 @@
   "private": true,
   "type": "module",
   "description": "Gawah: a voice witness for spoken agreements. Rules first, AI only where speech needs it.",
+  "homepage": "https://gawah.vkrishna04.me",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Life-Experimentalist/Gawah.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Life-Experimentalist/Gawah/issues"
+  },
+  "keywords": [
+    "voice",
+    "hindi",
+    "india",
+    "spoken-agreement",
+    "witness",
+    "ledger",
+    "hash-chain",
+    "express",
+    "react"
+  ],
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
