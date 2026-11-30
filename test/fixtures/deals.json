@@ -1,0 +1,22 @@
+[
+  { "say": "Main Ramesh ko 50,000 dunga, 30 din mein", "expect": [{ "kind": "credit", "amount": 50000, "dueInDays": 30 }] },
+  { "say": "Mujhe 20 hazaar udhaar chahiye, do mahine mein lauta dunga", "expect": [{ "kind": "credit", "amount": 20000, "dueInDays": 60 }] },
+  { "say": "I will pay 45,000 rupees in 30 days", "expect": [{ "amount": 45000, "dueInDays": 30 }] },
+  { "say": "dedh sau rupaye roz", "expect": [{ "kind": "daily_rate", "amount": 150 }] },
+  { "say": "do hazaar advance mila", "expect": [{ "kind": "advance", "amount": 2000 }] },
+  { "say": "10 din kaam kiya", "expect": [{ "kind": "days_worked", "daysWorked": 10 }] },
+  { "say": "pachas hazaar ka maal diya, pandrah din mein paisa dena", "expect": [{ "amount": 50000, "dueInDays": 15 }] },
+  { "say": "Deposit 25,000 rupees, kiraya 8,000 mahine ka", "expect": [{ "kind": "deposit", "amount": 25000 }, { "amount": 8000 }] },
+  { "say": "paanch sau rupaye roz milenge", "expect": [{ "kind": "daily_rate", "amount": 500 }] },
+  { "say": "1.5 lakh ka loan hai, 6 mahine mein", "expect": [{ "kind": "credit", "amount": 150000, "dueInDays": 180 }] },
+  { "say": "dhai hazaar advance de diya", "expect": [{ "kind": "advance", "amount": 2500 }] },
+  { "say": "Sabko 600 rupaye roz milenge", "expect": [{ "kind": "daily_rate", "amount": 600 }] },
+  { "say": "20 bori cement aaya", "expect": [{ "kind": "material", "quantity": 20 }] },
+  { "say": "teen sau rupaye", "expect": [{ "amount": 300 }] },
+  { "say": "Saturday ko 4000 rupaye dunga", "expect": [{ "kind": "credit", "amount": 4000 }] },
+  { "say": "sava lakh rupaye udhaar, ek saal mein", "expect": [{ "kind": "credit", "amount": 125000, "dueInDays": 365 }] },
+  { "say": "pandrah din kaam kiya, do hazaar advance liya", "expect": [{ "kind": "days_worked", "daysWorked": 15 }, { "kind": "advance", "amount": 2000 }] },
+  { "say": "Rs 7,500 per month, deposit 15,000", "expect": [{ "amount": 7500 }, { "kind": "deposit", "amount": 15000 }] },
+  { "say": "ek hazaar rupaye peshgi", "expect": [{ "kind": "advance", "amount": 1000 }] },
+  { "say": "the rate is 800 rupees a day for 12 days", "expect": [{ "kind": "daily_rate", "amount": 800 }, { "kind": "days_worked", "daysWorked": 12 }] }
+]

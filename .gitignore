@@ -1,0 +1,12 @@
+node_modules/
+.env
+data/*.jsonl
+*.log
+keys.txt
+*.keys
+.env.public
+video/
+data/
+public/offline/
+.secrets/
+.wrangler/

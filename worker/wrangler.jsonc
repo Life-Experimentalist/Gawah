@@ -1,0 +1,16 @@
+{
+  // Demo-only copy of Gawah on Cloudflare Workers (free plan). Same Express app as the repo, DEMO_ONLY on.
+  "name": "gawah-demo",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-19",
+  "alias": { "iconv-lite": "./shims/iconv-lite.js" },
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../public",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/healthz"]
+  },
+  "durable_objects": { "bindings": [{ "name": "DEMO", "class_name": "GawahDemo" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GawahDemo"] }],
+  "routes": [{ "pattern": "gawah.vkrishna04.me", "custom_domain": true }]
+}

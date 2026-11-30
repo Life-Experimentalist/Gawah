@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "@cloudflare/kumo/styles/tailwind";
+/* Tailwind only emits classes it can see. Kumo's components live in node_modules, so say so. */
+@source "../node_modules/@cloudflare/kumo/dist";
+
+html, body, #root { height: 100%; }
+body { background: var(--color-kumo-canvas); color: var(--text-color-kumo-default); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", sans-serif; }
+:lang(hi) { font-family: "Noto Sans Devanagari", "Nirmala UI", ui-sans-serif, system-ui, sans-serif; }
+
+@keyframes rec-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+.rec-dot { animation: rec-pulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+
+@keyframes scan { 0% { top: 22% } 50% { top: 74% } 100% { top: 22% } }
+.scanline { animation: scan 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .scanline { animation: none; top: 50%; } }

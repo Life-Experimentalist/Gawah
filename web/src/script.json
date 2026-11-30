@@ -1,0 +1,127 @@
+{
+  "scenarios": [
+    {
+      "id": "loan",
+      "title": "A loan between neighbours",
+      "blurb": "Scan, see earlier gawahs, speak, send, hear it explained, approve, then amend.",
+      "level": "casual",
+      "a": {
+        "name": "Ramesh",
+        "lang": "hi"
+      },
+      "b": {
+        "name": "Meera",
+        "lang": "en"
+      },
+      "prior": {
+        "text": "मैंने मीरा को पाँच सौ रुपये उधार दिए। सात दिन में वापस देने हैं।",
+        "clip": "loan-prior"
+      },
+      "say": {
+        "clip": "loan-say",
+        "text": "मैंने मीरा को दो हज़ार रुपये उधार दिए। पंद्रह दिन में वापस देने हैं।",
+        "translation": {
+          "en": "I lent Meera two thousand rupees. She has to return it in fifteen days."
+        },
+        "summary": {
+          "hi": "रमेश ने मीरा को ₹2,000 उधार दिए। मीरा 15 दिन में लौटाएँगी।",
+          "en": "Ramesh lent Meera ₹2,000. Meera will return it in 15 days."
+        },
+        "explainClip": "loan-explain",
+        "explain": "Ramesh recorded this deal with you. Here is what they said it comes to. Credit two thousand rupees, due in fifteen days. If this is right, press Approve. If not, ask for a change."
+      },
+      "amend": {
+        "clip": "loan-amend",
+        "text": "अब बीस दिन में वापस देना है।",
+        "translation": {
+          "en": "Now it has to be returned in twenty days."
+        },
+        "summary": {
+          "hi": "बदलाव: अब 20 दिन में वापसी, पहले 15 दिन थी।",
+          "en": "Change: repayment is now due in 20 days, it was 15."
+        },
+        "explainClip": "loan-amend-explain",
+        "explain": "Ramesh recorded this deal with you. This changes an earlier deal. Here is what they said it comes to. Credit two thousand rupees, due in twenty days. If this is right, press Approve. If not, ask for a change."
+      }
+    },
+    {
+      "id": "care",
+      "title": "A large loan, nothing left open",
+      "blurb": "Both speak Hindi. The questions for an important deal are answered or skipped on purpose.",
+      "level": "important",
+      "a": {
+        "name": "Sunita",
+        "lang": "hi"
+      },
+      "b": {
+        "name": "Karan",
+        "lang": "hi"
+      },
+      "prior": null,
+      "say": {
+        "clip": "care-say",
+        "text": "मैंने करण को पचास हज़ार रुपये उधार दिए। तीन महीने में वापस देने हैं।",
+        "translation": {
+          "en": "I lent Karan fifty thousand rupees. He has to return it in three months."
+        },
+        "summary": {
+          "hi": "सुनीता ने करण को ₹50,000 उधार दिए। करण तीन महीने में लौटाएँगे।",
+          "en": "Sunita lent Karan ₹50,000. Karan will return it in three months."
+        },
+        "explainClip": "care-explain",
+        "explain": "Sunita ने आपके साथ यह सौदा दर्ज किया है। उनके अनुसार: उधार पचास हज़ार रुपये, नब्बे दिन में। इन बातों पर भी सहमति बनी: भुगतान: UPI; देर होने पर: पहले बात करेंगे; विवाद होने पर: किसी भरोसेमंद तीसरे से पूछेंगे (नाम बताएँ): सरपंच रामलाल जी; गवाह: पड़ोसी गोपाल। इन बातों को उन्होंने जानबूझकर छोड़ा है: क्या कोई इसे रद्द कर सकता है? कितनी सूचना के साथ?। अगर यह सही है तो अप्रूव दबाएँ। नहीं तो बदलाव माँगें।"
+      },
+      "answers": [
+        {
+          "item": "payment_mode",
+          "choice": "upi"
+        },
+        {
+          "item": "late",
+          "choice": "talk"
+        },
+        {
+          "item": "dispute",
+          "choice": "third",
+          "text": "सरपंच रामलाल जी"
+        },
+        {
+          "item": "cancel",
+          "skip": true
+        },
+        {
+          "item": "witness",
+          "text": "पड़ोसी गोपाल"
+        }
+      ]
+    },
+    {
+      "id": "lawyer",
+      "title": "Land: a lawyer is needed",
+      "blurb": "Gawah stops before sending and prepares a brief for a lawyer.",
+      "level": "important",
+      "a": {
+        "name": "Anita",
+        "lang": "en"
+      },
+      "b": {
+        "name": "Ravi",
+        "lang": "hi"
+      },
+      "prior": null,
+      "say": {
+        "clip": "lawyer-say",
+        "text": "I am selling my plot of land to Ravi for five lakh rupees.",
+        "translation": {
+          "hi": "मैं अपना ज़मीन का प्लॉट रवि को पाँच लाख रुपये में बेच रही हूँ।"
+        },
+        "summary": {
+          "en": "Anita is selling her plot of land to Ravi for ₹5,00,000.",
+          "hi": "अनीता अपना ज़मीन का प्लॉट रवि को ₹5,00,000 में बेच रही हैं।"
+        },
+        "explainClip": null,
+        "explain": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,372 @@
+// One deal between two people, from "I will tell Gawah" to a sealed record.
+//
+//   draft --send--> sent --approve--> filed          (B approves; A approved by sending)
+//     ^               |
+//     +--ask change---+        draft/sent --cancel--> cancelled
+//
+// A speaks (or types) the deal. Rules find the terms (src/extract.js), a checklist asks the
+// questions the chosen strictness calls for (src/checklist.js), and fixed rules say whether a lawyer
+// should see it (src/lawyer.js). Audio is stored as proof and its SHA-256 goes into the record.
+// A model may translate or summarise (src/providers.js), labelled as such. It never decides a term,
+// an approval, or what is filed.
+
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { extractTerms, familyOf, parseCorrections } from './extract.js';
+import { LEVELS, applyAnswer, blocking, buildChecklist, clauseText } from './checklist.js';
+import { briefData, briefHtml, briefMarkdown, lawyerCheck } from './lawyer.js';
+import { describeTerm, explainText } from './messages.js';
+import { bumpFor, diffTerms, labelFor } from './versioning.js';
+
+const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+const fail = (message, status = 400) => Object.assign(new Error(message), { status });
+const MAX_AUDIO = 25 * 1024 * 1024;
+
+/** A later statement replaces earlier terms of the same kind. Everything else stays. */
+export function mergeTerms(existing, incoming, pendingDue = null) {
+  const families = new Set(incoming.map(familyOf));
+  const kept = existing.filter((t) => !families.has(familyOf(t)));
+  const merged = [...kept, ...incoming.map((t) => ({ ...t }))];
+  if (pendingDue != null) {
+    // A due date with nothing to attach to goes to the first amount that has none. If every amount
+    // already has one, the newest due date replaces the last (that is how an amendment changes it).
+    const open = merged.find((t) => t.amount != null && t.dueInDays == null && t.kind !== 'advance');
+    const target = open ?? [...merged].reverse().find((t) => t.amount != null && t.kind !== 'advance');
+    if (target) target.dueInDays = pendingDue;
+  }
+  return merged;
+}
+
+/** "30 nahi, 45 din": change a number that is already in the terms. */
+function applyCorrections(terms, text) {
+  const out = terms.map((t) => ({ ...t }));
+  for (const { from, to } of parseCorrections(text)) {
+    for (const t of out) for (const f of ['amount', 'dueInDays', 'daysWorked', 'quantity']) if (t[f] === from) t[f] = to;
+  }
+  return out;
+}
+
+export class DealStore {
+  constructor({ dir, records, people, policy, providers, now = () => new Date(), demoOnly = false, defaultStrictness = 'standard' }) {
+    this.dir = path.join(dir, 'deals');
+    this.audioDir = path.join(dir, 'audio');
+    Object.assign(this, { records, people, policy, providers, now, demoOnly, defaultStrictness });
+    this.cache = new Map();
+    fs.mkdirSync(this.dir, { recursive: true });
+    for (const f of fs.readdirSync(this.dir)) {
+      if (f.endsWith('.json')) {
+        const d = JSON.parse(fs.readFileSync(path.join(this.dir, f), 'utf8'));
+        this.cache.set(d.id, d);
+      }
+    }
+    this.nextId = Math.max(0, ...this.cache.keys()) + 1;
+  }
+
+  #save(d) {
+    d.updatedAt = this.now().toISOString();
+    fs.writeFileSync(path.join(this.dir, `${d.id}.json`), JSON.stringify(d));
+    this.cache.set(d.id, d);
+    return d;
+  }
+
+  get(id, personId) {
+    const d = this.cache.get(Number(id));
+    if (!d) throw fail('Deal not found.', 404);
+    if (personId && !d.parties.some((p) => p.id === personId)) throw fail('This deal is not yours.', 403);
+    return d;
+  }
+
+  #actor(d, personId) {
+    const me = d.parties.find((p) => p.id === personId);
+    if (!me) throw fail('This deal is not yours.', 403);
+    return { me, other: d.parties.find((p) => p.id !== personId) };
+  }
+
+  create({ by, withId, strictness, amends = null, consent, demo = false }) {
+    if (this.demoOnly && demo !== true) throw fail('This public copy only plays the labelled demos. To keep real deals, run it yourself with docker compose up.', 403);
+    if (!this.people.linked(by, withId)) throw fail('Scan their code first, so you are connected.', 403);
+    if (consent !== true) throw fail('Everyone being recorded must agree first. Tick the box to say they have.');
+    const level = LEVELS.includes(strictness) ? strictness : this.defaultStrictness;
+    let terms = [];
+    let amendsId = null;
+    if (amends != null) {
+      const rec = this.records.get(Number(amends));
+      if (!rec) throw fail('That record does not exist.', 404);
+      const ids = (rec.parties ?? []).map((p) => p.id);
+      if (!ids.includes(by) || !ids.includes(withId)) throw fail('You are not part of that record.', 403);
+      const newest = this.records.latestOf(rec.id);
+      if (newest.id !== rec.id) throw fail(`Record #${rec.id} was already amended by #${newest.id}. Amend the newest version.`, 409);
+      if (this.demoOnly && !rec.demo) throw fail('On this public copy only demo records can be amended.', 403);
+      terms = rec.terms.filter((t) => t.kind !== 'clause' || t.key).map((t) => ({ ...t }));
+      amendsId = rec.id;
+    }
+    const a = this.people.publicOf(by);
+    const b = this.people.publicOf(withId);
+    const d = {
+      id: this.nextId++, createdAt: this.now().toISOString(), by, strictness: level, demo, amends: amendsId,
+      parties: [a, b], consent: { recording: { by, at: this.now().toISOString() } },
+      status: 'draft', utterances: [], clips: [], terms, flags: [], translation: null, ai: { summary: null, extra: [] },
+      checklist: [], lawyer: { level: 'none', reasons: [] }, approvals: {}, note: null, record: null, rev: 1,
+    };
+    this.#refresh(d);
+    return this.#save(d);
+  }
+
+  /** Rebuild everything that is computed from the words and the answers. */
+  #refresh(d) {
+    d.checklist = buildChecklist({ level: d.strictness, terms: d.terms, flags: d.flags, previous: d.checklist, extra: d.ai.extra });
+    d.lawyer = lawyerCheck({ text: d.utterances.map((u) => u.text).join(' '), terms: d.terms, policy: this.policy });
+    d.rev += 1;
+  }
+
+  #clip(d, { wav, mime = 'audio/wav', by, kind }) {
+    if (!wav?.length) return null;
+    if (wav.length > MAX_AUDIO) throw fail('That recording is too long. Keep it under about 6 minutes.', 413);
+    const hash = sha256(wav);
+    fs.mkdirSync(this.audioDir, { recursive: true });
+    const file = path.join(this.audioDir, `${hash}.${mime.includes('webm') ? 'webm' : 'wav'}`);
+    if (!fs.existsSync(file)) fs.writeFileSync(file, wav);
+    d.clips.push({ sha256: hash, bytes: wav.length, mime, by, kind, at: this.now().toISOString() });
+    return hash;
+  }
+
+  clipFile(d, hash) {
+    const c = d.clips.find((x) => x.sha256 === hash);
+    if (!c) throw fail('Recording not found.', 404);
+    return { file: path.join(this.audioDir, `${hash}.${c.mime.includes('webm') ? 'webm' : 'wav'}`), mime: c.mime };
+  }
+
+  /** The person who started the deal says (or types) what was agreed. */
+  async addStatement(id, personId, { text, via = 'voice', wav, mime, sttLang, demoExtras }) {
+    const d = this.get(id, personId);
+    if (d.status !== 'draft') throw fail('This deal has already been sent. Ask for a change first.');
+    if (personId !== d.by) throw fail('Only the person who started this deal can add to it.', 403);
+    const { me } = this.#actor(d, personId);
+    if (via === 'demo' && !d.demo) throw fail('Demo lines are only for demo deals.', 403);
+    const clip = this.#clip(d, { wav, mime, by: personId, kind: 'statement' });
+    let said = String(text ?? '').trim();
+    let provider = null;
+    if (!said && wav?.length && this.providers.stt.available) {
+      try {
+        ({ text: said, provider } = await this.providers.stt.transcribe({ wav, lang: sttLang ?? me.lang }));
+      } catch (e) {
+        throw fail(`Could not turn the recording into words (${e.message}). Type it instead.`, 502);
+      }
+    }
+    if (!said) throw fail('Nothing was heard. Try again, or type it.');
+    if (said.length > 4000) throw fail('That is too long for one go. Say it in parts.');
+    d.utterances.push({ by: personId, text: said, lang: me.lang, via, at: this.now().toISOString(), clip, ...(provider ? { provider } : {}) });
+    // "30 nahi, 45": a correction changes the numbers already there. It is not a new term.
+    const corrected = applyCorrections(d.terms, said);
+    const isCorrection = JSON.stringify(corrected) !== JSON.stringify(d.terms);
+    const found = isCorrection ? { terms: [], flags: [], pendingDue: null } : extractTerms(said);
+    d.terms = mergeTerms(corrected, found.terms, found.pendingDue);
+    // Flags are numbers the rules could not place. They stay until the person says what they were.
+    d.flags = [...d.flags, ...found.flags.filter((f) => !d.flags.some((x) => x.value === f.value))];
+    this.#refresh(d);
+    d.translation = null;
+    d.ai.summary = null;
+    // A demo deal may carry scripted stand-ins for the translation and the AI summary, labelled as such.
+    if (d.demo && demoExtras) {
+      if (demoExtras.translation) d.translation = { ...demoExtras.translation, provider: 'demo script' };
+      if (demoExtras.summary) d.ai.summary = { ...demoExtras.summary, provider: 'demo script' };
+    }
+    this.#save(d);
+    await this.#enrich(d);
+    return d;
+  }
+
+  /** Translation and AI summary: labelled, best effort, never part of the filed terms. */
+  async #enrich(d) {
+    if (!this.providers.llm.available || !d.utterances.length) return;
+    const joined = d.utterances.map((u) => u.text).join(' ');
+    const from = d.parties[0].lang;
+    const to = from === 'hi' ? 'en' : 'hi';
+    const plain = d.terms.filter((t) => t.kind !== 'clause');
+    const jobs = [
+      this.providers.llm.translate(joined, from, to).then((t) => { d.translation = { [to]: t.text, provider: t.provider }; }),
+      ...[from, to].map((lang) => this.providers.llm.summarize({ transcript: joined, terms: plain, lang }).then((r) => { d.ai.summary = { ...(d.ai.summary ?? {}), [lang]: r.text, provider: r.provider }; })),
+    ];
+    await Promise.allSettled(jobs);
+    this.#save(d);
+  }
+
+  /** Optional: ask a model for extra questions. Only on an "important" deal or when asked. */
+  async suggestQuestions(id, personId) {
+    const d = this.get(id, personId);
+    if (personId !== d.by || d.status !== 'draft') throw fail('Only the person writing this deal can ask for more questions.', 403);
+    if (!this.providers.llm.available) throw fail('No AI provider is set up on this server, so only the built-in questions are available.', 501);
+    const known = d.checklist.map((i) => i.q.en);
+    const found = await this.providers.llm.extraQuestions({ transcript: d.utterances.map((u) => u.text).join(' '), terms: d.terms.filter((t) => t.kind !== 'clause'), known });
+    const have = new Set(d.ai.extra.map((e) => e.en));
+    for (const q of found) if (!have.has(q.en)) d.ai.extra.push({ id: `ai:${d.ai.extra.length + 1}`, en: q.en, hi: q.hi });
+    this.#refresh(d);
+    return this.#save(d);
+  }
+
+  answer(id, personId, itemId, answer) {
+    const d = this.get(id, personId);
+    if (personId !== d.by || d.status !== 'draft') throw fail('Only the person writing this deal can answer the questions.', 403);
+    const item = d.checklist.find((i) => i.id === itemId);
+    if (!item) throw fail('That question is not on the list.', 404);
+    const { terms, status } = applyAnswer(item, answer, d.terms);
+    d.terms = terms;
+    if (item.key === 'flag' || item.ai || item.id === 'amount') d.flags = d.flags.filter((f) => `flag:${f.value}` !== item.id);
+    this.#refresh(d);
+    const now = d.checklist.find((i) => i.id === itemId);
+    if (now) {
+      // A skip, or a flag that was settled, is kept as the person's decision.
+      if (status === 'waived') now.status = 'waived';
+      if (item.key === 'flag' && status === 'fixed') now.status = 'fixed';
+      if (status === 'waived') now.waivedBy = personId;
+    }
+    return this.#save(d);
+  }
+
+  /** A sends it to B. Sending is A's approval. */
+  send(id, personId) {
+    const d = this.get(id, personId);
+    if (personId !== d.by || d.status !== 'draft') throw fail('Only the person writing a draft can send it.', 403);
+    if (!d.utterances.length && !d.amends) throw fail('Say or type the deal first.');
+    if (d.lawyer.level === 'required') throw fail('This is beyond what Gawah should witness. Download the lawyer brief and take it to a lawyer.', 422);
+    const open = blocking(d.checklist);
+    if (open.length) throw fail(`Answer or skip these first: ${open.map((i) => i.q.en).join(' | ')}`, 422);
+    if (!d.terms.length) throw fail('No terms were found. Add an amount.');
+    if (d.amends != null) {
+      const old = this.records.get(d.amends);
+      if (!bumpFor(diffTerms(old.terms ?? [], d.terms))) throw fail('Nothing has changed yet, so there is nothing to amend. Say what changed.');
+    }
+    d.approvals = { [personId]: { at: this.now().toISOString(), via: 'send' } };
+    d.status = 'sent';
+    d.note = null;
+    return this.#save(d);
+  }
+
+  /** B approves. With A's approval already in, the deal is sealed in the ledger. */
+  approve(id, personId, { wav, mime, via = 'tap' } = {}) {
+    const d = this.get(id, personId);
+    if (d.status !== 'sent') throw fail('There is nothing to approve right now.');
+    if (personId === d.by) throw fail('You already approved this by sending it. Waiting for the other person.');
+    const clip = this.#clip(d, { wav, mime, by: personId, kind: 'approval' });
+    d.approvals[personId] = { at: this.now().toISOString(), via, ...(clip ? { clip } : {}) };
+    if (d.parties.every((p) => d.approvals[p.id])) this.#seal(d);
+    return this.#save(d);
+  }
+
+  #seal(d) {
+    const rec = this.records.append({
+      status: 'complete', mode: 'one-to-one', source: 'app', dealId: d.id, demo: d.demo || undefined,
+      parties: d.parties.map((p) => ({ id: p.id, name: p.name, lang: p.lang })),
+      terms: d.terms.map(({ source, ...t }) => t),
+      strictness: d.strictness,
+      statements: d.utterances.map((u) => ({ by: u.by, lang: u.lang, text: u.text, via: u.via, at: u.at, audio: u.clip })),
+      questions: d.checklist.map((i) => ({ id: i.id, status: i.status })),
+      lawyer: d.lawyer.level === 'none' ? undefined : { level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => r.id) },
+      evidence: d.clips.map((c) => ({ sha256: c.sha256, bytes: c.bytes, mime: c.mime, by: c.by, kind: c.kind })),
+      approvals: d.approvals,
+      ...(d.amends != null ? { supersedes: d.amends } : {}),
+    }, this.now());
+    d.record = { id: rec.id, semver: rec.semver, version: rec.version, hash: rec.hash };
+    d.status = 'filed';
+  }
+
+  /** B does not agree yet. The deal goes back to A with B's note, and A's approval is withdrawn. */
+  requestChange(id, personId, note) {
+    const d = this.get(id, personId);
+    if (d.status !== 'sent') throw fail('There is nothing to change right now.');
+    if (personId === d.by) {
+      d.approvals = {};
+      d.status = 'draft';
+      d.note = null;
+      return this.#save(d);
+    }
+    d.status = 'draft';
+    d.approvals = {};
+    d.note = { by: personId, text: String(note ?? '').trim().slice(0, 300) || null, at: this.now().toISOString() };
+    return this.#save(d);
+  }
+
+  cancel(id, personId) {
+    const d = this.get(id, personId);
+    if (['filed', 'cancelled'].includes(d.status)) throw fail('This deal is already closed.');
+    d.status = 'cancelled';
+    return this.#save(d);
+  }
+
+  forPerson(personId) {
+    return [...this.cache.values()].filter((d) => d.parties.some((p) => p.id === personId)).sort((x, y) => y.id - x.id);
+  }
+
+  // ---- what each person sees ------------------------------------------------------------------
+
+  view(d, personId) {
+    const { me, other } = this.#actor(d, personId);
+    const lang = me.lang;
+    const initiator = personId === d.by;
+    const first = d.parties.find((p) => p.id === d.by);
+    const plain = d.terms.filter((t) => t.kind !== 'clause');
+    const skipped = d.checklist.filter((i) => i.status === 'waived').map((i) => i.q[lang]);
+    const q = (i) => ({ ...i, q: i.q[lang], choices: i.choices?.map((c) => ({ id: c.id, label: c[lang] })) ?? null });
+    const rec = d.record ? this.records.get(d.record.id) : null;
+    const show = (t) => describeTerm(t, lang);
+    const needsLawyer = d.lawyer.level !== 'none';
+    return {
+      id: d.id, rev: d.rev, status: d.status, strictness: d.strictness, demo: d.demo, amends: d.amends,
+      me, other, initiator, starter: first,
+      consent: d.consent,
+      terms: d.terms.map((t) => ({ kind: t.kind, text: show(t), en: describeTerm(t, 'en'), ...(lang !== 'en' ? { mine: show(t) } : {}) })),
+      termsEn: d.terms.map((t) => describeTerm(t, 'en')),
+      summary: {
+        rules: d.terms.map(show),
+        rulesEn: d.terms.map((t) => describeTerm(t, 'en')),
+        ai: d.ai.summary ? { mine: d.ai.summary[lang] ?? null, en: d.ai.summary.en ?? null, provider: d.ai.summary.provider } : null,
+      },
+      statements: d.utterances.map((u) => ({ by: d.parties.find((p) => p.id === u.by)?.name, mine: u.by === personId, lang: u.lang, text: u.text, via: u.via, at: u.at, clip: u.clip ?? null, provider: u.provider ?? null })),
+      translation: d.translation ? { en: d.translation.en ?? null, hi: d.translation.hi ?? null, provider: d.translation.provider } : null,
+      checklist: d.checklist.map(q),
+      open: blocking(d.checklist).length,
+      lawyer: { level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => r[lang]) },
+      approvals: Object.fromEntries(Object.entries(d.approvals).map(([id, v]) => [id, { at: v.at, via: v.via, name: d.parties.find((p) => p.id === id)?.name }])),
+      note: d.note ? { ...d.note, name: d.parties.find((p) => p.id === d.note.by)?.name } : null,
+      record: d.record ? { ...d.record, label: labelFor(rec ?? d.record, 'semver'), createdAt: rec?.createdAt } : null,
+      clips: d.clips.map((c) => ({ sha256: c.sha256, bytes: c.bytes, by: c.by, kind: c.kind, mine: c.by === personId })),
+      explain: explainText({ lang, from: first.name, terms: plain, clauses: d.terms.filter((t) => t.kind === 'clause').map((t) => clauseText(t, lang)), skipped, amends: d.amends != null, lawyer: needsLawyer }),
+      canSend: initiator && d.status === 'draft' && d.lawyer.level !== 'required',
+      canApprove: !initiator && d.status === 'sent',
+    };
+  }
+
+  /** Short row for a list. */
+  row(d, personId) {
+    const { other } = this.#actor(d, personId);
+    return {
+      id: d.id, status: d.status, other, initiator: personId === d.by, amends: d.amends, updatedAt: d.updatedAt ?? d.createdAt,
+      needsMe: (d.status === 'sent' && personId !== d.by) || (d.status === 'draft' && personId === d.by),
+      record: d.record,
+    };
+  }
+
+  /** Filed deals between two people: newest version of each chain, with its history count. */
+  history(a, b, lang = 'en', scheme = 'semver') {
+    const all = this.records.all();
+    const mine = all.filter((r) => (r.parties ?? []).some((p) => p.id === a) && (r.parties ?? []).some((p) => p.id === b));
+    const chains = new Map();
+    for (const r of mine) chains.set(r.chainId ?? r.id, [...(chains.get(r.chainId ?? r.id) ?? []), r]);
+    return [...chains.values()].map((rows) => {
+      const latest = rows.sort((x, y) => (x.version ?? 1) - (y.version ?? 1)).at(-1);
+      return {
+        id: latest.id, chainId: latest.chainId ?? latest.id, label: labelFor(latest, scheme), semver: latest.semver, version: latest.version ?? 1,
+        versions: rows.map((r) => ({ id: r.id, label: labelFor(r, scheme), at: r.createdAt, bump: r.bump ?? null, changes: r.changes ?? [] })),
+        terms: latest.terms.map((t) => describeTerm(t, lang)), at: latest.createdAt, demo: !!latest.demo, hash: latest.hash,
+        audio: (latest.evidence ?? []).length,
+      };
+    }).sort((x, y) => y.id - x.id);
+  }
+
+  brief(d, personId, format = 'html') {
+    this.#actor(d, personId);
+    const data = briefData(d, { record: d.record });
+    return format === 'md' ? { type: 'text/markdown; charset=utf-8', body: briefMarkdown(data) } : { type: 'text/html; charset=utf-8', body: briefHtml(data) };
+  }
+}

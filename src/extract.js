@@ -1,0 +1,154 @@
+// Rule-based extraction of deal terms from one spoken utterance. No AI.
+//
+// An utterance becomes zero or more terms. Anything the rules cannot place is
+// returned as a flag, never guessed. The read-back step is the safety net.
+
+import { normalizeNumbers } from './numbers.js';
+
+export const KINDS = ['credit', 'daily_rate', 'advance', 'material', 'days_worked', 'deposit', 'wage', 'other'];
+
+const CURRENCY = new Set(['₹', 'rs', 'rupees', 'rupee', 'rupaye', 'rupay', 'rupaiye', 'रुपये', 'रुपए', 'रुपया', 'रु']);
+const TIME_UNITS = new Map([
+  ['din', 1], ['dino', 1], ['day', 1], ['days', 1], ['दिन', 1],
+  ['hafta', 7], ['hafte', 7], ['haftey', 7], ['week', 7], ['weeks', 7], ['हफ्ते', 7], ['हफ़्ते', 7],
+  ['mahina', 30], ['mahine', 30], ['month', 30], ['months', 30], ['महीने', 30], ['महीना', 30],
+  ['saal', 365], ['sal', 365], ['year', 365], ['years', 365], ['साल', 365], ['वर्ष', 365],
+]);
+const DUE_MARK = new Set(['mein', 'me', 'baad', 'tak', 'within', 'in', 'later', 'में', 'बाद', 'तक']);
+const DUE_BEFORE = new Set(['in', 'within']); // English puts it before: "in 30 days"
+const WORK_MARK = new Set(['kaam', 'kiya', 'kiye', 'worked', 'work', 'aaya', 'aaye', 'hazir', 'काम', 'किया']);
+const QTY_UNITS = new Set(['bori', 'bag', 'bags', 'kg', 'ton', 'tons', 'trolley', 'truck', 'eent', 'bricks', 'brick', 'ट्रॉली', 'बोरी']);
+
+// ASCII words use \b; Devanagari has no \b in JS, so those are plain substrings.
+const KW = {
+  advance: /\b(advance|peshgi)\b|एडवांस|पेशगी/i,
+  material: /\b(material|cement|saman|samagri|ret|sand|eent|bricks?|bori|bags?|steel|saria)\b|सामान|सीमेंट|ईंट|बोरी/i,
+  perDay: /\b(roz|rozana|daily|dihadi|dihaadi|dehadi|per\s+day|a\s+day)\b|\/day|रोज़?|दिहाड़ी/i,
+  credit: /\b(udhaar|udhar|loan|credit|karz|qarz|dunga|dungi|lunga|lungi|borrow|lend|lent)\b|उधार|कर्ज़?|दूंगा|दूँगा|दूंगी|लूंगा|लूँगा/i,
+  deposit: /\b(deposit|security)\b|डिपॉज़िट|जमा/i,
+  wage: /\b(payment|mazdoori|majdoori|salary|wages?|tankhwah|tankhah)\b|मज़दूरी|मजदूरी|तनख्वाह/i,
+};
+
+const WORD = /[\p{L}\p{M}₹]+/gu;
+const words = (s) => (s.toLowerCase().match(WORD) ?? []);
+
+function splitSegments(norm) {
+  return norm
+    .split(/[,;।\n]|\s(?:aur|and|phir|lekin|but|और)\s/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function classifyNumbers(seg) {
+  const out = [];
+  for (const m of seg.matchAll(/\d+(?:\.\d+)?/g)) {
+    const value = Number(m[0]);
+    const prev = words(seg.slice(0, m.index)).at(-1);
+    const after = words(seg.slice(m.index + m[0].length)).slice(0, 3);
+    const next = after[0];
+    let role;
+    // 1000 or more before "mahine" is a rate ("8,000 mahine ka"), not a duration.
+    if (TIME_UNITS.has(next) && value < 1000) {
+      const days = Math.round(value * TIME_UNITS.get(next));
+      const tail = after.slice(1);
+      role = tail.some((w) => DUE_MARK.has(w)) || DUE_BEFORE.has(prev) ? 'due' : tail.some((w) => WORK_MARK.has(w)) ? 'worked' : 'duration';
+      out.push({ role, value: days });
+    } else if (QTY_UNITS.has(next)) {
+      out.push({ role: 'qty', value, unit: next });
+    } else if (CURRENCY.has(next) || CURRENCY.has(prev)) {
+      out.push({ role: 'amount', value, sure: true });
+    } else if (value >= 100) {
+      out.push({ role: 'amount', value, sure: false });
+    } else {
+      out.push({ role: 'small', value });
+    }
+  }
+  return out;
+}
+
+const PRINCIPAL_KINDS = new Set(['credit', 'wage', 'deposit', 'other']);
+
+/**
+ * @returns {{terms: object[], pendingDue: number|null, flags: object[], normalized: string}}
+ */
+export function extractTerms(text) {
+  const normalized = normalizeNumbers(text);
+  const terms = [];
+  const flags = [];
+  const extra = [];
+  let pendingDue = null;
+
+  for (const seg of splitSegments(normalized)) {
+    const nums = classifyNumbers(seg);
+    if (!nums.length) continue;
+    const amount = nums.find((n) => n.role === 'amount');
+    const qty = nums.find((n) => n.role === 'qty');
+    const due = nums.find((n) => n.role === 'due');
+    const worked = nums.find((n) => n.role === 'worked');
+    const hit = (k) => KW[k].test(seg);
+
+    let term = null;
+    if (hit('advance') && amount) {
+      term = { kind: 'advance', amount: amount.value };
+    } else if ((qty || hit('material')) && (qty || amount)) {
+      term = { kind: 'material', quantity: qty?.value ?? null, unit: qty?.unit ?? null, amount: qty ? (amount?.value ?? null) : amount.value };
+    } else if (hit('perDay') && amount) {
+      term = { kind: 'daily_rate', amount: amount.value, perDay: true };
+      // "800 rupees a day for 12 days": the days are days worked.
+      const days = nums.find((n) => n.role === 'duration');
+      if (days) extra.push({ kind: 'days_worked', daysWorked: days.value, confidence: 'medium', source: seg });
+    } else if (worked) {
+      term = { kind: 'days_worked', daysWorked: worked.value };
+    } else if (amount) {
+      const kind = hit('credit') ? 'credit' : hit('deposit') ? 'deposit' : hit('wage') ? 'wage' : 'other';
+      term = { kind, amount: amount.value };
+    } else if (due) {
+      // "30 din mein" on its own belongs to the amount said just before it.
+      const target = [...terms].reverse().find((t) => PRINCIPAL_KINDS.has(t.kind) && t.amount != null && t.dueInDays == null);
+      if (target) target.dueInDays = due.value;
+      else pendingDue = due.value;
+      continue;
+    }
+
+    if (term) {
+      if (due && term.kind !== 'days_worked') term.dueInDays = due.value;
+      term.confidence = amount?.sure === false ? 'medium' : 'high';
+      term.source = seg;
+      terms.push(term);
+    } else {
+      for (const n of nums) if (n.role === 'small' || n.role === 'duration') flags.push({ type: 'ambiguous_number', value: n.value, source: seg });
+    }
+  }
+  terms.push(...extra);
+  return { terms, pendingDue, flags, normalized };
+}
+
+/** "30 nahi, 45 din" -> [{from: 30, to: 45}] */
+export function parseCorrections(text) {
+  const norm = normalizeNumbers(text);
+  return [...norm.matchAll(/(\d+(?:\.\d+)?)\s*(?:nahi|nahin|no|not|नहीं)\s*[,.]?\s*(\d+(?:\.\d+)?)/gi)].map((m) => ({
+    from: Number(m[1]),
+    to: Number(m[2]),
+  }));
+}
+
+// Words that answer a question rather than state a term.
+// JS \b only knows ASCII letters, so the word end is checked with a lookahead instead.
+const END = '(?=$|[\\s,.!?।])';
+const YES = new RegExp(`^(?:haan|han|haa|ha|ji|ji haan|theek hai|thik hai|theek|thik|sahi hai|sahi|ok|okay|yes|yeah|yep|correct|right|confirmed?|हाँ|हां|जी|ठीक है|सही है|सही)${END}`, 'i');
+const NO = new RegExp(`^(?:nahi|nahin|na|no|nope|galat|wrong|mat|नहीं|ना|गलत)${END}`, 'i');
+const DONE = /\b(?:bas|ho gaya|done|that'?s all|that is all|khatam|finish(?:ed)?|read back)\b|बस|हो गया|खत्म/i;
+const UNDO = /\b(?:undo|cancel|rehne do|reh ne do|chhodo|stop)\b|रहने दो|कैंसल|छोड़ो/i;
+const WAKE = /(?:gawah|gavah|gawaah|gawa|गवाह)[\s,.!]*(?:.*\b(?:note|noted|likh|record|suno)\b|.*नोट)/i;
+
+export const isYes = (t) => YES.test(String(t).trim());
+export const isNo = (t) => NO.test(String(t).trim());
+export const isDone = (t) => DONE.test(String(t));
+export const isUndo = (t) => UNDO.test(String(t));
+export const isWake = (t) => WAKE.test(String(t));
+
+/** Which family a term belongs to when two people's claims are compared. */
+export function familyOf(term) {
+  if (term.kind === 'clause') return `clause:${term.key}`;
+  return PRINCIPAL_KINDS.has(term.kind) && term.kind !== 'deposit' ? 'principal' : term.kind;
+}

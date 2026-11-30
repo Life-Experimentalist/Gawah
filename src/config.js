@@ -1,0 +1,44 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const num = (v, d) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
+
+export function loadConfig(env = process.env) {
+  const keys = String(env.GEMINI_API_KEYS ?? env.GEMINI_API_KEY ?? '')
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean);
+  return {
+    port: num(env.PORT, 3000),
+    // fileURLToPath, not URL.pathname: on Windows the latter gives "/V:/Code/..." and mkdir fails.
+    dataDir: env.DATA_DIR ? path.resolve(env.DATA_DIR) : fileURLToPath(new URL('../data/', import.meta.url)),
+    // A public copy has no login, so it only plays the labelled demos. Set DEMO_ONLY=true when hosting.
+    demoOnly: String(env.DEMO_ONLY ?? '').toLowerCase() === 'true',
+    versioning: env.VERSIONING === 'legal' ? 'legal' : 'semver',
+    aiMode: env.AI_MODE === 'assist' && keys.length ? 'assist' : 'off',
+    geminiApiKey: keys[0] ?? null,
+    geminiKeys: keys,
+    geminiModel: env.GEMINI_MODEL || 'gemini-flash-latest',
+    // Optional cloud providers. All off without keys; the app works with none.
+    geminiSttModel: env.GEMINI_STT_MODEL || env.GEMINI_MODEL || 'gemini-flash-latest',
+    geminiTtsModel: env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts',
+    geminiVoice: env.GEMINI_VOICE || 'Kore',
+    wisprApiKey: String(env.WISPR_API_KEY ?? '').trim() || null,
+    anthropicApiKey: String(env.ANTHROPIC_API_KEY ?? '').trim() || null,
+    anthropicModel: env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
+    anthropicVersion: env.ANTHROPIC_VERSION || '2023-06-01',
+    // A public demo copy keeps providers off so nobody can spend your keys. Set PROVIDERS_IN_DEMO=true to allow.
+    providersInDemo: String(env.PROVIDERS_IN_DEMO ?? '').toLowerCase() === 'true',
+    sttProvider: env.STT_PROVIDER || 'auto',
+    llmProvider: env.LLM_PROVIDER || 'auto',
+    ttsProvider: env.TTS_PROVIDER || 'auto',
+    // The strictness level a new deal starts with: casual, standard or important.
+    defaultStrictness: ['casual', 'standard', 'important'].includes(env.DEFAULT_STRICTNESS) ? env.DEFAULT_STRICTNESS : 'standard',
+    policy: {
+      minConfidence: num(env.MIN_CONFIDENCE, 0.7),
+      maxRetries: num(env.MAX_RETRIES, 2),
+      voiceRequiredAbove: num(env.VOICE_REQUIRED_ABOVE, 500),
+      escalateAbove: num(env.ESCALATE_ABOVE, 500000),
+    },
+  };
+}

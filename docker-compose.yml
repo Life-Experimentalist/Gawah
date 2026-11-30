@@ -1,0 +1,31 @@
+# docker compose up
+# Then open http://localhost:3000. No .env file and no keys are needed.
+# Every setting below falls back to a safe default when the variable is unset.
+services:
+  gawah:
+    build: .
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    environment:
+      PORT: "${PORT:-3000}"
+      AI_MODE: "${AI_MODE:-off}"
+      GEMINI_API_KEYS: "${GEMINI_API_KEYS:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-flash-latest}"
+      WISPR_API_KEY: "${WISPR_API_KEY:-}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      STT_PROVIDER: "${STT_PROVIDER:-auto}"
+      LLM_PROVIDER: "${LLM_PROVIDER:-auto}"
+      TTS_PROVIDER: "${TTS_PROVIDER:-auto}"
+      DEFAULT_STRICTNESS: "${DEFAULT_STRICTNESS:-standard}"
+      MIN_CONFIDENCE: "${MIN_CONFIDENCE:-0.7}"
+      MAX_RETRIES: "${MAX_RETRIES:-2}"
+      VOICE_REQUIRED_ABOVE: "${VOICE_REQUIRED_ABOVE:-500}"
+      ESCALATE_ABOVE: "${ESCALATE_ABOVE:-500000}"
+      VERSIONING: "${VERSIONING:-semver}"
+      DEMO_ONLY: "${DEMO_ONLY:-false}"
+    volumes:
+      - gawah-data:/data
+    restart: unless-stopped
+
+volumes:
+  gawah-data:

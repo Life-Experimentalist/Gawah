@@ -1,0 +1,31 @@
+# Public copy at https://gawah.vkrishna04.me through a Cloudflare Tunnel.
+#
+#   1. Put the tunnel token in a file named .env.public:   TUNNEL_TOKEN=eyJ...
+#   2. docker compose -f docker-compose.public.yml --env-file .env.public up -d --build
+#
+# The app is NOT published on a host port: the only way in is the tunnel.
+# DEMO_ONLY=true because there is no login; visitors can only play the labelled demos.
+name: gawah-public
+
+services:
+  gawah:
+    build: .
+    restart: unless-stopped
+    environment:
+      DEMO_ONLY: "true"
+      VERSIONING: "${VERSIONING:-semver}"
+      AI_MODE: "off"
+    volumes:
+      - gawah-public-data:/data
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "${TUNNEL_TOKEN:?Put TUNNEL_TOKEN in .env.public}"
+    depends_on:
+      - gawah
+
+volumes:
+  gawah-public-data:

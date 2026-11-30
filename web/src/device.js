@@ -1,0 +1,45 @@
+// One phone = one stored identity. Two frames on the stage get different `?dev=` names, so they
+// behave as two separate phones even though they share a browser.
+const q = new URLSearchParams(location.search);
+export const DEV = q.get('dev') || 'main';
+export const EMBED = q.get('embed') === '1';
+const ME = `gawah.me.${DEV}`;
+const SET = `gawah.settings.${DEV}`;
+
+const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+export const loadMe = () => read(ME);
+export const saveMe = (m) => localStorage.setItem(ME, JSON.stringify(m));
+export const clearMe = () => { localStorage.removeItem(ME); localStorage.removeItem(SET); };
+export const loadSettings = () => ({ stt: 'auto', voice: 'auto', ...(read(SET) ?? {}) });
+export const saveSettings = (s) => localStorage.setItem(SET, JSON.stringify(s));
+
+/** JSON call. `me` is {person, key}; without it the call is anonymous. */
+export async function call(method, path, body, me) {
+  const res = await fetch(path, {
+    method,
+    headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(me ? { authorization: `Bearer ${me.person.id}.${me.key}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = null;
+  try { data = await res.json(); } catch { /* empty body */ }
+  if (!res.ok) throw Object.assign(new Error(data?.error ?? `Request failed (${res.status})`), { status: res.status });
+  return data;
+}
+
+/** Fetch a protected file (audio, brief) with the phone's key, as a Blob. */
+export async function blobCall(method, path, body, me) {
+  const res = await fetch(path, {
+    method,
+    headers: { ...(body ? { 'content-type': 'application/json' } : {}), authorization: `Bearer ${me.person.id}.${me.key}` },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    let msg = `Request failed (${res.status})`;
+    try { msg = (await res.json()).error ?? msg; } catch { /* not JSON */ }
+    throw Object.assign(new Error(msg), { status: res.status });
+  }
+  return res.blob();
+}
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const langName = (l) => (l === 'hi' ? 'हिन्दी' : 'English');

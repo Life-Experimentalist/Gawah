@@ -1,0 +1,155 @@
+# Gawah (गवाह)
+
+A witness for spoken deals. Two people meet, one speaks the deal, the other hears it explained in their own language and approves, and a sealed record is kept with the recording as proof.
+
+It is a shared record, not a legal contract.
+
+## How it works
+
+Each person has Gawah on their own phone. The first screen of this repo shows two phones side by side so you can watch both at once.
+
+1. **Scan.** Party A shows a QR code. Party B scans it. They are now connected, and each phone lists the other person with every earlier gawah between them.
+2. **New gawah.** A picks how careful to be (casual, standard, important) and everyone agrees to be recorded.
+3. **Speak.** A says the deal. Gawah keeps the recording and writes down the words in the language they were said. If that is Hindi, the English comes below it. A short AI summary follows, in both languages, or in one if A spoke English.
+4. **Close the gaps.** The stricter the choice, the more questions Gawah asks (when, how paid, what if late, how to settle a disagreement, cancelling, a witness). Each can be answered there and then, or skipped on purpose. A skip is shown to B.
+5. **Lawyer, when needed.** Land, a will, a guarantee, very large sums and a few other cases are flagged. If it is beyond what Gawah should witness, sending is blocked and Gawah prepares a brief for a lawyer: people, terms, exact words, open gaps, evidence hashes, questions to ask.
+6. **Send.** Sending is A's approval.
+7. **Hear and approve.** B sees it in their own language, can switch language, and can hear it explained as a voice. B approves or asks for a change.
+8. **Seal.** When both have approved, the deal is sealed in a hash-chained ledger together with the SHA-256 of each recording.
+9. **Amend.** A sealed deal is never edited. A change is a new version that points at the old one; both stay.
+
+| Scan | Speak | Approve | Sealed |
+|---|---|---|---|
+| ![scan](docs/screenshots/1-scan.png) | ![speak](docs/screenshots/2-speak.png) | ![approve](docs/screenshots/3-approve.png) | ![sealed](docs/screenshots/4-sealed.png) |
+
+## Pitch deck
+
+12 slides: the problem, the flow, what is built and measured, the providers, and the known limits.
+
+**[Open the deck (PDF)](docs/Gawah_Pitch_Deck.pdf)**. GitHub shows it in the browser.
+
+| | | |
+|---|---|---|
+| [![Title](docs/deck/slide-01.png)](docs/Gawah_Pitch_Deck.pdf) | [![The prototype](docs/deck/slide-05.png)](docs/Gawah_Pitch_Deck.pdf) | [![Failing safely](docs/deck/slide-07.png)](docs/Gawah_Pitch_Deck.pdf) |
+| [![Go to market](docs/deck/slide-09.png)](docs/Gawah_Pitch_Deck.pdf) | [![Built and measured](docs/deck/slide-11.png)](docs/Gawah_Pitch_Deck.pdf) | [![Next steps](docs/deck/slide-12.png)](docs/Gawah_Pitch_Deck.pdf) |
+
+## Less AI, on purpose
+
+Everything that decides something is a fixed rule you can read and test. A model is used only for speech and wording, is always labelled, and never changes what is filed.
+
+| Job | How it is done |
+|---|---|
+| Spoken numbers ("dedh sau", "dhai hazaar", "1.5 lakh") | rules, `src/numbers.js` |
+| Amount, days, conditions from a sentence | rules, `src/extract.js` |
+| Which questions to ask at each level | rules, `src/checklist.js` |
+| Is a lawyer needed? The lawyer brief | rules, `src/lawyer.js` |
+| What B is told (the spoken explanation) | fixed Hindi and English text, `src/messages.js` |
+| Approvals, sealing, amendments, versions | code, `src/deal.js`, `src/records.js`, `src/versioning.js` |
+| Tamper evidence | SHA-256 hash chain |
+| Speech to text | Wispr Flow API, then Gemini; or an offline Whisper model; or the browser |
+| Translation and AI summary | Claude, then Gemini; labelled "AI"; off when no key is set |
+| Voice for B | Gemini voice, an offline Kokoro voice (English), or the phone's own voice |
+
+Claude has no speech input, so it is used for text only.
+
+## Run it
+
+### With Docker (no keys, no setup)
+
+```bash
+docker compose up
+```
+
+Open http://localhost:3000. Records and recordings are kept in a Docker volume.
+
+### Without Docker
+
+```bash
+npm install
+npm start            # http://localhost:3000
+npm test             # all suites, no network
+```
+
+Node 20 or newer.
+
+### What you see
+
+- `/` the two-phone stage. Pick a story and press **Play this story**: a loan with scan, history, amendment; a large loan where every question is closed; a land sale that needs a lawyer. The spoken lines are prepared voice clips (made with Piper, MIT licence) and are marked `demo` on the deal. The recording, rules, approvals, sealing and ledger are the real code. You can also tap either phone yourself.
+- `/app` one phone, for a real phone: register, show your QR or scan someone's, speak with the real microphone (needs https or localhost).
+- `/ledger` every sealed record, its versions, a chain check and a balance.
+
+### Keys (all optional)
+
+Copy `.env.example` to `.env`. With nothing set, Gawah runs on rules only and speech goes through the browser.
+
+| Variable | Used for |
+|---|---|
+| `WISPR_API_KEY` | speech to text (first choice) |
+| `GEMINI_API_KEYS` | speech to text (second), voice, translation (second); comma separated, rotated on quota errors |
+| `ANTHROPIC_API_KEY` | translation, summary, extra questions (first choice) |
+| `STT_PROVIDER`, `LLM_PROVIDER`, `TTS_PROVIDER` | `auto` (default), a name, or `off` |
+
+`node scripts/check-keys.js keys.txt` reports each Gemini key as working, out of quota, invalid or blocked, shown masked. Never commit that file.
+
+### Offline models
+
+`node scripts/fetch-offline.js` downloads Whisper (MIT) and Kokoro-82M (Apache-2.0) into `public/offline/`, which is git-ignored. In the phone's settings choose **Offline model**; after the first load it needs no network. Offline text to speech is English only; Hindi falls back to the phone's own voice.
+
+### Rebuilding the page
+
+React with Cloudflare's [Kumo](https://github.com/cloudflare/kumo), built with Vite. The built page is committed in `public/`.
+
+```bash
+cd web && npm install && npm run build   # writes ../public
+```
+
+### Remaking the demo audio
+
+```bash
+node scripts/demo-script.js           # refreshes the spoken explanations in web/src/script.json
+python3 scripts/make-demo-audio.py    # needs piper-tts, ffmpeg and two Piper voices
+```
+
+`test/demo-script.test.js` fails if the app's wording moves away from the recorded clips.
+
+## API
+
+All calls except `POST /api/people`, `GET /api/people/:id`, `/api/config` and the ledger need `Authorization: Bearer <id>.<key>`, the identity a phone created for itself.
+
+| Method and path | Purpose |
+|---|---|
+| `POST /api/people` | `{name, lang}` -> `{person, key}`. The id goes in the QR code; the key never leaves the phone |
+| `POST /api/connect` | `{to}`: what scanning does. Links the two people |
+| `GET /api/contacts/:id` | the other person, deals in progress, and earlier sealed deals with versions |
+| `POST /api/deals` | `{with, strictness, consent: true, amends?}` |
+| `POST /api/deals/:id/statement` | `{text?, audio?, mime?, via}`; with audio and no text the server transcribes |
+| `POST /api/deals/:id/answer` | `{item, choice?, value?, text?, skip?}` |
+| `POST /api/deals/:id/send`, `/approve`, `/change`, `/cancel` | the approval steps |
+| `GET /api/deals/:id/brief?format=html\|md` | the lawyer brief |
+| `GET /api/deals/:id/clips/:sha` | a recording, to its two people only |
+| `POST /api/tts` | `{text, lang}` -> WAV, when a voice provider is set |
+| `GET /api/records`, `/api/records/verify` | the ledger and a chain check |
+| `PUT` / `PATCH` / `DELETE /api/records/:id` | always `405` |
+
+The earlier conversational engine (`/api/sessions`, a wake phrase and a spoken read-back) is still in the repo and tested, but has no screen.
+
+## Sealed records and versions
+
+A sealed record is never changed: the store has no update or delete, the API answers `405`, and the hash chain shows a hand edit. A change is an amendment. It must change something, both people approve it again, and it is sealed as a new record that points at the old one. Versions are numbered like software (`2.0.0` an amount or days moved, `1.1.0` a term added, `1.0.1` only a due date moved). `VERSIONING=legal` shows *Original*, *Amendment 1* instead; both are stored.
+
+## Recordings and privacy
+
+Gawah records audio only after everyone in the deal has agreed on screen. The recording is stored on the server and its SHA-256 goes into the sealed record, so a clip can be checked against the record later. Only the two people in a deal can play it. Sealed records cannot be edited, which sits awkwardly with a person's right to have data erased; how to reconcile the two, how long to keep audio, and the consent wording all need review under the Digital Personal Data Protection Act 2023 before real use.
+
+## Known limits
+
+- The Wispr, Gemini and Claude calls are tested against mocks only. Request shapes (especially Gemini voice) have not yet been run with real keys.
+- The offline models are not yet tested here, and the download script has not been run against the real servers.
+- Hindi and English only. The Hindi wording, including number words, needs a native reader.
+- A phone's key stops one person acting as the other, but there is no login or identity check. Do not host a public copy without `DEMO_ONLY=true`, which plays the labelled demos only and never spends keys.
+- Lawyer triggers are a starting list; have counsel set them before any pilot.
+- Messaging, reminders and the review queue are mocks.
+
+## Team
+
+Krishna GSVV, Komal Kumar Adimulam and Teja C.

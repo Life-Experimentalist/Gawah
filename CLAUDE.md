@@ -1,0 +1,53 @@
+# CLAUDE.md: Gawah
+
+A witness for spoken deals: two phones, a QR scan, a spoken deal, an explanation in the other person's language, two approvals, a sealed ledger. Read `README.md` and `docs/ARCHITECTURE.md` first.
+
+## Prime directive: less AI
+
+The owner wants the least AI that works. Decisions are rules and are tested. A model may transcribe, translate, summarise or speak, labelled as such, and optionally suggest extra questions. Never let a model decide a number, a term, an approval, a lawyer flag or what is filed. If you are about to add a model call, say why a rule cannot do it.
+
+## Commands
+
+```bash
+npm install
+npm test          # node:test, no network
+docker compose up # no keys, http://localhost:3000
+npm start
+node scripts/check-keys.js keys.txt   # masked key states, never commit the file
+node scripts/demo-script.js           # refresh spoken explanations in web/src/script.json
+python3 scripts/make-demo-audio.py    # remake public/demo-audio (Piper + ffmpeg)
+```
+
+Tests must pass before any change is called done. Add a test with every behaviour change.
+
+## Conventions
+
+- ESM, Node 20+, one runtime dependency (express 4). The page is React + Kumo + Vite in `web/`; `public/` is its committed build. After changing `web/`: `cd web && npm install && npm run build`. Do not hand-edit `public/`.
+- Money is whole rupees (integers).
+- What the app says to a person lives in `src/messages.js`, `src/checklist.js` and `src/lawyer.js` as fixed Hindi (Devanagari) and English. `web/src/i18n.js` holds interface labels. A native speaker must review any new text. Amounts are spoken as words (`speakWords`).
+- If the wording of the spoken explanation changes, run `node scripts/demo-script.js` and remake the audio; `test/demo-script.test.js` fails otherwise.
+- Paths: `fileURLToPath(new URL(..., import.meta.url))`, never `URL.pathname` (breaks on Windows).
+- Provider code takes an injected `fetch` and is tested against mocks. Say plainly in any report when a provider has not been run against the real service.
+- Plain, specific, short copy. No "AI-sounding" wording.
+
+## Map
+
+`numbers.js` -> `extract.js` -> `checklist.js` (questions by strictness) -> `lawyer.js` (flags + brief) -> `deal.js` (draft, send, approve, amend, seal) -> `records.js` (hash chain, immutable) with `versioning.js`. `people.js` identities and links. `providers.js` speech and wording providers. `app.js` the Express API. `session.js`, `conflict.js`, `escalate.js`, `ledger.js` are the older conversational engine, still tested.
+
+## Rules that must not break
+
+- Sealed records are immutable. Never add an update or delete to `RecordStore`; a change is a new record with `supersedes`.
+- Never commit API keys, `.env`, `.env.public`, `data/` or `public/offline/`.
+- A public copy runs with `DEMO_ONLY=true` (there is no login) and spends no keys.
+- Audio is recorded only after everyone consents, and only the two people in a deal can fetch it.
+- Do not describe Gawah as a legal contract, and do not claim accuracy, savings or legal validity that has not been measured or reviewed.
+- `web/src` imports `src/messages.js`; keep it free of Node-only imports.
+
+## Next
+
+1. Run the providers with real keys (a text-to-speech then speech-to-text round trip, and a Claude text check) and fix request shapes.
+2. Try the offline models in a real browser and measure speed on a phone.
+3. Evaluate speech to text on real Hindi and Hinglish recordings.
+4. Hindi wording and number words reviewed by a native reader.
+5. Login or a share link before any public use beyond the demo.
+6. A way to reconcile erasure requests with sealed records, and a retention period for audio.
