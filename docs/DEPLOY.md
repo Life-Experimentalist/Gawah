@@ -1,8 +1,10 @@
 # Hosting a public demo at gawah.vkrishna04.me
 
-The cheapest way: run the container on a computer that stays on, and let a Cloudflare Tunnel carry traffic to it. No port forwarding, no public IP and no manual DNS edit: attaching a hostname to the tunnel makes Cloudflare create the DNS record.
+Two ways to host the demo. Both run the same Express app with `DEMO_ONLY=true`.
 
-Wrangler is for Workers and Pages. It does not manage DNS records, and a Worker cannot run this Express app, so it is not used here.
+**1. Cloudflare Workers (live now, free plan).** The code is in [`worker/`](../worker/README.md). `cd worker && npm install`, then `CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account> npx wrangler deploy`. The token needs Workers Scripts: Edit on the account, and DNS: Edit on the zone, so the custom domain `gawah.vkrishna04.me` can attach. The demo lives in memory inside one Durable Object, so it forgets everything when Cloudflare restarts or redeploys it. Fine for a demo, wrong for real deals.
+
+**2. A container behind a Cloudflare Tunnel.** Run the container on a computer that stays on and let a tunnel carry traffic to it. No port forwarding, no public IP. Use this when you want the records to persist on disk. The steps below are for this one.
 
 ## Steps (about 10 minutes)
 

@@ -4,6 +4,8 @@ A witness for spoken deals. Two people meet, one speaks the deal, the other hear
 
 It is a shared record, not a legal contract.
 
+**Try it:** https://gawah.vkrishna04.me. This is a demo-only copy: it plays scripted conversations, nothing real is stored, and it may restart and forget them. The code for it is in [`worker/`](worker/).
+
 ## How it works
 
 Each person has Gawah on their own phone. The first screen of this repo shows two phones side by side so you can watch both at once.
