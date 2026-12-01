@@ -13,8 +13,9 @@ test('the demo script still matches what the app says to the second person', asy
     if (s.say.explainClip) assert.equal(s.say.explain, got[s.id].explain, `${s.id}: explanation changed`);
     if (s.amend) assert.equal(s.amend.explain, got[s.id].amendExplain, `${s.id}: amendment explanation changed`);
   }
-  assert.equal(got.lawyer.lawyer, 'required');
-  assert.equal(got.lawyer.canSend, false);
+  assert.equal(got.lawyer.lawyer, 'strong');
+  assert.equal(got.lawyer.canSend, false); // until the seller confirms the warning
+  assert.match(got.lawyer.explain, /ज़मीन, फ्लैट या वसीयत.*वकील ज़रूरी/); // the buyer hears the warning too
   assert.equal(got.care.open, 0);
 });
 

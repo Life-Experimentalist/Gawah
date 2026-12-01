@@ -29,9 +29,10 @@ export function loadConfig(env = process.env) {
     anthropicVersion: env.ANTHROPIC_VERSION || '2023-06-01',
     // A public demo copy keeps providers off so nobody can spend your keys. Set PROVIDERS_IN_DEMO=true to allow.
     providersInDemo: String(env.PROVIDERS_IN_DEMO ?? '').toLowerCase() === 'true',
-    sttProvider: env.STT_PROVIDER || 'auto',
-    llmProvider: env.LLM_PROVIDER || 'auto',
-    ttsProvider: env.TTS_PROVIDER || 'auto',
+    // AI_PROVIDER=gemini runs every model task on Gemini alone. Each of the three below can still be set on its own.
+    sttProvider: env.STT_PROVIDER || env.AI_PROVIDER || 'auto',
+    llmProvider: env.LLM_PROVIDER || env.AI_PROVIDER || 'auto',
+    ttsProvider: env.TTS_PROVIDER || env.AI_PROVIDER || 'auto',
     // The strictness level a new deal starts with: casual, standard or important.
     defaultStrictness: ['casual', 'standard', 'important'].includes(env.DEFAULT_STRICTNESS) ? env.DEFAULT_STRICTNESS : 'standard',
     policy: {

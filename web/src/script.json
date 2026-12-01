@@ -97,9 +97,9 @@
     },
     {
       "id": "lawyer",
-      "title": "Land: a lawyer is needed",
-      "blurb": "Gawah stops before sending and prepares a brief for a lawyer.",
-      "level": "important",
+      "title": "Land: recorded, with a strong lawyer warning",
+      "blurb": "Gawah records a land deal only after the seller reads a strong warning and confirms it. The buyer hears the warning too, and a brief is ready for a lawyer.",
+      "level": "casual",
       "a": {
         "name": "Anita",
         "lang": "en"
@@ -119,9 +119,10 @@
           "en": "Anita is selling her plot of land to Ravi for ₹5,00,000.",
           "hi": "अनीता अपना ज़मीन का प्लॉट रवि को ₹5,00,000 में बेच रही हैं।"
         },
-        "explainClip": null,
-        "explain": ""
-      }
+        "explainClip": "lawyer-explain",
+        "explain": "Anita ने आपके साथ यह सौदा दर्ज किया है। उनके अनुसार: रकम पाँच लाख रुपये। यह ज़मीन, फ्लैट या वसीयत जैसा सौदा है। इसके लिए वकील ज़रूरी है। गवाह सिर्फ़ कही गई बात दर्ज करता है; इससे सौदा वैध नहीं होता। अगर यह सही है तो अप्रूव दबाएँ। नहीं तो बदलाव माँगें।"
+      },
+      "ack": true
     }
   ]
 }

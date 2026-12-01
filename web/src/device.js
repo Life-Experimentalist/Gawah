@@ -1,3 +1,4 @@
+import { LANGUAGES } from '../../src/langs.js';
 // One phone = one stored identity. Two frames on the stage get different `?dev=` names, so they
 // behave as two separate phones even though they share a browser.
 const q = new URLSearchParams(location.search);
@@ -42,4 +43,4 @@ export async function blobCall(method, path, body, me) {
 }
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const langName = (l) => (l === 'hi' ? 'हिन्दी' : 'English');
+export const langName = (l) => LANGUAGES[l]?.native ?? 'English';

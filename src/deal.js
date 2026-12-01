@@ -15,7 +15,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { extractTerms, familyOf, parseCorrections } from './extract.js';
 import { LEVELS, applyAnswer, blocking, buildChecklist, clauseText } from './checklist.js';
-import { briefData, briefHtml, briefMarkdown, lawyerCheck } from './lawyer.js';
+import { briefData, briefHtml, briefMarkdown, lawyerCheck, STRONG_WARNING, ACK_LABEL } from './lawyer.js';
+import { pick, LANGS } from './langs.js';
+import { evidenceData, evidenceMarkdown } from './evidence.js';
 import { describeTerm, explainText } from './messages.js';
 import { bumpFor, diffTerms, labelFor } from './versioning.js';
 
@@ -46,6 +48,8 @@ function applyCorrections(terms, text) {
   }
   return out;
 }
+
+const strongIds = (l) => l.reasons.filter((r) => r.level === 'strong').map((r) => r.id);
 
 export class DealStore {
   constructor({ dir, records, people, policy, providers, now = () => new Date(), demoOnly = false, defaultStrictness = 'standard' }) {
@@ -107,7 +111,7 @@ export class DealStore {
       id: this.nextId++, createdAt: this.now().toISOString(), by, strictness: level, demo, amends: amendsId,
       parties: [a, b], consent: { recording: { by, at: this.now().toISOString() } },
       status: 'draft', utterances: [], clips: [], terms, flags: [], translation: null, ai: { summary: null, extra: [] },
-      checklist: [], lawyer: { level: 'none', reasons: [] }, approvals: {}, note: null, record: null, rev: 1,
+      checklist: [], lawyer: { level: 'none', reasons: [] }, lawyerAck: null, approvals: {}, note: null, record: null, rev: 1,
     };
     this.#refresh(d);
     return this.#save(d);
@@ -117,6 +121,9 @@ export class DealStore {
   #refresh(d) {
     d.checklist = buildChecklist({ level: d.strictness, terms: d.terms, flags: d.flags, previous: d.checklist, extra: d.ai.extra });
     d.lawyer = lawyerCheck({ text: d.utterances.map((u) => u.text).join(' '), terms: d.terms, policy: this.policy });
+    // The confirmation covers exactly the reasons it was given for. If the words change and a different
+    // reason appears, or the reason goes away, it has to be given again.
+    if (d.lawyerAck && d.lawyerAck.reasons.join() !== strongIds(d.lawyer).join()) d.lawyerAck = null;
     d.rev += 1;
   }
 
@@ -181,14 +188,18 @@ export class DealStore {
   async #enrich(d) {
     if (!this.providers.llm.available || !d.utterances.length) return;
     const joined = d.utterances.map((u) => u.text).join(' ');
+    // Translate what the first person said into the other person's language, and into English for the
+    // lawyer brief. Summarise in both people's languages. Any language the provider handles will work here.
     const from = d.parties[0].lang;
-    const to = from === 'hi' ? 'en' : 'hi';
+    const targets = [...new Set([d.parties[1].lang, 'en'])].filter((l) => l !== from);
     const plain = d.terms.filter((t) => t.kind !== 'clause');
+    const made = {};
     const jobs = [
-      this.providers.llm.translate(joined, from, to).then((t) => { d.translation = { [to]: t.text, provider: t.provider }; }),
-      ...[from, to].map((lang) => this.providers.llm.summarize({ transcript: joined, terms: plain, lang }).then((r) => { d.ai.summary = { ...(d.ai.summary ?? {}), [lang]: r.text, provider: r.provider }; })),
+      ...targets.map((to) => this.providers.llm.translate(joined, from, to).then((t) => { made[to] = t.text; made.provider = t.provider; })),
+      ...[...new Set(d.parties.map((p) => p.lang))].map((lang) => this.providers.llm.summarize({ transcript: joined, terms: plain, lang }).then((r) => { d.ai.summary = { ...(d.ai.summary ?? {}), [lang]: r.text, provider: r.provider }; })),
     ];
     await Promise.allSettled(jobs);
+    d.translation = Object.keys(made).length > 1 ? made : null;
     this.#save(d);
   }
 
@@ -220,7 +231,17 @@ export class DealStore {
       if (status === 'waived') now.status = 'waived';
       if (item.key === 'flag' && status === 'fixed') now.status = 'fixed';
       if (status === 'waived') now.waivedBy = personId;
+      if (status === 'fixed') now.answeredBy = personId;
     }
+    return this.#save(d);
+  }
+
+  /** A has read the strong lawyer warning and wants the deal recorded anyway. Needed before send(). */
+  acknowledgeLawyer(id, personId) {
+    const d = this.get(id, personId);
+    if (personId !== d.by || d.status !== 'draft') throw fail('Only the person writing a draft can confirm this.', 403);
+    if (d.lawyer.level !== 'strong') throw fail('There is nothing to confirm for this deal.', 422);
+    d.lawyerAck = { by: personId, at: this.now().toISOString(), reasons: strongIds(d.lawyer) };
     return this.#save(d);
   }
 
@@ -230,6 +251,7 @@ export class DealStore {
     if (personId !== d.by || d.status !== 'draft') throw fail('Only the person writing a draft can send it.', 403);
     if (!d.utterances.length && !d.amends) throw fail('Say or type the deal first.');
     if (d.lawyer.level === 'required') throw fail('This is beyond what Gawah should witness. Download the lawyer brief and take it to a lawyer.', 422);
+    if (d.lawyer.level === 'strong' && !d.lawyerAck) throw fail('This needs a lawyer for the sale itself. Read the warning and confirm it before you send.', 422);
     const open = blocking(d.checklist);
     if (open.length) throw fail(`Answer or skip these first: ${open.map((i) => i.q.en).join(' | ')}`, 422);
     if (!d.terms.length) throw fail('No terms were found. Add an amount.');
@@ -262,7 +284,7 @@ export class DealStore {
       strictness: d.strictness,
       statements: d.utterances.map((u) => ({ by: u.by, lang: u.lang, text: u.text, via: u.via, at: u.at, audio: u.clip })),
       questions: d.checklist.map((i) => ({ id: i.id, status: i.status })),
-      lawyer: d.lawyer.level === 'none' ? undefined : { level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => r.id) },
+      lawyer: d.lawyer.level === 'none' ? undefined : { level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => r.id), ...(d.lawyerAck ? { acknowledged: { by: d.lawyerAck.by, at: d.lawyerAck.at } } : {}) },
       evidence: d.clips.map((c) => ({ sha256: c.sha256, bytes: c.bytes, mime: c.mime, by: c.by, kind: c.kind })),
       approvals: d.approvals,
       ...(d.amends != null ? { supersedes: d.amends } : {}),
@@ -306,11 +328,11 @@ export class DealStore {
     const initiator = personId === d.by;
     const first = d.parties.find((p) => p.id === d.by);
     const plain = d.terms.filter((t) => t.kind !== 'clause');
-    const skipped = d.checklist.filter((i) => i.status === 'waived').map((i) => i.q[lang]);
-    const q = (i) => ({ ...i, q: i.q[lang], choices: i.choices?.map((c) => ({ id: c.id, label: c[lang] })) ?? null });
+    const skipped = d.checklist.filter((i) => i.status === 'waived').map((i) => pick(i.q, lang));
+    const q = (i) => ({ ...i, q: pick(i.q, lang), choices: i.choices?.map((c) => ({ id: c.id, label: pick(c, lang) })) ?? null });
     const rec = d.record ? this.records.get(d.record.id) : null;
     const show = (t) => describeTerm(t, lang);
-    const needsLawyer = d.lawyer.level !== 'none';
+    const needsLawyer = d.lawyer.level;
     return {
       id: d.id, rev: d.rev, status: d.status, strictness: d.strictness, demo: d.demo, amends: d.amends,
       me, other, initiator, starter: first,
@@ -323,16 +345,19 @@ export class DealStore {
         ai: d.ai.summary ? { mine: d.ai.summary[lang] ?? null, en: d.ai.summary.en ?? null, provider: d.ai.summary.provider } : null,
       },
       statements: d.utterances.map((u) => ({ by: d.parties.find((p) => p.id === u.by)?.name, mine: u.by === personId, lang: u.lang, text: u.text, via: u.via, at: u.at, clip: u.clip ?? null, provider: u.provider ?? null })),
-      translation: d.translation ? { en: d.translation.en ?? null, hi: d.translation.hi ?? null, provider: d.translation.provider } : null,
+      translation: d.translation ? { ...Object.fromEntries(LANGS.map((l) => [l, d.translation[l] ?? null])), provider: d.translation.provider } : null,
       checklist: d.checklist.map(q),
       open: blocking(d.checklist).length,
-      lawyer: { level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => r[lang]) },
+      lawyer: {
+        level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => pick(r, lang)),
+        ...(d.lawyer.level === 'strong' ? { warning: pick(STRONG_WARNING, lang), ackLabel: pick(ACK_LABEL, lang), acknowledged: !!d.lawyerAck } : {}),
+      },
       approvals: Object.fromEntries(Object.entries(d.approvals).map(([id, v]) => [id, { at: v.at, via: v.via, name: d.parties.find((p) => p.id === id)?.name }])),
       note: d.note ? { ...d.note, name: d.parties.find((p) => p.id === d.note.by)?.name } : null,
       record: d.record ? { ...d.record, label: labelFor(rec ?? d.record, 'semver'), createdAt: rec?.createdAt } : null,
       clips: d.clips.map((c) => ({ sha256: c.sha256, bytes: c.bytes, by: c.by, kind: c.kind, mine: c.by === personId })),
       explain: explainText({ lang, from: first.name, terms: plain, clauses: d.terms.filter((t) => t.kind === 'clause').map((t) => clauseText(t, lang)), skipped, amends: d.amends != null, lawyer: needsLawyer }),
-      canSend: initiator && d.status === 'draft' && d.lawyer.level !== 'required',
+      canSend: initiator && d.status === 'draft' && d.lawyer.level !== 'required' && (d.lawyer.level !== 'strong' || !!d.lawyerAck),
       canApprove: !initiator && d.status === 'sent',
     };
   }
@@ -362,6 +387,13 @@ export class DealStore {
         audio: (latest.evidence ?? []).length,
       };
     }).sort((x, y) => y.id - x.id);
+  }
+
+  /** The evidence pack: hashes, times, approvals and how to check them. Only the two people can have it. */
+  evidence(d, personId) {
+    this.#actor(d, personId);
+    const rec = d.record ? this.records.get(d.record.id) : null;
+    return { type: 'text/markdown; charset=utf-8', body: evidenceMarkdown(evidenceData(d, { record: rec })) };
   }
 
   brief(d, personId, format = 'html') {

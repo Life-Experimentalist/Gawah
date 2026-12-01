@@ -1,10 +1,11 @@
 {
-  "loan-prior": 4342,
+  "loan-prior": 4400,
   "loan-say": 4412,
-  "loan-explain": 10681,
-  "loan-amend": 1997,
-  "loan-amend-explain": 12249,
-  "care-say": 4690,
-  "care-explain": 28491,
-  "lawyer-say": 3518
+  "loan-explain": 10786,
+  "loan-amend": 1962,
+  "loan-amend-explain": 12353,
+  "care-say": 4632,
+  "care-explain": 28793,
+  "lawyer-say": 3518,
+  "lawyer-explain": 19795
 }

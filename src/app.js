@@ -1,4 +1,5 @@
 import express from 'express';
+import { isLang, LANGUAGES } from './langs.js';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -61,7 +62,7 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
   };
 
   app.get('/healthz', (_req, res) => res.json({ ok: true }));
-  app.get('/api/config', wrap(() => ({ aiMode: config.aiMode, policy: config.policy, versioning: config.versioning, demoOnly: config.demoOnly, providers: providers.info(), levels: LEVELS, defaultStrictness: config.defaultStrictness })));
+  app.get('/api/config', wrap(() => ({ languages: LANGUAGES, aiMode: config.aiMode, policy: config.policy, versioning: config.versioning, demoOnly: config.demoOnly, providers: providers.info(), levels: LEVELS, defaultStrictness: config.defaultStrictness })));
 
   // ---- the phone app: people, deals, audio ----------------------------------------------------
   // A phone sends "Authorization: Bearer <id>.<key>". The key is secret to the phone; the id is public.
@@ -111,6 +112,7 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
   }));
   app.post('/api/deals/:id/answer', wrap((req) => { const me = who(req); const { item, ...answer } = req.body ?? {}; return deals.view(deals.answer(req.params.id, me, String(item), answer), me); }));
   app.post('/api/deals/:id/suggest', wrap(async (req) => { const me = who(req); return deals.view(await deals.suggestQuestions(req.params.id, me), me); }));
+  app.post('/api/deals/:id/lawyer-ack', wrap((req) => { const me = who(req); return deals.view(deals.acknowledgeLawyer(req.params.id, me), me); }));
   app.post('/api/deals/:id/send', wrap((req) => { const me = who(req); return deals.view(deals.send(req.params.id, me), me); }));
   app.post('/api/deals/:id/approve', wrap((req) => { const me = who(req); return deals.view(deals.approve(req.params.id, me, { wav: b64(req.body?.audio), mime: req.body?.mime, via: req.body?.via === 'voice' ? 'voice' : 'tap' }), me); }));
   app.post('/api/deals/:id/change', wrap((req) => { const me = who(req); return deals.view(deals.requestChange(req.params.id, me, req.body?.note), me); }));
@@ -120,6 +122,15 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
       const me = who(req);
       const { type, body } = deals.brief(deals.get(req.params.id, me), me, req.query.format === 'md' ? 'md' : 'html');
       res.type(type).send(body);
+    } catch (err) {
+      res.status(err.status ?? 400).json({ error: err.message });
+    }
+  });
+  app.get('/api/deals/:id/evidence', (req, res) => {
+    try {
+      const me = who(req);
+      const { type, body } = deals.evidence(deals.get(req.params.id, me), me);
+      res.type(type).attachment(`gawah-evidence-${req.params.id}.md`).send(body);
     } catch (err) {
       res.status(err.status ?? 400).json({ error: err.message });
     }
@@ -146,7 +157,7 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
       if (ttsUse.get(k) > 12) throw Object.assign(new Error('Too many voice requests. Wait a minute.'), { status: 429 });
       const text = String(req.body?.text ?? '').slice(0, 1500);
       if (!text) throw new Error('Nothing to read.');
-      const { wav } = await providers.tts.speak({ text, lang: req.body?.lang === 'hi' ? 'hi' : 'en' });
+      const { wav } = await providers.tts.speak({ text, lang: isLang(req.body?.lang) ? req.body.lang : 'en' });
       res.type('audio/wav').send(wav);
     } catch (err) {
       res.status(err.status ?? 502).json({ error: err.message });

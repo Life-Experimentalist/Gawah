@@ -52,3 +52,16 @@ test('a failing model never breaks the session', async () => {
   const r = await ex('kuch samajh nahi aaya');
   assert.equal(r.terms.length, 0);
 });
+
+test('AI_PROVIDER=gemini puts every model task on Gemini, and one setting can still override it', async () => {
+  const { loadConfig } = await import('../src/config.js');
+  const { makeProviders } = await import('../src/providers.js');
+  const base = { GEMINI_API_KEYS: 'k1', WISPR_API_KEY: 'w', ANTHROPIC_API_KEY: 'a', DATA_DIR: '/tmp/x' };
+  const all = makeProviders(loadConfig({ ...base, AI_PROVIDER: 'gemini' }));
+  assert.deepEqual(all.stt.order, ['gemini']);
+  assert.deepEqual(all.llm.order, ['gemini']);
+  assert.equal(all.tts.available, true);
+  const mixed = makeProviders(loadConfig({ ...base, AI_PROVIDER: 'gemini', LLM_PROVIDER: 'off' }));
+  assert.deepEqual(mixed.stt.order, ['gemini']);
+  assert.deepEqual(mixed.llm.order, []);
+});

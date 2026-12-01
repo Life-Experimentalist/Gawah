@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
-const LANGS = ['hi', 'en'];
+import { LANGS, DEFAULT_LANG } from './langs.js';
 
 export class PeopleStore {
   constructor(dir) {
@@ -25,7 +25,7 @@ export class PeopleStore {
     if (!n) throw new Error('Tell us your name.');
     const id = randomBytes(6).toString('base64url');
     const key = randomBytes(18).toString('base64url');
-    this.db.people[id] = { id, name: n, lang: LANGS.includes(lang) ? lang : 'hi', keyHash: sha(key), createdAt: new Date().toISOString() };
+    this.db.people[id] = { id, name: n, lang: LANGS.includes(lang) ? lang : DEFAULT_LANG, keyHash: sha(key), createdAt: new Date().toISOString() };
     this.#save();
     return { person: this.publicOf(id), key };
   }

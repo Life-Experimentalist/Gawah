@@ -25,7 +25,7 @@ const asked = (from, level) => LEVELS.indexOf(level) >= LEVELS.indexOf(from);
 
 const STEPS = [
   ['Scan', `${story.b.name} scans ${story.a.name}’s code with their phone camera.`],
-  ['Speak', `${story.a.name} says the deal out loud, in Hindi or English. With everyone’s consent, the recording is kept as proof.`],
+  ['Speak', `${story.a.name} says the deal out loud, in English, Hindi or Telugu. With everyone’s consent, the recording is kept as proof.`],
   ['Check', 'Gawah writes it down and asks the questions that close loopholes: a few for a small deal, more for a big one. A question can be skipped on purpose, and the other person is told.'],
   ['Send', `${story.a.name} presses send. Sending is ${story.a.name}’s approval.`],
   ['Hear', `${story.b.name} hears it explained as a voice, in the language they choose.`],
@@ -107,7 +107,7 @@ export default function Landing() {
         <section className="mx-auto grid max-w-6xl gap-x-14 gap-y-14 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-20">
           <div>
             <h1 className="display text-balance text-[2.6rem] leading-[1.08] sm:text-6xl">Say the deal out loud. Both people approve it before it is sealed.</h1>
-            <p className="mt-6 max-w-[34rem] text-[1.15rem] leading-relaxed">Gawah is a witness for spoken deals, in Hindi and English. It writes down what was said, reads it back to each person in their own language, and seals it only when both have approved.</p>
+            <p className="mt-6 max-w-[34rem] text-[1.15rem] leading-relaxed">Gawah is a witness for spoken deals, in English, Hindi and Telugu. It writes down what was said, reads it back to each person in their own language, and seals it only when both have approved.</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
               <a href="/stage" className="btn">Watch two phones play a deal</a>
               <a href="/app" className="btn-quiet">Try it yourself</a>
@@ -160,13 +160,13 @@ export default function Landing() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-6 max-w-[40rem]"><strong className="font-semibold">Some deals Gawah will not witness.</strong> Land, a flat, a registry or a will are beyond what a voice note can settle. Sending is blocked, and Gawah writes a brief to take to a lawyer. The brief is not legal advice.</p>
+            <p className="mt-6 max-w-[40rem]"><strong className="font-semibold">Some deals need a lawyer.</strong> Land, a flat, a registry or a will cannot be settled by a voice note. Gawah will still record what was said, but only after the seller reads a strong warning and confirms it, and the buyer sees the same warning before approving. Gawah also writes a brief to take to a lawyer. A court case, a minor or a very large sum is not recorded at all. The brief is not legal advice.</p>
           </div>
         </section>
 
         <section className="border-t border-[var(--rule)]">
           <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
-            <h2 className="display max-w-[40rem] text-4xl leading-tight">As little AI as will work</h2>
+            <h2 className="display max-w-[40rem] text-4xl leading-tight">The model listens and speaks. Rules decide.</h2>
             <div className="mt-8 grid gap-x-14 gap-y-8 md:grid-cols-2">
               <div>
                 <h3 className="text-lg font-semibold">Fixed rules decide</h3>
@@ -178,15 +178,15 @@ export default function Landing() {
                 </ul>
               </div>
               <div>
-                <h3 className="text-lg font-semibold">A model may help, and says so</h3>
+                <h3 className="text-lg font-semibold">A model does the listening and speaking, and says so</h3>
                 <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-[var(--ink-soft)]">
-                  <li>Turn speech into text</li>
+                  <li>Turn speech, in any language it supports, into text</li>
                   <li>Translate and summarise it, labelled on the screen</li>
                   <li>Read the explanation aloud</li>
                 </ul>
               </div>
             </div>
-            <p className="mt-8 max-w-[40rem]">A model never decides an amount, a term, an approval or what is filed. This public demo makes no AI calls at all: its spoken lines are prepared clips.</p>
+            <p className="mt-8 max-w-[40rem]">A model never decides an amount, a term, an approval or what is filed, so two people can check the same result and get the same answer. Gemini is the first model Gawah is built to use, and the provider can be swapped. This public demo makes no AI calls at all: its spoken lines are prepared clips.</p>
           </div>
         </section>
 
@@ -197,7 +197,7 @@ export default function Landing() {
               <li>It is a prototype, built to show the idea, not to rely on.</li>
               <li>The demo keeps what you do in memory on one server, and it resets. Please do not enter real deals or real details.</li>
               <li>The speech and AI services are tested against stand-ins, not yet against the real ones.</li>
-              <li>The Hindi wording has not yet been reviewed by a native reader.</li>
+              <li>Gawah’s own wording exists in English, Hindi and Telugu. The Hindi and Telugu text has not yet been reviewed by a native reader. Hearing and translating can use any language the speech provider supports; adding another to Gawah itself needs its fixed wording and a native reviewer.</li>
               <li>Gawah is a shared record, not a legal contract.</li>
             </ul>
           </div>

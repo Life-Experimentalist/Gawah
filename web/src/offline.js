@@ -28,7 +28,7 @@ async function load() {
 export async function transcribeOffline(samples, lang) {
   const { pipeline } = await load();
   asr ??= await pipeline('automatic-speech-recognition', 'whisper-base', { dtype: 'q8' });
-  const out = await asr(samples, { language: lang === 'hi' ? 'hindi' : 'english', task: 'transcribe', chunk_length_s: 30 });
+  const out = await asr(samples, { language: ({ hi: 'hindi', te: 'telugu' })[lang] ?? 'english', task: 'transcribe', chunk_length_s: 30 });
   return String(out.text ?? '').trim();
 }
 

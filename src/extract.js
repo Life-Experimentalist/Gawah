@@ -14,19 +14,24 @@ const TIME_UNITS = new Map([
   ['mahina', 30], ['mahine', 30], ['month', 30], ['months', 30], ['महीने', 30], ['महीना', 30],
   ['saal', 365], ['sal', 365], ['year', 365], ['years', 365], ['साल', 365], ['वर्ष', 365],
 ]);
+// Telugu joins the unit, the case ending and "within" into one word (రోజుల్లో = "within days").
+const isCurrency = (w) => CURRENCY.has(w) || /^రూపా|^రూ$/.test(w ?? '');
+const TE_UNITS = [[/^రోజు/, 1], [/^వార/, 7], [/^నెల/, 30], [/^(సంవత్సర|ఏడాది|ఏళ్|ఏండ్)/, 365]];
+const teUnit = (w) => (w && /[\u0C00-\u0C7F]/.test(w) ? TE_UNITS.find(([re]) => re.test(w))?.[1] : undefined);
+const teWithin = (w) => /(ల్లో|లోపు|లోగా|తర్వాత)$/.test(w ?? '');
 const DUE_MARK = new Set(['mein', 'me', 'baad', 'tak', 'within', 'in', 'later', 'में', 'बाद', 'तक']);
 const DUE_BEFORE = new Set(['in', 'within']); // English puts it before: "in 30 days"
-const WORK_MARK = new Set(['kaam', 'kiya', 'kiye', 'worked', 'work', 'aaya', 'aaye', 'hazir', 'काम', 'किया']);
-const QTY_UNITS = new Set(['bori', 'bag', 'bags', 'kg', 'ton', 'tons', 'trolley', 'truck', 'eent', 'bricks', 'brick', 'ट्रॉली', 'बोरी']);
+const WORK_MARK = new Set(['kaam', 'kiya', 'kiye', 'worked', 'work', 'aaya', 'aaye', 'hazir', 'काम', 'किया', 'పని']);
+const QTY_UNITS = new Set(['bori', 'bag', 'bags', 'kg', 'ton', 'tons', 'trolley', 'truck', 'eent', 'bricks', 'brick', 'ट्रॉली', 'बोरी', 'బస్తా', 'బస్తాలు', 'కిలో', 'టన్ను', 'ట్రాక్టర్']);
 
 // ASCII words use \b; Devanagari has no \b in JS, so those are plain substrings.
 const KW = {
-  advance: /\b(advance|peshgi)\b|एडवांस|पेशगी/i,
-  material: /\b(material|cement|saman|samagri|ret|sand|eent|bricks?|bori|bags?|steel|saria)\b|सामान|सीमेंट|ईंट|बोरी/i,
-  perDay: /\b(roz|rozana|daily|dihadi|dihaadi|dehadi|per\s+day|a\s+day)\b|\/day|रोज़?|दिहाड़ी/i,
-  credit: /\b(udhaar|udhar|loan|credit|karz|qarz|dunga|dungi|lunga|lungi|borrow|lend|lent)\b|उधार|कर्ज़?|दूंगा|दूँगा|दूंगी|लूंगा|लूँगा/i,
-  deposit: /\b(deposit|security)\b|डिपॉज़िट|जमा/i,
-  wage: /\b(payment|mazdoori|majdoori|salary|wages?|tankhwah|tankhah)\b|मज़दूरी|मजदूरी|तनख्वाह/i,
+  advance: /\b(advance|peshgi)\b|एडवांस|पेशगी|అడ్వాన్స్/i,
+  material: /\b(material|cement|saman|samagri|ret|sand|eent|bricks?|bori|bags?|steel|saria)\b|सामान|सीमेंट|ईंट|बोरी|సామగ్రి|సిమెంట్|ఇటుక|ఇసుక|స్టీల్/i,
+  perDay: /\b(roz|rozana|daily|dihadi|dihaadi|dehadi|per\s+day|a\s+day)\b|\/day|रोज़?|दिहाड़ी|రోజుకు|రోజువారీ/i,
+  credit: /\b(udhaar|udhar|loan|credit|karz|qarz|dunga|dungi|lunga|lungi|borrow|lend|lent)\b|उधार|कर्ज़?|दूंगा|दूँगा|दूंगी|लूंगा|लूँगा|అప్పు|రుణం/i,
+  deposit: /\b(deposit|security)\b|डिपॉज़िट|जमा|డిపాజిట్/i,
+  wage: /\b(payment|mazdoori|majdoori|salary|wages?|tankhwah|tankhah)\b|मज़दूरी|मजदूरी|तनख्वाह|కూలి|జీతం|వేతనం/i,
 };
 
 const WORD = /[\p{L}\p{M}₹]+/gu;
@@ -48,14 +53,15 @@ function classifyNumbers(seg) {
     const next = after[0];
     let role;
     // 1000 or more before "mahine" is a rate ("8,000 mahine ka"), not a duration.
-    if (TIME_UNITS.has(next) && value < 1000) {
-      const days = Math.round(value * TIME_UNITS.get(next));
+    const unit = TIME_UNITS.get(next) ?? teUnit(next);
+    if (unit != null && value < 1000) {
+      const days = Math.round(value * unit);
       const tail = after.slice(1);
-      role = tail.some((w) => DUE_MARK.has(w)) || DUE_BEFORE.has(prev) ? 'due' : tail.some((w) => WORK_MARK.has(w)) ? 'worked' : 'duration';
+      role = tail.some((w) => DUE_MARK.has(w)) || DUE_BEFORE.has(prev) || teWithin(next) ? 'due' : tail.some((w) => WORK_MARK.has(w)) ? 'worked' : 'duration';
       out.push({ role, value: days });
     } else if (QTY_UNITS.has(next)) {
       out.push({ role: 'qty', value, unit: next });
-    } else if (CURRENCY.has(next) || CURRENCY.has(prev)) {
+    } else if (isCurrency(next) || isCurrency(prev)) {
       out.push({ role: 'amount', value, sure: true });
     } else if (value >= 100) {
       out.push({ role: 'amount', value, sure: false });

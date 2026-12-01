@@ -22,9 +22,9 @@ Tests must pass before any change is called done. Add a test with every behaviou
 
 ## Conventions
 
-- ESM, Node 20+, one runtime dependency (express 4). The page is React + Kumo + Vite in `web/`; `public/` is its committed build. After changing `web/`: `cd web && npm install && npm run build`. Do not hand-edit `public/`.
+- ESM, Node 26 (LTS), one runtime dependency (express 5). The page is React + Kumo + Vite in `web/`; `public/` is its committed build. After changing `web/`: `cd web && npm install && npm run build`. Do not hand-edit `public/`.
 - Money is whole rupees (integers).
-- What the app says to a person lives in `src/messages.js`, `src/checklist.js` and `src/lawyer.js` as fixed Hindi (Devanagari) and English. `web/src/i18n.js` holds interface labels. A native speaker must review any new text. Amounts are spoken as words (`speakWords`).
+- What the app says to a person lives in `src/messages.js`, `src/checklist.js` and `src/lawyer.js` as fixed English, Hindi (Devanagari) and Telugu, listed in `src/langs.js`; a language without text falls back to English. `web/src/i18n.js` holds interface labels. A native speaker must review any new text. Amounts are spoken as words (`speakWords`).
 - If the wording of the spoken explanation changes, run `node scripts/demo-script.js` and remake the audio; `test/demo-script.test.js` fails otherwise.
 - Paths: `fileURLToPath(new URL(..., import.meta.url))`, never `URL.pathname` (breaks on Windows).
 - Provider code takes an injected `fetch` and is tested against mocks. Say plainly in any report when a provider has not been run against the real service.
@@ -48,6 +48,6 @@ Tests must pass before any change is called done. Add a test with every behaviou
 1. Run the providers with real keys (a text-to-speech then speech-to-text round trip, and a Claude text check) and fix request shapes.
 2. Try the offline models in a real browser and measure speed on a phone.
 3. Evaluate speech to text on real Hindi and Hinglish recordings.
-4. Hindi wording and number words reviewed by a native reader.
+4. Hindi and Telugu wording and number words reviewed by a native reader.
 5. Login or a share link before any public use beyond the demo.
 6. A way to reconcile erasure requests with sealed records, and a retention period for audio.

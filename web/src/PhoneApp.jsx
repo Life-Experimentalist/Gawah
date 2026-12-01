@@ -7,6 +7,7 @@ import { DealScreen } from './DealScreen.jsx';
 import { Scan, idFromCode } from './Scan.jsx';
 import { Avatar, Card, Label, Screen, StatusBadge, useAction, useQr } from './ui.jsx';
 import { langName } from './device.js';
+import { LANGS, LANGUAGES } from '../../src/langs.js';
 
 const LEVELS = ['casual', 'standard', 'important'];
 
@@ -27,8 +28,9 @@ function Onboard({ onDone, hint }) {
       </div>
       <div>
         <Label>{t('yourLang')}</Label>
-        <Tabs variant="segmented" value={lang} onValueChange={setLang} tabs={[{ value: 'hi', label: 'हिन्दी' }, { value: 'en', label: 'English' }]} />
+        <Tabs variant="segmented" value={lang} onValueChange={setLang} tabs={LANGS.map((l) => ({ value: l, label: LANGUAGES[l].native }))} />
       </div>
+      {lang !== 'en' && <p className="text-xs text-kumo-subtle">{t('unrev')}</p>}
       {err && <p className="text-sm text-kumo-danger" role="alert">{err}</p>}
     </Screen>
   );
@@ -62,7 +64,7 @@ function Home({ ctx }) {
 
   return (
     <Screen title={me.person.name} sub={t('people')} lang={lang}
-      right={<><Tabs variant="segmented" size="sm" value={lang} onValueChange={setLang} tabs={[{ value: 'hi', label: 'हि' }, { value: 'en', label: 'En' }]} /><Button size="sm" shape="square" variant="ghost" aria-label={t('settings')} icon={<Gear />} onClick={() => setGear(!gear)} /></>}>
+      right={<><Tabs variant="segmented" size="sm" value={lang} onValueChange={setLang} tabs={[{ value: 'hi', label: 'हि' }, { value: 'te', label: 'తె' }, { value: 'en', label: 'En' }]} /><Button size="sm" shape="square" variant="ghost" aria-label={t('settings')} icon={<Gear />} onClick={() => setGear(!gear)} /></>}>
       {need.map((r) => <Banner key={r.id} variant="default" lang={lang} title={t('sentYou', { name: r.other.name })} action={<Button size="sm" variant="primary" onClick={() => push({ name: 'deal', id: r.id })}>{t('approve')}</Button>} />)}
       {gear && <Settings ctx={ctx} />}
       <button type="button" className="block w-full rounded-xl border border-kumo-line bg-kumo-base p-3.5 text-center" onClick={() => push({ name: 'code' })} data-my-code>

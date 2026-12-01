@@ -4,41 +4,43 @@
 // Each reply carries `speech` as well as `text`: in speech, numbers are read
 // digit by digit ("5 0 0 0 0") so a speech engine cannot blur them.
 //
-// Tamil, Marathi and others are not here yet. Add a language by adding a key to
-// each entry below and having a native speaker review it.
+// Fixed text exists for English, Hindi and Telugu (see src/langs.js). Hindi and Telugu have not been read by
+// a native speaker yet. The older chat-flow messages below (T) are English and Hindi only; anything without
+// text in a language falls back to English. Add a language by adding a key to each entry and having a
+// native speaker review it.
 
 import { formatINR, speakDigits, speakWords } from './numbers.js';
 import { clauseText } from './checklist.js';
 
-export const LANGS = ['hi', 'en'];
+export { LANGS } from './langs.js';
 
 // `sp` is false (written), true (digit by digit, for the older chat flow) or { words: lang } (read aloud as words).
 const num = (n, sp) => (sp?.words ? speakWords(n, sp.words) : sp ? speakDigits(n) : `₹${formatINR(n)}`);
 const plain = (n, sp) => (sp?.words ? speakWords(n, sp.words) : sp ? speakDigits(n) : String(n));
 
 export function describeTerm(t, lang, sp = false) {
-  const hi = lang === 'hi';
+  const w = (en, hi, te) => (lang === 'hi' ? hi : lang === 'te' ? te : en);
   const a = t.amount != null ? num(t.amount, sp) : null;
-  const rs = hi ? ' रुपये' : ' rupees';
+  const rs = w(' rupees', ' रुपये', ' రూపాయలు');
   const amt = a && sp ? a + rs : a;
   let s;
   switch (t.kind) {
-    case 'daily_rate': s = hi ? `रोज़ की मज़दूरी ${amt}` : `Daily rate ${amt}`; break;
-    case 'advance': s = hi ? `एडवांस ${amt}` : `Advance ${amt}`; break;
-    case 'days_worked': s = hi ? `${plain(t.daysWorked, sp)} दिन काम` : `${plain(t.daysWorked, sp)} days worked`; break;
+    case 'daily_rate': s = w(`Daily rate ${amt}`, `रोज़ की मज़दूरी ${amt}`, `రోజువారీ కూలి ${amt}`); break;
+    case 'advance': s = w(`Advance ${amt}`, `एडवांस ${amt}`, `అడ్వాన్స్ ${amt}`); break;
+    case 'days_worked': s = w(`${plain(t.daysWorked, sp)} days worked`, `${plain(t.daysWorked, sp)} दिन काम`, `${plain(t.daysWorked, sp)} రోజుల పని`); break;
     case 'material': {
       const q = t.quantity != null ? `${plain(t.quantity, sp)} ${t.unit ?? ''}`.trim() : '';
-      s = (hi ? 'सामान ' : 'Material ') + [q, amt].filter(Boolean).join(', ');
+      s = w('Material ', 'सामान ', 'సామగ్రి ') + [q, amt].filter(Boolean).join(', ');
       break;
     }
-    case 'deposit': s = hi ? `डिपॉज़िट ${amt}` : `Deposit ${amt}`; break;
-    case 'wage': s = hi ? `मज़दूरी ${amt}` : `Wages ${amt}`; break;
-    case 'credit': s = hi ? `उधार ${amt}` : `Credit ${amt}`; break;
-    case 'other': s = hi ? `रकम ${amt}` : `Amount ${amt}`; break;
+    case 'deposit': s = w(`Deposit ${amt}`, `डिपॉज़िट ${amt}`, `డిపాజిట్ ${amt}`); break;
+    case 'wage': s = w(`Wages ${amt}`, `मज़दूरी ${amt}`, `కూలి ${amt}`); break;
+    case 'credit': s = w(`Credit ${amt}`, `उधार ${amt}`, `అప్పు ${amt}`); break;
+    case 'other': s = w(`Amount ${amt}`, `रकम ${amt}`, `మొత్తం ${amt}`); break;
     case 'clause': return clauseText(t, lang);
     default: s = amt ?? '';
   }
-  if (t.dueInDays != null) s += hi ? `, ${plain(t.dueInDays, sp)} दिन में` : `, due in ${plain(t.dueInDays, sp)} days`;
+  if (t.dueInDays != null) s += w(`, due in ${plain(t.dueInDays, sp)} days`, `, ${plain(t.dueInDays, sp)} दिन में`, `, ${plain(t.dueInDays, sp)} రోజుల్లో`);
   return s;
 }
 
@@ -160,10 +162,13 @@ export function msg(key, params = {}) {
 /**
  * What the second person hears and reads before approving. Fixed wording, no model.
  * Numbers are written as words ("two thousand") so a speech engine says what the screen shows.
+ * `lawyer` is a level ('none' | 'recommend' | 'strong' | 'required') or, for older callers, a boolean.
  */
-export function explainText({ lang, from, terms, clauses = [], skipped = [], amends = false, lawyer = false }) {
-  const sp = (t) => describeTerm(t, lang, { words: lang === 'hi' ? 'hi' : 'en' });
+export function explainText({ lang, from, terms, clauses = [], skipped = [], amends = false, lawyer = 'none' }) {
+  const level = lawyer === true ? 'recommend' : lawyer || 'none';
+  const sp = (t) => describeTerm(t, lang, { words: lang });
   const list = terms.map(sp).join('. ');
+  const strong = level === 'strong' || level === 'required';
   if (lang === 'hi') {
     return [
       `${from} ने आपके साथ यह सौदा दर्ज किया है।`,
@@ -171,8 +176,21 @@ export function explainText({ lang, from, terms, clauses = [], skipped = [], ame
       list ? `उनके अनुसार: ${list}।` : 'अभी कोई शर्त दर्ज नहीं हुई है।',
       clauses.length ? `इन बातों पर भी सहमति बनी: ${clauses.join('; ')}।` : '',
       skipped.length ? `इन बातों को उन्होंने जानबूझकर छोड़ा है: ${skipped.join('; ')}।` : '',
-      lawyer ? 'इस सौदे के लिए वकील से पूछना अच्छा रहेगा।' : '',
+      strong ? 'यह ज़मीन, फ्लैट या वसीयत जैसा सौदा है। इसके लिए वकील ज़रूरी है। गवाह सिर्फ़ कही गई बात दर्ज करता है; इससे सौदा वैध नहीं होता।'
+        : level === 'recommend' ? 'इस सौदे के लिए वकील से पूछना अच्छा रहेगा।' : '',
       'अगर यह सही है तो अप्रूव दबाएँ। नहीं तो बदलाव माँगें।',
+    ].filter(Boolean).join(' ');
+  }
+  if (lang === 'te') {
+    return [
+      `${from} మీతో ఈ ఒప్పందాన్ని నమోదు చేశారు.`,
+      amends ? 'ఇది ఇంతకు ముందు ఒప్పందానికి మార్పు.' : '',
+      list ? `వారి ప్రకారం: ${list}.` : 'ఇంకా ఏ షరతూ నమోదు కాలేదు.',
+      clauses.length ? `వీటిపై కూడా అంగీకారం కుదిరింది: ${clauses.join('; ')}.` : '',
+      skipped.length ? `వీటిని వారు ఉద్దేశపూర్వకంగా వదిలేశారు: ${skipped.join('; ')}.` : '',
+      strong ? 'ఇది భూమి, ఫ్లాట్ లేదా వీలునామా వంటి ఒప్పందం. దీనికి న్యాయవాది అవసరం. గవాహ్ చెప్పిన మాటలను మాత్రమే నమోదు చేస్తుంది; దానివల్ల ఒప్పందం చెల్లుబాటు కాదు.'
+        : level === 'recommend' ? 'ఈ ఒప్పందం గురించి న్యాయవాదిని అడగడం మంచిది.' : '',
+      'ఇది సరైనదైతే ఆమోదించు నొక్కండి. లేకపోతే మార్పు అడగండి.',
     ].filter(Boolean).join(' ');
   }
   return [
@@ -181,7 +199,8 @@ export function explainText({ lang, from, terms, clauses = [], skipped = [], ame
     list ? `Here is what they said it comes to. ${list}.` : 'No terms have been recorded yet.',
     clauses.length ? `Also agreed: ${clauses.join('; ')}.` : '',
     skipped.length ? `They chose not to cover: ${skipped.join('; ')}.` : '',
-    lawyer ? 'It would be wise to ask a lawyer about this deal.' : '',
+    strong ? 'This is a land, flat or will deal. It needs a lawyer. Gawah only records what was said; it does not make the sale valid.'
+      : level === 'recommend' ? 'It would be wise to ask a lawyer about this deal.' : '',
     'If this is right, press Approve. If not, ask for a change.',
   ].filter(Boolean).join(' ');
 }

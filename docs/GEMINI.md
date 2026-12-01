@@ -1,0 +1,29 @@
+# Gemini, Gems, and other models
+
+Status: **design, not tested.** No Gemini key has been used with this code yet. Request shapes and model names must be checked against the live service before anyone depends on this page.
+
+## What exists
+
+- Gemini can already be the only provider: set `AI_PROVIDER=gemini` and `GEMINI_API_KEYS`. It then does speech to text, translation, summaries and spoken explanations. Everything else is rules.
+- Providers sit behind one small interface in `src/providers.js` (`stt.transcribe`, `llm.translate`, `llm.summarize`, `llm.extraQuestions`, `tts.speak`). Another model is a new entry that returns the same shapes. Tests use stand-ins.
+
+## Gemini Live
+
+Gemini's Live API takes a continuous audio stream over a WebSocket, speaks back, and can call functions. The plan, in order:
+
+1. A small endpoint hands the browser a short-lived token, so no key reaches the page.
+2. The page opens a Live session. Its system prompt says: read the `replies` returned by the tools exactly; never state an amount, a term or an approval yourself.
+3. The model gets tools such as `say(text)`, `answer(item, value)`, `read_back()` and `approve()`. Each calls the same rules code the app already uses (`src/deal.js`). The tool result carries the fixed wording from `src/messages.js` and the model speaks it.
+4. The rules still decide what is recorded. If the model mishears, the read-back catches it, as it does today.
+
+Not decided: which Live model name to use (the documentation was inconsistent when checked), how a call with two people on one device identifies who is speaking, and the cost of long sessions.
+
+## A Gem
+
+A Gem is a saved set of instructions inside the Gemini app. As far as I could find, a Gem cannot be used with Gemini Live, and a Gem cannot call Gawah's rules or write to its ledger. So a Gem can be a front door that explains Gawah and links to it. It cannot be the product. A tighter integration means the Live API above, not a Gem.
+
+## Two people, two different assistants
+
+Today the two phones never talk to a model together. They talk to the Gawah server, which holds the deal. That is what makes an interoperable future possible: the server speaks plain JSON over HTTP (`/api/deals/...`), and a person using Gemini and a person using another assistant could both reach it, each through a tool call that wraps those endpoints. The record is the same whichever model heard the words.
+
+Needed before that is real: a documented public API with a stable version, a way for a person to be identified without our own login (a link or a key), and a decision on whether tool access goes through MCP or plain HTTP. Not started.

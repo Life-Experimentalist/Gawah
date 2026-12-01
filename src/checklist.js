@@ -10,83 +10,84 @@
 // (src/providers.js), but the base list never depends on one.
 
 import { familyOf } from './extract.js';
+import { pick } from './langs.js';
 
 export const LEVELS = ['casual', 'standard', 'important'];
 const rank = (l) => Math.max(0, LEVELS.indexOf(l));
 
-const pair = (en, hi) => ({ en, hi });
+const pair = (en, hi, te) => ({ en, hi, ...(te ? { te } : {}) });
 
 export const CLAUSE_LABEL = {
-  payment_mode: pair('Payment', 'भुगतान'),
-  handover: pair('Material', 'सामान'),
-  late: pair('If payment is late', 'देर होने पर'),
-  dispute: pair('If you disagree', 'विवाद होने पर'),
-  cancel: pair('Cancelling', 'रद्द करना'),
-  quality: pair('Work standard', 'काम का स्तर'),
-  witness: pair('Witness', 'गवाह'),
-  note: pair('Note', 'नोट'),
-  ai: pair('Added point', 'जोड़ा गया बिंदु'),
+  payment_mode: pair('Payment', 'भुगतान', 'చెల్లింపు'),
+  handover: pair('Material', 'सामान', 'సామగ్రి'),
+  late: pair('If payment is late', 'देर होने पर', 'చెల్లింపు ఆలస్యమైతే'),
+  dispute: pair('If you disagree', 'विवाद होने पर', 'విభేదం వస్తే'),
+  cancel: pair('Cancelling', 'रद्द करना', 'రద్దు చేయడం'),
+  quality: pair('Work standard', 'काम का स्तर', 'పని ప్రమాణం'),
+  witness: pair('Witness', 'गवाह', 'సాక్షి'),
+  note: pair('Note', 'नोट', 'గమనిక'),
+  ai: pair('Added point', 'जोड़ा गया बिंदु', 'జోడించిన అంశం'),
 };
 
-const choice = (id, en, hi) => ({ id, en, hi });
+const choice = (id, en, hi, te) => ({ id, en, hi, ...(te ? { te } : {}) });
 
 /** The base questions. `when(ctx)` says whether it applies; `done(terms)` says it is already answered. */
 const BASE = [
   {
     id: 'amount', level: 'casual', type: 'number', key: 'amount',
-    q: pair('I could not find an amount. How much was agreed, in rupees?', 'मुझे कोई रकम नहीं मिली। कितने रुपये तय हुए?'),
+    q: pair('I could not find an amount. How much was agreed, in rupees?', 'मुझे कोई रकम नहीं मिली। कितने रुपये तय हुए?', 'నాకు ఏ మొత్తమూ కనిపించలేదు. రూపాయల్లో ఎంత అనుకున్నారు?'),
     when: () => true,
     done: (terms) => terms.some((t) => t.amount != null),
   },
   {
     id: 'when', level: 'standard', type: 'number', key: 'when',
-    q: pair('When will it be paid? In how many days?', 'पैसे कब मिलेंगे? कितने दिन में?'),
+    q: pair('When will it be paid? In how many days?', 'पैसे कब मिलेंगे? कितने दिन में?', 'డబ్బు ఎప్పుడు ఇస్తారు? ఎన్ని రోజుల్లో?'),
     when: (c) => c.terms.some((t) => t.amount != null),
     done: (terms) => terms.some((t) => t.dueInDays != null) || hasClause(terms, 'when'),
   },
   {
     id: 'payment_mode', level: 'standard', type: 'choice', key: 'payment_mode',
-    q: pair('How will it be paid?', 'भुगतान कैसे होगा?'),
-    choices: [choice('cash', 'Cash', 'नकद'), choice('upi', 'UPI', 'UPI'), choice('bank', 'Bank transfer', 'बैंक ट्रांसफ़र')],
+    q: pair('How will it be paid?', 'भुगतान कैसे होगा?', 'ఎలా చెల్లిస్తారు?'),
+    choices: [choice('cash', 'Cash', 'नकद', 'నగదు'), choice('upi', 'UPI', 'UPI', 'UPI'), choice('bank', 'Bank transfer', 'बैंक ट्रांसफ़र', 'బ్యాంక్ బదిలీ')],
     when: (c) => c.terms.some((t) => t.amount != null),
     done: (terms) => hasClause(terms, 'payment_mode'),
   },
   {
     id: 'handover', level: 'standard', type: 'text', key: 'handover',
-    q: pair('Who brings the material, and where will it be kept?', 'सामान कौन लाएगा, और कहाँ रखा जाएगा?'),
+    q: pair('Who brings the material, and where will it be kept?', 'सामान कौन लाएगा, और कहाँ रखा जाएगा?', 'సామగ్రిని ఎవరు తెస్తారు, ఎక్కడ ఉంచుతారు?'),
     when: (c) => c.terms.some((t) => t.kind === 'material'),
     done: (terms) => hasClause(terms, 'handover'),
   },
   {
     id: 'late', level: 'important', type: 'choice', key: 'late', withText: true,
-    q: pair('What happens if payment is late?', 'देर से पैसे मिले तो क्या होगा?'),
-    choices: [choice('nothing', 'Nothing extra', 'कुछ अतिरिक्त नहीं'), choice('talk', 'We talk first', 'पहले बात करेंगे'), choice('interest', 'Interest is added (say how much)', 'ब्याज जुड़ेगा (कितना बताएँ)')],
+    q: pair('What happens if payment is late?', 'देर से पैसे मिले तो क्या होगा?', 'చెల్లింపు ఆలస్యమైతే ఏమవుతుంది?'),
+    choices: [choice('nothing', 'Nothing extra', 'कुछ अतिरिक्त नहीं', 'అదనంగా ఏమీ లేదు'), choice('talk', 'We talk first', 'पहले बात करेंगे', 'ముందు మాట్లాడుకుంటాం'), choice('interest', 'Interest is added (say how much)', 'ब्याज जुड़ेगा (कितना बताएँ)', 'వడ్డీ కలుపుతాం (ఎంతో చెప్పండి)')],
     when: (c) => c.terms.some((t) => t.amount != null),
     done: (terms) => hasClause(terms, 'late'),
   },
   {
     id: 'dispute', level: 'important', type: 'choice', key: 'dispute', withText: true,
-    q: pair('If you disagree later, what will you do first?', 'बाद में असहमति हुई तो पहले क्या करेंगे?'),
-    choices: [choice('talk', 'Talk together', 'आपस में बात करेंगे'), choice('third', 'Ask a trusted third person (give a name)', 'किसी भरोसेमंद तीसरे से पूछेंगे (नाम बताएँ)'), choice('lawyer', 'Go to a lawyer', 'वकील के पास जाएँगे')],
+    q: pair('If you disagree later, what will you do first?', 'बाद में असहमति हुई तो पहले क्या करेंगे?', 'తర్వాత విభేదం వస్తే ముందు ఏం చేస్తారు?'),
+    choices: [choice('talk', 'Talk together', 'आपस में बात करेंगे', 'ఇద్దరం మాట్లాడుకుంటాం'), choice('third', 'Ask a trusted third person (give a name)', 'किसी भरोसेमंद तीसरे से पूछेंगे (नाम बताएँ)', 'నమ్మకమైన మూడో వ్యక్తిని అడుగుతాం (పేరు చెప్పండి)'), choice('lawyer', 'Go to a lawyer', 'वकील के पास जाएँगे', 'న్యాయవాది దగ్గరకు వెళ్తాం')],
     when: () => true,
     done: (terms) => hasClause(terms, 'dispute'),
   },
   {
     id: 'cancel', level: 'important', type: 'choice', key: 'cancel', withText: true,
-    q: pair('Can either of you cancel this? With how much notice?', 'क्या कोई इसे रद्द कर सकता है? कितनी सूचना के साथ?'),
-    choices: [choice('no', 'No, only if both agree', 'नहीं, दोनों की सहमति से ही'), choice('notice', 'Yes, with notice (say how many days)', 'हाँ, सूचना देकर (कितने दिन बताएँ)')],
+    q: pair('Can either of you cancel this? With how much notice?', 'क्या कोई इसे रद्द कर सकता है? कितनी सूचना के साथ?', 'మీలో ఎవరైనా దీన్ని రద్దు చేయవచ్చా? ఎంత ముందస్తు నోటీసుతో?'),
+    choices: [choice('no', 'No, only if both agree', 'नहीं, दोनों की सहमति से ही', 'కాదు, ఇద్దరూ ఒప్పుకుంటేనే'), choice('notice', 'Yes, with notice (say how many days)', 'हाँ, सूचना देकर (कितने दिन बताएँ)', 'అవును, నోటీసుతో (ఎన్ని రోజులో చెప్పండి)')],
     when: () => true,
     done: (terms) => hasClause(terms, 'cancel'),
   },
   {
     id: 'quality', level: 'important', type: 'text', key: 'quality',
-    q: pair('What counts as the work being done properly?', 'काम ठीक से हुआ कब माना जाएगा?'),
+    q: pair('What counts as the work being done properly?', 'काम ठीक से हुआ कब माना जाएगा?', 'పని సరిగ్గా అయినట్లు దేన్ని లెక్కిస్తారు?'),
     when: (c) => c.terms.some((t) => ['daily_rate', 'wage', 'days_worked', 'material'].includes(t.kind)),
     done: (terms) => hasClause(terms, 'quality'),
   },
   {
     id: 'witness', level: 'important', type: 'text', key: 'witness',
-    q: pair('Is anyone else present who can confirm this? Give a name.', 'क्या कोई और मौजूद है जो इसकी पुष्टि कर सके? नाम बताएँ।'),
+    q: pair('Is anyone else present who can confirm this? Give a name.', 'क्या कोई और मौजूद है जो इसकी पुष्टि कर सके? नाम बताएँ।', 'దీన్ని ధృవీకరించగల మరెవరైనా ఉన్నారా? పేరు చెప్పండి.'),
     when: () => true,
     done: (terms) => hasClause(terms, 'witness'),
   },
@@ -97,15 +98,15 @@ const hasClause = (terms, key) => terms.some((t) => t.kind === 'clause' && t.key
 export const clauseText = (t, lang) => {
   const base = BASE.find((b) => b.key === t.key);
   const ch = base?.choices?.find((c) => c.id === t.choice);
-  const label = (CLAUSE_LABEL[t.key] ?? CLAUSE_LABEL.note)[lang === 'hi' ? 'hi' : 'en'];
-  const answer = [ch ? ch[lang === 'hi' ? 'hi' : 'en'] : null, t.text].filter(Boolean).join(': ');
+  const label = pick(CLAUSE_LABEL[t.key] ?? CLAUSE_LABEL.note, lang);
+  const answer = [ch ? pick(ch, lang) : null, t.text].filter(Boolean).join(': ');
   return `${label}: ${answer || '-'}`;
 };
 
 const FLAG_CHOICES = [
-  choice('days', 'Days of work', 'काम के दिन'),
-  choice('amount', 'An amount in rupees', 'रुपयों की रकम'),
-  choice('ignore', 'Ignore it', 'छोड़ दें'),
+  choice('days', 'Days of work', 'काम के दिन', 'పని రోజులు'),
+  choice('amount', 'An amount in rupees', 'रुपयों की रकम', 'రూపాయల్లో మొత్తం'),
+  choice('ignore', 'Ignore it', 'छोड़ दें', 'వదిలేయండి'),
 ];
 
 /**
@@ -120,11 +121,11 @@ export function buildChecklist({ level, terms, flags = [], previous = [], extra 
     const old = before.get(item.id);
     const solved = item.done(terms);
     const status = old?.status === 'waived' && !solved ? 'waived' : solved ? 'fixed' : 'open';
-    items.push({ id: item.id, key: item.key, type: item.type, withText: !!item.withText, q: item.q, choices: item.choices ?? null, ai: !!item.ai, status, ...(old?.waivedBy ? { waivedBy: old.waivedBy } : {}) });
+    items.push({ id: item.id, key: item.key, type: item.type, withText: !!item.withText, q: item.q, choices: item.choices ?? null, ai: !!item.ai, status, ...(old?.waivedBy ? { waivedBy: old.waivedBy } : {}), ...(old?.answeredBy && status === 'fixed' ? { answeredBy: old.answeredBy } : {}) });
   };
   for (const b of BASE) if (rank(level) >= rank(b.level) && b.when(ctx)) push(b);
   for (const f of flags) {
-    push({ id: `flag:${f.value}`, key: 'flag', type: 'choice', q: pair(`I heard the number ${f.value} but could not tell what it is. What was it?`, `मैंने ${f.value} सुना पर समझ नहीं आया कि यह क्या है। यह क्या था?`), choices: FLAG_CHOICES, done: () => before.get(`flag:${f.value}`)?.status === 'fixed' });
+    push({ id: `flag:${f.value}`, key: 'flag', type: 'choice', q: pair(`I heard the number ${f.value} but could not tell what it is. What was it?`, `मैंने ${f.value} सुना पर समझ नहीं आया कि यह क्या है। यह क्या था?`, `నేను ${f.value} విన్నాను, కానీ అది ఏమిటో అర్థం కాలేదు. అది ఏమిటి?`), choices: FLAG_CHOICES, done: () => before.get(`flag:${f.value}`)?.status === 'fixed' });
   }
   for (const e of extra) push({ id: e.id, key: 'ai', type: 'text', ai: true, q: pair(e.en, e.hi ?? e.en), done: (ts) => ts.some((t) => t.kind === 'clause' && t.key === 'ai' && t.questionId === e.id) });
   return items;

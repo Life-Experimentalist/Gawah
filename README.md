@@ -12,9 +12,9 @@ Each person has Gawah on their own phone. The first screen of this repo shows tw
 
 1. **Scan.** Party A shows a QR code. Party B scans it. They are now connected, and each phone lists the other person with every earlier gawah between them.
 2. **New gawah.** A picks how careful to be (casual, standard, important) and everyone agrees to be recorded.
-3. **Speak.** A says the deal. Gawah keeps the recording and writes down the words in the language they were said. If that is Hindi, the English comes below it. A short AI summary follows, in both languages, or in one if A spoke English.
+3. **Speak.** A says the deal. Gawah keeps the recording and writes down the words in the language they were said. If that is not English, an English translation comes below it. A short AI summary follows, in each person's language.
 4. **Close the gaps.** The stricter the choice, the more questions Gawah asks (when, how paid, what if late, how to settle a disagreement, cancelling, a witness). Each can be answered there and then, or skipped on purpose. A skip is shown to B.
-5. **Lawyer, when needed.** Land, a will, a guarantee, very large sums and a few other cases are flagged. If it is beyond what Gawah should witness, sending is blocked and Gawah prepares a brief for a lawyer: people, terms, exact words, open gaps, evidence hashes, questions to ask.
+5. **Lawyer, when needed.** Land, a will, a guarantee, very large sums and a few other cases are flagged. Land, a flat, a registry or a will get a strong warning that the seller must read and confirm before sending; the buyer sees it too, and the seal records both. A court case, a minor or an amount above the limit is not recorded at all. In every case Gawah prepares a brief for a lawyer: people, terms, exact words, open gaps, evidence hashes, questions to ask.
 6. **Send.** Sending is A's approval.
 7. **Hear and approve.** B sees it in their own language, can switch language, and can hear it explained as a voice. B approves or asks for a change.
 8. **Seal.** When both have approved, the deal is sealed in a hash-chained ledger together with the SHA-256 of each recording.
@@ -45,7 +45,7 @@ Everything that decides something is a fixed rule you can read and test. A model
 | Amount, days, conditions from a sentence | rules, `src/extract.js` |
 | Which questions to ask at each level | rules, `src/checklist.js` |
 | Is a lawyer needed? The lawyer brief | rules, `src/lawyer.js` |
-| What B is told (the spoken explanation) | fixed Hindi and English text, `src/messages.js` |
+| What B is told (the spoken explanation) | fixed English, Hindi and Telugu text, `src/messages.js` |
 | Approvals, sealing, amendments, versions | code, `src/deal.js`, `src/records.js`, `src/versioning.js` |
 | Tamper evidence | SHA-256 hash chain |
 | Speech to text | Wispr Flow API, then Gemini; or an offline Whisper model; or the browser |
@@ -72,7 +72,7 @@ npm start            # http://localhost:3000
 npm test             # all suites, no network
 ```
 
-Node 20 or newer.
+Node 26 (the current LTS) or newer. Node 24 also works.
 
 ### What you see
 
@@ -89,7 +89,8 @@ Copy `.env.example` to `.env`. With nothing set, Gawah runs on rules only and sp
 | `WISPR_API_KEY` | speech to text (first choice) |
 | `GEMINI_API_KEYS` | speech to text (second), voice, translation (second); comma separated, rotated on quota errors |
 | `ANTHROPIC_API_KEY` | translation, summary, extra questions (first choice) |
-| `STT_PROVIDER`, `LLM_PROVIDER`, `TTS_PROVIDER` | `auto` (default), a name, or `off` |
+| `AI_PROVIDER` | `gemini` runs hearing, translating, summarising and speaking on Gemini alone. Default `auto` |
+| `STT_PROVIDER`, `LLM_PROVIDER`, `TTS_PROVIDER` | `auto` (default), a name, or `off`. Each overrides `AI_PROVIDER` |
 
 `node scripts/check-keys.js keys.txt` reports each Gemini key as working, out of quota, invalid or blocked, shown masked. Never commit that file.
 
@@ -147,7 +148,7 @@ Gawah records audio only after everyone in the deal has agreed on screen. The re
 
 - The Wispr, Gemini and Claude calls are tested against mocks only. Request shapes (especially Gemini voice) have not yet been run with real keys.
 - The offline models are not yet tested here, and the download script has not been run against the real servers.
-- Hindi and English only. The Hindi wording, including number words, needs a native reader.
+- Gawah's own fixed wording exists in English, Hindi and Telugu (`src/langs.js`). The Hindi and Telugu wording, including number words, has not been read by a native speaker. Hearing and translating can use any language the speech provider supports, but a new language in Gawah itself needs its fixed text, number words and a native reviewer.
 - A phone's key stops one person acting as the other, but there is no login or identity check. Do not host a public copy without `DEMO_ONLY=true`, which plays the labelled demos only and never spends keys.
 - Lawyer triggers are a starting list; have counsel set them before any pilot.
 - Messaging, reminders and the review queue are mocks.

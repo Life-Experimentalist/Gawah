@@ -29,6 +29,7 @@ export async function computeExplains(script) {
       const mine = await call('GET', `/api/deals/${d.id}`, null, A);
       out[s.id] = { lawyer: mine.lawyer.level, open: mine.open, canSend: mine.canSend };
       if (!s.say.explainClip) continue;
+      if (mine.lawyer.level === 'strong') await call('POST', `/api/deals/${d.id}/lawyer-ack`, {}, A);
       await call('POST', `/api/deals/${d.id}/send`, {}, A);
       out[s.id].explain = (await call('GET', `/api/deals/${d.id}`, null, B)).explain;
       if (s.amend) {

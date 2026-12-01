@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Banner, Button, Input, Tabs } from '@cloudflare/kumo';
 import { ArrowsClockwise, Check, Download, FileText, Gavel, Microphone, PaperPlaneRight, Play, SealCheck, SkipForward, SpeakerHigh, Stop, Warning } from '@phosphor-icons/react';
 import { blobCall, call, langName, sleep } from './device.js';
+import { LANGS, LANGUAGES } from '../../src/langs.js';
 import { listen, liveTextAvailable, micAvailable, startRecording, toBase64 } from './audio.js';
 import { speak } from './voice.js';
 import { Avatar, Card, Label, Screen, StatusBadge, Wave, useAction } from './ui.jsx';
 
 const pick = (lang, en, hi) => (lang === 'hi' ? hi : en);
+const LANG_TABS = LANGS.map((l) => ({ value: l, label: LANGUAGES[l].native }));
 
 async function playClip(deal, sha, me) {
   const url = URL.createObjectURL(await blobCall('GET', `/api/deals/${deal.id}/clips/${sha}`, null, me));
@@ -48,7 +50,7 @@ function Statements({ d, ctx }) {
       </ul>
       {others.map((l) => d.translation?.[l] && (
         <div key={l} className="mt-2.5 rounded-lg border border-dashed border-kumo-line px-3 py-2 text-[15px]" lang={l}>
-          <span className="mb-0.5 block text-xs font-medium text-kumo-subtle">{l === 'en' ? t('inEnglish') : t('inHindi')} · {d.translation.provider}</span>
+          <span className="mb-0.5 block text-xs font-medium text-kumo-subtle">{langName(l)} · {d.translation.provider}</span>
           {d.translation[l]}
         </div>
       ))}
@@ -78,7 +80,7 @@ function Summary({ d, ctx }) {
   );
 }
 
-function Lawyer({ d, ctx }) {
+function Lawyer({ d, ctx, run }) {
   const { t, lang, me } = ctx;
   if (d.lawyer.level === 'none') return null;
   const open = async () => {
@@ -88,11 +90,42 @@ function Lawyer({ d, ctx }) {
     a.download = `gawah-lawyer-brief-${d.id}.html`;
     a.click();
   };
+  const alert = d.lawyer.level === 'required' || d.lawyer.level === 'strong';
+  const title = d.lawyer.level === 'required' ? t('lawReq') : d.lawyer.level === 'strong' ? t('lawStrong') : t('lawRec');
+  const ack = d.lawyer.level === 'strong' && d.initiator && d.status === 'draft';
   return (
-    <Banner variant={d.lawyer.level === 'required' ? 'alert' : 'default'} icon={<Gavel />} lang={lang}
-      title={d.lawyer.level === 'required' ? t('lawReq') : t('lawRec')}
-      description={<ul className="list-disc pl-5 text-sm">{d.lawyer.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}
-      action={<Button size="sm" variant="secondary" icon={<Download />} onClick={open}>{t('brief')}</Button>} />
+    <>
+      <Banner variant={alert ? 'alert' : 'default'} icon={<Gavel />} lang={lang} title={title}
+        description={<>
+          {d.lawyer.warning && <p className="mb-2 text-sm">{d.lawyer.warning}</p>}
+          <ul className="list-disc pl-5 text-sm">{d.lawyer.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+        </>}
+        action={<Button size="sm" variant="secondary" icon={<Download />} onClick={open}>{t('brief')}</Button>} />
+      {ack && (
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-kumo-line px-3 py-2.5 text-sm" lang={lang}>
+          <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={d.lawyer.acknowledged} disabled={d.lawyer.acknowledged}
+            onChange={() => run(`/api/deals/${d.id}/lawyer-ack`).catch(() => {})} data-ack />
+          <span>{d.lawyer.ackLabel}</span>
+        </label>
+      )}
+    </>
+  );
+}
+
+function Evidence({ d, ctx }) {
+  const { t, me } = ctx;
+  const get = async () => {
+    const blob = await blobCall('GET', `/api/deals/${d.id}/evidence`, null, me);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `gawah-evidence-${d.id}.md`;
+    a.click();
+  };
+  return (
+    <Card>
+      <p className="mb-2 text-sm text-kumo-subtle">{t('evidenceSub')}</p>
+      <Button size="sm" variant="secondary" icon={<Download />} onClick={get}>{t('evidence')}</Button>
+    </Card>
   );
 }
 
@@ -314,6 +347,7 @@ export function DealScreen({ id, ctx, reg }) {
     if (voice.current === v) { v.stop(); setSpeaking(false); }
   }, [d, lang, settings.voice, me, cfg]);
 
+  useAction(reg, 'ack', async () => { await run(`/api/deals/${id}/lawyer-ack`); });
   useAction(reg, 'send', async () => { await run(`/api/deals/${id}/send`); });
   useAction(reg, 'hear', (arg) => hear(arg));
   useAction(reg, 'lang', async (l) => { const r = await call('PATCH', '/api/me', { lang: l }, me); setMe({ ...me, person: r.person }); });
@@ -336,6 +370,8 @@ export function DealScreen({ id, ctx, reg }) {
         <Sealed d={d} ctx={ctx} />
         <Statements d={d} ctx={ctx} />
         <Skipped d={d} ctx={ctx} />
+        <Lawyer d={d} ctx={ctx} run={run} />
+        <Evidence d={d} ctx={ctx} />
       </>
     );
     footer = (
@@ -347,7 +383,7 @@ export function DealScreen({ id, ctx, reg }) {
   } else if (d.status === 'cancelled') {
     body = <Card>{t('cancelled')}</Card>;
   } else if (d.initiator && d.status === 'draft') {
-    const blocked = d.open > 0 || d.lawyer.level === 'required' || !d.terms.length;
+    const blocked = !d.canSend || d.open > 0 || !d.terms.length;
     body = (
       <>
         {d.note && <Banner variant="alert" text={`${t('note', { name: d.note.name })}${d.note.text ? `: “${d.note.text}”` : ''}`} lang={lang} />}
@@ -355,13 +391,13 @@ export function DealScreen({ id, ctx, reg }) {
         <Statements d={d} ctx={ctx} />
         <Summary d={d} ctx={ctx} />
         {d.statements.length > 0 && <Questions d={d} ctx={ctx} run={run} reg={reg} />}
-        <Lawyer d={d} ctx={ctx} />
+        <Lawyer d={d} ctx={ctx} run={run} />
       </>
     );
     footer = (
       <div className="space-y-1.5">
         <Button className="w-full" size="lg" variant="primary" disabled={blocked} icon={<PaperPlaneRight weight="fill" />} onClick={() => run(`/api/deals/${id}/send`).catch(() => {})} data-send>{t('send', { name: d.other.name })}</Button>
-        <p className="text-center text-xs text-kumo-subtle">{d.open > 0 ? t('answerFirst') : !d.terms.length ? t('needAmount') : t('sendHelp', { name: d.other.name })}</p>
+        <p className="text-center text-xs text-kumo-subtle">{d.open > 0 ? t('answerFirst') : !d.terms.length ? t('needAmount') : d.lawyer.level === 'strong' && !d.lawyer.acknowledged ? t('ackFirst') : t('sendHelp', { name: d.other.name })}</p>
       </div>
     );
   } else if (d.initiator && d.status === 'sent') {
@@ -371,7 +407,7 @@ export function DealScreen({ id, ctx, reg }) {
         <Statements d={d} ctx={ctx} />
         <Summary d={d} ctx={ctx} />
         <Skipped d={d} ctx={ctx} />
-        <Lawyer d={d} ctx={ctx} />
+        <Lawyer d={d} ctx={ctx} run={run} />
       </>
     );
     footer = <Button className="w-full" variant="ghost" onClick={() => run(`/api/deals/${id}/change`).catch(() => {})}>{t('withdraw')}</Button>;
@@ -387,7 +423,7 @@ export function DealScreen({ id, ctx, reg }) {
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-kumo-subtle">{t('yourDefault')}</span>
-          <Tabs variant="segmented" size="sm" value={lang} onValueChange={setLang} tabs={[{ value: 'en', label: 'English' }, { value: 'hi', label: 'हिन्दी' }]} />
+          <Tabs variant="segmented" size="sm" value={lang} onValueChange={setLang} tabs={LANG_TABS} />
         </div>
         <Card className={speaking ? 'ring-2 ring-kumo-brand/40' : ''}>
           <Button className="w-full" size="lg" variant={speaking ? 'secondary' : 'primary'} icon={speaking ? <Stop weight="fill" /> : <SpeakerHigh weight="fill" />} onClick={() => (speaking ? (voice.current?.stop(), setSpeaking(false)) : hear())} data-hear>{speaking ? t('stopHear') : t('hear')}</Button>
@@ -396,7 +432,7 @@ export function DealScreen({ id, ctx, reg }) {
         <Statements d={d} ctx={ctx} />
         <Summary d={d} ctx={ctx} />
         <Skipped d={d} ctx={ctx} />
-        <Lawyer d={d} ctx={ctx} />
+        <Lawyer d={d} ctx={ctx} run={run} />
       </>
     );
     footer = changing ? (

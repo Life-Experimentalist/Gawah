@@ -1,6 +1,7 @@
 // Two phones side by side. The stage does nothing a person could not do with their thumbs: it taps
 // through each phone's own screens (by message) and the server does the real work. Spoken lines are
 // recordings made from web/src/script.json, labelled "demo" on the deal itself.
+import { LANGUAGES } from '../../src/langs.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Tabs } from '@cloudflare/kumo';
 import { FilePdf, Play, Stop, X } from '@phosphor-icons/react';
@@ -98,7 +99,7 @@ export default function Stage() {
       await rpc('a', 'setup', { level: sc.level, demo: true });
       await wait(900);
 
-      say(`${a.name} speaks in ${a.lang === 'hi' ? 'Hindi' : 'English'}. The recording is kept as proof. Gawah writes it down in the same language.`, 'a');
+      say(`${a.name} speaks in ${LANGUAGES[a.lang]?.name ?? a.lang}. The recording is kept as proof. Gawah writes it down in the same language.`, 'a');
       const ms = dur(sc.say.clip) + 600;
       note(sc.say.clip); new Audio(clip(sc.say.clip)).play().catch(() => {});
       await rpc('a', 'speak', { text: sc.say.text, audioUrl: clip(sc.say.clip), extras: extras(sc.say), ms });
@@ -116,14 +117,10 @@ export default function Stage() {
       }
 
       if (sc.id === 'lawyer') {
-        say('This is beyond what Gawah should witness. Sending is blocked, and Gawah offers a brief for a lawyer.', 'a');
-        await wait(4200);
-        const A = meOf('a');
-        const d = await deal('a', (r) => r.status === 'draft');
-        const res = await fetch(`/api/deals/${d.id}/brief?format=html`, { headers: { authorization: `Bearer ${A.person.id}.${A.key}` } });
-        setBrief(URL.createObjectURL(await res.blob()));
-        say('The brief: parties, terms, what was said, what is still open, evidence hashes, and questions for the lawyer. It is not legal advice.');
-        return;
+        say('This is a land deal. Gawah shows a strong warning: it can record what was said, but it cannot make the sale valid. A lawyer is needed. Sending stays blocked until the seller confirms.', 'a');
+        await wait(5600);
+        say(`${a.name} confirms she has read the warning and wants it recorded anyway.`, 'a');
+        await rpc('a', 'ack'); await wait(2200);
       }
 
       say(`${a.name} presses send. Sending is ${a.name}’s approval.`, 'a');
@@ -131,7 +128,7 @@ export default function Stage() {
       say(`${b.name}’s phone: a gawah is waiting.`, 'b'); await wait(1800);
       const sent = await deal('b', (r) => r.status === 'sent' && r.needsMe);
       await rpc('b', 'openDeal', sent.id); await wait(1200);
-      say(`${b.name} hears it explained, in ${b.lang === 'hi' ? 'Hindi' : 'English'}, as a voice. ${b.name} can pick a language of their own.`, 'b');
+      say(`${b.name} hears it explained, in ${LANGUAGES[b.lang]?.name ?? b.lang}, as a voice. ${b.name} can pick a language of their own.`, 'b');
       const hearMs = Math.min(dur(sc.say.explainClip, 9000), 32000);
       await rpc('b', 'hear', { ms: hearMs, audioUrl: clip(sc.say.explainClip) });
       await wait(900);
@@ -159,6 +156,14 @@ export default function Stage() {
         await Promise.all([rpc('a', 'openContact', meOf('b').person.id), rpc('b', 'openContact', idA)]); await wait(2500);
         await Promise.all([rpc('a', 'versions'), rpc('b', 'versions')]); await wait(4200);
       }
+      if (sc.id === 'lawyer') {
+        const A = meOf('a');
+        const d = await deal('a', (r) => r.status === 'filed');
+        const res = await fetch(`/api/deals/${d.id}/brief?format=html`, { headers: { authorization: `Bearer ${A.person.id}.${A.key}` } });
+        setBrief(URL.createObjectURL(await res.blob()));
+        say('The record carries the warning and the confirmation. The brief for a lawyer is ready: parties, terms, what was said, evidence hashes, and questions to ask. It is not legal advice.');
+        return;
+      }
       say('That is the whole loop: scan, speak, check, send, hear, approve, seal.');
     } catch (e) {
       if (e.message !== 'stopped') setCaption(`The story stopped: ${e.message}`);
@@ -168,8 +173,8 @@ export default function Stage() {
   const stop = () => { run.current += 1; setRunning(false); setGlow(null); };
   useEffect(() => { if (AUTO && Object.keys(durations).length) { const t = setTimeout(play, 1200); return () => clearTimeout(t); } return undefined; }, [durations]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const aSub = `${sc.a.lang === 'hi' ? 'Hindi' : 'English'} · holds the code`;
-  const bSub = `${sc.b.lang === 'hi' ? 'Hindi' : 'English'} · scans it`;
+  const aSub = `${LANGUAGES[sc.a.lang]?.name ?? sc.a.lang} · holds the code`;
+  const bSub = `${LANGUAGES[sc.b.lang]?.name ?? sc.b.lang} · scans it`;
   const tabs = useMemo(() => script.scenarios.map((s) => ({ value: s.id, label: s.title })), []);
 
   return (

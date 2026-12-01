@@ -22,7 +22,7 @@ A phone creates its own identity: `POST /api/people` returns an id and a random 
 6. A sends; that is A's approval. B approves or asks for a change (which reopens the draft with a note).
 7. When both have approved, the deal is appended to the ledger (see below) with both people's ids, the terms, strictness, every statement with its audio hash, the questions and skips, the lawyer check and the approvals.
 
-`src/messages.js` writes what B is told, in fixed Hindi and English; amounts are spoken as words (`speakWords` in `src/numbers.js`). A test (`test/demo-script.test.js`) keeps the demo's recorded clips in step with that wording.
+`src/messages.js` writes what B is told, in fixed English, Hindi and Telugu; amounts are spoken as words (`speakWords` in `src/numbers.js`). A test (`test/demo-script.test.js`) keeps the demo's recorded clips in step with that wording.
 
 ## The ledger
 
@@ -51,7 +51,7 @@ An amendment is a new deal with `amends: <record id>`: it starts from the sealed
 
 ## Packaging
 
-`Dockerfile` (node:22-alpine, non-root, healthcheck on `/healthz`) and `docker-compose.yml` start everything with `docker compose up`; every setting has a default, so no `.env` and no key is needed. Data lives in the `/data` volume.
+`Dockerfile` (node:26-alpine, non-root, healthcheck on `/healthz`) and `docker-compose.yml` start everything with `docker compose up`; every setting has a default, so no `.env` and no key is needed. Data lives in the `/data` volume.
 
 ## The older conversational engine
 

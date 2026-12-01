@@ -9,6 +9,8 @@
 // What a provider returns is shown to people and labelled. It never decides a term, a conflict, an
 // approval or a record: those stay in rules code. Every call takes `fetchImpl` so tests run offline.
 
+import { promptName } from './langs.js';
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function post(fetchImpl, url, { headers, body, timeoutMs = 25_000 }) {
@@ -27,7 +29,7 @@ async function post(fetchImpl, url, { headers, body, timeoutMs = 25_000 }) {
 }
 
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models';
-const LANG_NAME = { hi: 'Hindi (Devanagari script)', en: 'English' };
+const LANG_NAME = new Proxy({}, { get: (_, l) => (typeof l === 'string' ? promptName(l) : undefined) });
 
 export function makeProviders(config, fetchImpl = fetch) {
   const keys = config.geminiKeys ?? [];
@@ -75,7 +77,7 @@ export function makeProviders(config, fetchImpl = fetch) {
           }
           const r = await gemini(config.geminiSttModel, {
             contents: [{ parts: [
-              { text: `Transcribe this audio exactly as spoken. The speaker is most likely using ${LANG_NAME[lang] ?? lang}, possibly mixed with English. Write Hindi in Devanagari. Keep numbers as spoken. Output only the transcript, nothing else. If there is no speech, output nothing.` },
+              { text: `Transcribe this audio exactly as spoken. The speaker is most likely using ${LANG_NAME[lang] ?? lang}, possibly mixed with English. Write each language in its own script. Keep numbers as spoken. Output only the transcript, nothing else. If there is no speech, output nothing.` },
               { inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } },
             ] }],
             generationConfig: { temperature: 0 },

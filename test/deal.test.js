@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { lawyerCheck } from '../src/lawyer.js';
@@ -134,23 +136,71 @@ test('a number the rules cannot place becomes a question and is never guessed', 
   } finally { c.close(); }
 });
 
-test('beyond Gawah: a property deal cannot be sent, and a lawyer brief is ready to download', async () => {
+test('beyond Gawah: a deal that mentions a court case cannot be sent, and a lawyer brief is ready to download', async () => {
   const c = await boot();
   try {
     const { A, B } = await c.pair();
     const d = await c.deal(A, B);
-    const s = (await say(c, A, d.id, 'Meri zameen ki registry 200000 mein Meera ko dunga, 30 din mein')).body;
+    const s = (await say(c, A, d.id, 'Court mein case hai, Meera ko 20000 dunga')).body;
     assert.equal(s.lawyer.level, 'required');
     assert.equal(s.canSend, false);
     assert.equal((await c.call('POST', `/api/deals/${d.id}/send`, {}, A)).status, 422);
+    // Confirming does not unlock it: there is nothing to confirm for a deal Gawah will not witness.
+    assert.equal((await c.call('POST', `/api/deals/${d.id}/lawyer-ack`, {}, A)).status, 422);
     const md = (await c.call('GET', `/api/deals/${d.id}/brief?format=md`, null, A)).body;
     assert.match(md, /# Gawah matter brief: Ramesh and Meera/);
-    assert.match(md, /land, a flat, a registry or a will/);
-    assert.match(md, /Meri zameen ki registry/); // their own words
+    assert.match(md, /Gawah will not witness this/);
+    assert.match(md, /Court mein case hai/); // their own words
     assert.match(md, /not legal advice/);
     const html = (await c.call('GET', `/api/deals/${d.id}/brief`, null, B)).body;
     assert.match(html, /<h1>Gawah matter brief/);
     assert.equal((await c.call('GET', `/api/deals/${d.id}/brief`)).status, 401);
+  } finally { c.close(); }
+});
+
+test('land: Gawah records it only after the seller confirms a strong lawyer warning, and the seal carries both', async () => {
+  const c = await boot();
+  try {
+    const { A, B } = await c.pair();
+    const d = await c.deal(A, B, { strictness: 'casual' });
+    const s = (await say(c, A, d.id, 'Meri zameen ki registry 200000 mein Meera ko dunga')).body;
+    assert.equal(s.lawyer.level, 'strong');
+    assert.equal(s.canSend, false);
+    assert.equal(s.lawyer.acknowledged, false);
+    assert.match(s.lawyer.warning, /वैध नहीं बना सकता/); // Ramesh reads Hindi
+    assert.equal((await c.call('POST', `/api/deals/${d.id}/send`, {}, A)).status, 422);
+    // Only the person writing the draft can confirm it.
+    assert.equal((await c.call('POST', `/api/deals/${d.id}/lawyer-ack`, {}, B)).status, 403);
+    const acked = (await c.call('POST', `/api/deals/${d.id}/lawyer-ack`, {}, A)).body;
+    assert.equal(acked.lawyer.acknowledged, true);
+    assert.equal(acked.canSend, true);
+    assert.equal((await c.call('POST', `/api/deals/${d.id}/send`, {}, A)).status, 200);
+    // The buyer sees the warning before approving, and the spoken explanation says it too.
+    const forB = (await c.call('GET', `/api/deals/${d.id}`, null, B)).body;
+    assert.equal(forB.lawyer.level, 'strong');
+    assert.match(forB.explain, /land, flat or will deal\. It needs a lawyer/);
+    const done = (await c.call('POST', `/api/deals/${d.id}/approve`, { via: 'tap' }, B)).body;
+    const rec = (await c.call('GET', `/api/records/${done.record.id}`)).body;
+    assert.equal(rec.lawyer.level, 'strong');
+    assert.deepEqual(rec.lawyer.reasons, ['property', 'large']); // ₹2 lakh also trips the large-amount advice
+    assert.equal(rec.lawyer.acknowledged.by, A.person.id);
+    const md = (await c.call('GET', `/api/deals/${d.id}/brief?format=md`, null, A)).body;
+    assert.match(md, /recorded it, with a strong warning to see a lawyer/);
+  } finally { c.close(); }
+});
+
+test('land: the confirmation is cancelled if the words change and the reason changes with them', async () => {
+  const c = await boot();
+  try {
+    const { A, B } = await c.pair();
+    const d = await c.deal(A, B, { strictness: 'casual' });
+    await say(c, A, d.id, 'Meri zameen ki registry 200000 mein Meera ko dunga');
+    assert.equal((await c.call('POST', `/api/deals/${d.id}/lawyer-ack`, {}, A)).body.canSend, true);
+    // A court case is now mentioned: it becomes a deal Gawah will not witness, and the old confirmation is gone.
+    const s = (await say(c, A, d.id, 'Is par court mein case bhi hai')).body;
+    assert.equal(s.lawyer.level, 'required');
+    assert.equal(s.canSend, false);
+    assert.equal((await c.call('POST', `/api/deals/${d.id}/send`, {}, A)).status, 422);
   } finally { c.close(); }
 });
 
@@ -357,7 +407,10 @@ test('Gemini keys are tried in turn when one is out of quota', async () => {
 test('lawyer rules: required vs recommended', () => {
   const policy = { escalateAbove: 500000 };
   const r = (text, terms = []) => lawyerCheck({ text, terms, policy });
-  assert.equal(r('mera plot bech raha hu').level, 'required');
+  assert.equal(r('mera plot bech raha hu').level, 'strong');
+  assert.equal(r('मेरी ज़मीन बेचनी है').level, 'strong');
+  assert.equal(r('నా భూమి అమ్మాలి').level, 'strong');
+  assert.equal(r('ఫ్లాట్ అద్దెకు, అద్దె 5000').level, 'none');
   assert.equal(r('flat kiraye par, 5000 rent').level, 'none');
   assert.equal(r('court mein case hai').level, 'required');
   assert.equal(r('x', [{ amount: 600000 }]).level, 'required');
@@ -382,4 +435,60 @@ test('a new due date replaces the old one (this is how an amendment moves a date
   assert.equal(mergeTerms(before, [], 20)[0].dueInDays, 20);
   assert.equal(mergeTerms([{ kind: 'credit', amount: 2000 }], [], 20)[0].dueInDays, 20);
   assert.equal(mergeTerms([], [], 20).length, 0);
+});
+
+test('evidence pack: lists hashes, approvals and the lawyer confirmation; only the two people get it; the verifier catches tampering', async () => {
+  const dir = tmpDir();
+  const config = loadConfig({ DATA_DIR: dir });
+  const server = createApp({ config, now: () => new Date('2026-12-01T10:00:00Z') }).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const call = async (method, p, body, who) => {
+    const res = await fetch(base + p, { method, headers: { 'content-type': 'application/json', ...(who ? { authorization: `Bearer ${who.person.id}.${who.key}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    return { status: res.status, text: await res.text() };
+  };
+  try {
+    const A = JSON.parse((await call('POST', '/api/people', { name: 'Ramesh', lang: 'hi' })).text);
+    const B = JSON.parse((await call('POST', '/api/people', { name: 'Meera', lang: 'en' })).text);
+    const C = JSON.parse((await call('POST', '/api/people', { name: 'Suresh', lang: 'en' })).text);
+    await call('POST', '/api/connect', { to: A.person.id }, B);
+    const d = JSON.parse((await call('POST', '/api/deals', { with: B.person.id, consent: true, strictness: 'casual' }, A)).text);
+    await call('POST', `/api/deals/${d.id}/statement`, { text: 'Meri zameen 200000 mein Meera ko dunga', via: 'voice', audio: WAV.toString('base64'), mime: 'audio/wav' }, A);
+    await call('POST', `/api/deals/${d.id}/lawyer-ack`, {}, A);
+    await call('POST', `/api/deals/${d.id}/send`, {}, A);
+    await call('POST', `/api/deals/${d.id}/approve`, { via: 'tap' }, B);
+    const sha = createHash('sha256').update(WAV).digest('hex');
+    const ev = await call('GET', `/api/deals/${d.id}/evidence`, null, B);
+    assert.equal(ev.status, 200);
+    assert.match(ev.text, /not\*\* a certificate under section 63\(4\)/);
+    assert.ok(ev.text.includes(sha), 'recording hash is listed');
+    assert.match(ev.text, /Sealed as record #1/);
+    assert.match(ev.text, /read the strong warning and confirmed/);
+    assert.match(ev.text, /does not prove who was speaking/);
+    assert.equal((await call('GET', `/api/deals/${d.id}/evidence`, null, C)).status, 403);
+    assert.equal((await call('GET', `/api/deals/${d.id}/evidence`)).status, 401);
+    // The verifier, run on the data folder, passes; then a recording is changed and it fails.
+    const { verifyFolder } = await import('../scripts/verify.js');
+    const ok = verifyFolder(dir);
+    assert.equal(ok.ok, true);
+    assert.equal(ok.recordingsChecked, 1);
+    fs.writeFileSync(path.join(dir, 'audio', `${sha}.wav`), Buffer.concat([WAV, Buffer.from('x')]));
+    const bad = verifyFolder(dir);
+    assert.equal(bad.ok, false);
+    assert.equal(bad.problems[0].sha256, sha);
+  } finally { server.close(); }
+});
+
+test('the lawyer brief lists as "answered" only the questions a person answered, not ones the words already covered', async () => {
+  const c = await boot();
+  try {
+    const { A, B } = await c.pair();
+    const d = await c.deal(A, B, { strictness: 'standard' });
+    await say(c, A, d.id, 'Main Meera ko 5000 rupaye udhaar dunga'); // amount is in the words; "when" and "how" are open
+    const s0 = (await c.call('GET', `/api/deals/${d.id}`, null, A)).body;
+    const when = s0.checklist.find((i) => i.id === 'when');
+    await c.call('POST', `/api/deals/${d.id}/answer`, { item: when.id, value: 30 }, A);
+    const md = (await c.call('GET', `/api/deals/${d.id}/brief?format=md`, null, A)).body;
+    assert.match(md, /Answered:\n- When will it be paid\?/);
+    assert.doesNotMatch(md, /I could not find an amount/);
+  } finally { c.close(); }
 });
