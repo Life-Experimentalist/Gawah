@@ -16,7 +16,7 @@ export function Screen({ title, sub, onBack, right, children, footer, lang }) {
         {right}
       </header>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">{children}</div>
-      {footer && <footer className="border-t border-kumo-line bg-kumo-base px-4 pb-[max(.9rem,env(safe-area-inset-bottom))] pt-3">{footer}</footer>}
+      {footer && <footer className="border-t border-kumo-line bg-kumo-base px-4 pb-[max(.9rem,env(safe-area-inset-bottom))] pt-3"><div className="mx-auto w-full max-w-xl">{footer}</div></footer>}
     </div>
   );
 }

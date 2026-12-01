@@ -123,20 +123,76 @@ function Lawyer({ d, ctx, run, loc }) {
   );
 }
 
+async function download(me, path, name) {
+  const blob = await blobCall('GET', path, null, me);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
 function Evidence({ d, ctx }) {
   const { t, me } = ctx;
-  const get = async () => {
-    const blob = await blobCall('GET', `/api/deals/${d.id}/evidence`, null, me);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `gawah-evidence-${d.id}.md`;
-    a.click();
-  };
+  const [err, setErr] = useState('');
+  const get = (path, name) => download(me, path, name).catch((e) => setErr(e.message));
   return (
-    <Card>
-      <p className="mb-2 text-sm text-kumo-subtle">{t('evidenceSub')}</p>
-      <Button size="sm" variant="secondary" icon={<Download />} onClick={get}>{t('evidence')}</Button>
+    <Card data-documents>
+      <p className="mb-2 text-sm text-kumo-subtle">{t('docSub')}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="primary" icon={<FileText />} onClick={() => get(`/api/deals/${d.id}/document`, `gawah-deal-${d.id}.html`)} data-doc>{t('doc')}</Button>
+        <Button size="sm" variant="secondary" icon={<Download />} onClick={() => get(`/api/deals/${d.id}/bundle`, `gawah-deal-${d.id}.zip`)} data-bundle>{t('docBundle')}</Button>
+      </div>
+      <p className="mb-2 mt-3 text-sm text-kumo-subtle">{t('evidenceSub')}</p>
+      <Button size="sm" variant="secondary" icon={<Download />} onClick={() => get(`/api/deals/${d.id}/evidence`, `gawah-evidence-${d.id}.md`)}>{t('evidence')}</Button>
+      {err && <p className="mt-2 text-sm text-kumo-danger" role="alert">{err}</p>}
     </Card>
+  );
+}
+
+/** Desktop only: the facts about this deal, beside the words. */
+function Details({ d, ctx }) {
+  const { t } = ctx;
+  const row = (k, v) => v != null && v !== '' && <div className="flex justify-between gap-3 border-b border-kumo-line py-1.5 text-sm last:border-0"><dt className="shrink-0 text-kumo-subtle">{k}</dt><dd className="min-w-0 text-right font-medium">{v}</dd></div>;
+  const when = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  const approvals = Object.values(d.approvals);
+  return (
+    <aside className="space-y-4" data-details aria-label={t('details')}>
+      <Card>
+        <Label>{t('details')}</Label>
+        <dl>
+          {row(t('dealNo'), `#${d.id}${d.amends != null ? ` · ↻ #${d.amends}` : ''}`)}
+          {row(t('started'), when(d.createdAt))}
+          {row(t('partiesH'), `${d.starter.name}, ${d.starter.id === d.me.id ? d.other.name : d.me.name}`)}
+          {row(t('howCareful'), t(d.strictness))}
+          {row(t('pickedBy'), d.levelBy)}
+          {d.consent?.recording && row(t('recording'), when(d.consent.recording.at))}
+        </dl>
+      </Card>
+      <Card>
+        <Label>{t('approvalsH')}</Label>
+        {approvals.length ? <ul className="space-y-1 text-sm">{approvals.map((a) => <li key={a.name} className="flex justify-between gap-2"><span className="flex items-center gap-1.5"><Check className="text-kumo-success" weight="bold" />{a.name}</span><span className="text-kumo-subtle">{when(a.at)} · {a.via}</span></li>)}</ul> : <p className="text-sm text-kumo-subtle">—</p>}
+      </Card>
+      <Card>
+        <Label>{t('recordings')}</Label>
+        {d.clips.length ? (
+          <ul className="space-y-2 text-sm">{d.clips.map((c) => (
+            <li key={c.sha256} className="flex items-center justify-between gap-2">
+              <span className="min-w-0"><span className="block truncate">{c.byName} · {c.kind}</span><code className="text-xs text-kumo-subtle">{c.sha256.slice(0, 16)}… · {Math.max(1, Math.round(c.bytes / 1024))} KB</code></span>
+              <ClipButton d={d} sha={c.sha256} ctx={ctx} />
+            </li>
+          ))}</ul>
+        ) : <p className="text-sm text-kumo-subtle">—</p>}
+      </Card>
+      {d.record && (
+        <Card>
+          <Label>{t('seal')}</Label>
+          <p className="text-sm"><Badge variant="success">{t('version')} {d.record.label}</Badge> #{d.record.id}</p>
+          <p className="mt-2 text-xs text-kumo-subtle">{t('sealOf')}</p><code className="break-all text-xs">{d.record.hash}</code>
+          {d.record.prevHash && <><p className="mt-2 text-xs text-kumo-subtle">{t('prevSeal')}</p><code className="break-all text-xs">{d.record.prevHash}</code></>}
+        </Card>
+      )}
+    </aside>
   );
 }
 
@@ -484,7 +540,7 @@ export function DealScreen({ id, ctx, reg }) {
   return (
     <Screen title={`${d.amends != null ? '↻ ' : ''}${d.other.name}`} sub={`${t(d.strictness)}${d.demo ? ` · ${t('demo')}` : ''}`} onBack={pop} right={<StatusBadge status={d.status} t={t} />} footer={footer} lang={lang}>
       {err && <p className="rounded-lg bg-kumo-danger/10 px-3 py-2 text-sm text-kumo-danger" role="alert">{err}</p>}
-      {body}
+      {ctx.wide ? <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]"><div className="min-w-0 space-y-4">{body}</div><Details d={d} ctx={ctx} /></div> : body}
     </Screen>
   );
 }

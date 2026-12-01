@@ -170,6 +170,8 @@ export function explainText({ lang, from, terms, clauses = [], skipped = [], ame
   // can then check the digits survived. Read-aloud text keeps numbers as words.
   const sp = (t) => describeTerm(t, lang, written ? false : { words: lang });
   const list = terms.map(sp).join('. ');
+  // A skipped question already ends in a question mark; the sentence around it should not add a second stop.
+  skipped = skipped.map((q) => String(q).replace(/[?.!।]+\s*$/, ''));
   const strong = level === 'strong' || level === 'required';
   if (lang === 'hi') {
     return [

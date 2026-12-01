@@ -106,11 +106,18 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
     const me = who(req);
     if (!people.linked(me, req.params.id)) throw Object.assign(new Error('Scan their code to connect first.'), { status: 403 });
     const lang = people.publicOf(me).lang;
+    const host = people.hostOf(me, req.params.id);
     return {
       person: people.publicOf(req.params.id),
+      level: { value: people.levelFor(me, req.params.id) ?? config.defaultStrictness, chosen: people.levelFor(me, req.params.id) != null, byMe: host === me, by: people.publicOf(host)?.name ?? null },
       history: deals.history(me, req.params.id, lang, scheme(req)),
       deals: deals.forPerson(me).filter((d) => d.parties.some((p) => p.id === req.params.id) && !['filed', 'cancelled'].includes(d.status)).map((d) => deals.row(d, me)),
     };
+  }));
+  app.put('/api/contacts/:id/level', wrap((req) => {
+    const me = who(req);
+    if (!people.linked(me, req.params.id)) throw Object.assign(new Error('Scan their code to connect first.'), { status: 403 });
+    return { level: people.setLevel(me, req.params.id, String(req.body?.level ?? '')) };
   }));
   app.post('/api/deals', wrap((req) => {
     const me = who(req);
@@ -173,6 +180,24 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
       const format = req.query.format === 'json' ? 'json' : 'md';
       const { type, body } = deals.evidence(deals.get(req.params.id, me), me, format);
       res.type(type).attachment(`gawah-evidence-${req.params.id}.${format}`).send(body);
+    } catch (err) {
+      res.status(err.status ?? 400).json({ error: err.message });
+    }
+  });
+  app.get('/api/deals/:id/document', (req, res) => {
+    try {
+      const me = who(req);
+      const { type, body } = deals.document(deals.get(req.params.id, me), me);
+      res.type(type).attachment(`gawah-deal-${req.params.id}.html`).send(body);
+    } catch (err) {
+      res.status(err.status ?? 400).json({ error: err.message });
+    }
+  });
+  app.get('/api/deals/:id/bundle', (req, res) => {
+    try {
+      const me = who(req);
+      const { type, body } = deals.bundle(deals.get(req.params.id, me), me);
+      res.type(type).attachment(`gawah-deal-${req.params.id}.zip`).send(body);
     } catch (err) {
       res.status(err.status ?? 400).json({ error: err.message });
     }

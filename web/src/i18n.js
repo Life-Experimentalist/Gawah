@@ -2,6 +2,9 @@
 // comes from the server so it stays reviewable in one place (src/messages.js, src/checklist.js).
 const T = {
   en: {
+    levelBy: 'You pick how careful, because you showed your code. It only keeps the steps simple. It does not favour either of you.', levelFrom: '{name} picked this, because they showed their code. It only keeps the steps simple. It does not favour either of you.',
+    openDeal: 'Open', doc: 'Deal document', docBundle: 'With recordings (.zip)', docSub: 'A page you can read and print, and a zip with the recordings. It is a record of what was said, not a contract.',
+    details: 'Details', dealNo: 'Deal', started: 'Started', pickedBy: 'Level picked by', partiesH: 'The two people', recordings: 'Recordings', approvalsH: 'Approvals', pickPerson: 'Pick a person on the left, or show your code so someone can scan it.', pickPersonSub: 'Your deals with each person, the words, the recordings and the seal show here.', prevSeal: 'Previous seal', sealOf: 'Seal',
     roomTitle: 'Private live room', roomNote: 'Real voices are recorded here, only after everyone agrees. Everything in this room is deleted after 7 days. It is a prototype: do not rely on it for a deal that matters.',
     moreLangs: 'More languages', machineLangs: 'Choose from {n} more…', machineMade: 'Gawah’s words here are machine-translated by {provider}. Check the original wording and the recording.', machineNone: 'This copy has no model set up, so Gawah’s words are shown in English. The recording is unchanged.', machineEnglish: 'The translation changed a number, so Gawah is showing the English instead. The recording is unchanged.', unrevMachine: 'Machine-translated, not reviewed by a native speaker.',
     hello: 'Welcome to Gawah', helloSub: 'A witness for spoken deals. Tell us who you are.', yourName: 'Your name', yourLang: 'Your language', go: 'Continue',
@@ -27,6 +30,9 @@ const T = {
     connected: '{name} connected', stillWriting: '{name} is still writing this down…', cancelled: 'This deal was cancelled.', needAmount: 'Say an amount to begin.',
   },
   hi: {
+    levelBy: 'आप तय करते हैं कितनी सावधानी रखनी है, क्योंकि आपने अपना कोड दिखाया। इससे बस काम आसान रहता है। यह किसी का पक्ष नहीं लेता।', levelFrom: '{name} ने यह तय किया, क्योंकि उन्होंने अपना कोड दिखाया। इससे बस काम आसान रहता है। यह किसी का पक्ष नहीं लेता।',
+    openDeal: 'खोलें', doc: 'सौदे का दस्तावेज़', docBundle: 'रिकॉर्डिंग के साथ (.zip)', docSub: 'पढ़ने और छापने के लिए एक पन्ना, और रिकॉर्डिंग के साथ एक zip। यह कही गई बात का रिकॉर्ड है, अनुबंध नहीं।',
+    details: 'ब्यौरा', dealNo: 'सौदा', started: 'शुरू हुआ', pickedBy: 'सावधानी किसने चुनी', partiesH: 'दोनों लोग', recordings: 'रिकॉर्डिंग', approvalsH: 'मंज़ूरियाँ', pickPerson: 'बाईं ओर किसी को चुनें, या अपना कोड दिखाएँ ताकि कोई उसे स्कैन कर सके।', pickPersonSub: 'हर व्यक्ति के साथ आपके सौदे, कही गई बातें, रिकॉर्डिंग और मुहर यहाँ दिखेंगे।', prevSeal: 'पिछली मुहर', sealOf: 'मुहर',
     roomTitle: 'निजी लाइव कमरा', roomNote: 'यहाँ असली आवाज़ें रिकॉर्ड होती हैं, सबकी सहमति के बाद ही। इस कमरे का सब कुछ 7 दिन बाद मिटा दिया जाता है। यह प्रोटोटाइप है: किसी ज़रूरी सौदे के लिए इस पर भरोसा न करें।',
     moreLangs: 'और भाषाएँ', machineLangs: '{n} और में से चुनें…', machineMade: 'यहाँ गवाह के शब्द {provider} से मशीन द्वारा अनुवादित हैं। असली शब्द और रिकॉर्डिंग ज़रूर देखें।', machineNone: 'इस प्रति में कोई मॉडल नहीं है, इसलिए गवाह के शब्द अंग्रेज़ी में दिख रहे हैं। रिकॉर्डिंग वैसी ही है।', machineEnglish: 'अनुवाद में कोई संख्या बदल गई थी, इसलिए अंग्रेज़ी दिखाई जा रही है। रिकॉर्डिंग वैसी ही है।', unrevMachine: 'मशीन से अनुवादित; किसी मातृभाषी ने नहीं जाँचा।',
     hello: 'गवाह में स्वागत है', helloSub: 'बोले हुए सौदों का गवाह। अपना परिचय दें।', yourName: 'आपका नाम', yourLang: 'आपकी भाषा', go: 'आगे बढ़ें',

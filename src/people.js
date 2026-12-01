@@ -8,6 +8,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 import { isKnownLang, DEFAULT_LANG } from './langs.js';
+import { LEVELS } from './checklist.js';
 import { asStorage } from './storage.js';
 
 export class PeopleStore {
@@ -16,6 +17,7 @@ export class PeopleStore {
     this.storage = asStorage(where);
     const saved = this.storage.read('people.json');
     this.db = saved ? JSON.parse(saved) : { people: {}, links: [] };
+    this.db.levels ??= {};
   }
   #save() {
     this.storage.write('people.json', JSON.stringify(this.db));
@@ -56,6 +58,27 @@ export class PeopleStore {
       this.#save();
     }
     return this.publicOf(b);
+  }
+  /**
+   * Who showed their code. Scanning is `link(scanner, shower)`, so the second one in the pair is the host.
+   * The host picks how careful the two of them are (strictness). That is only so one person sets it and the
+   * flow stays simple: it does not give the host any say over the terms, and it is not a legal position.
+   */
+  hostOf(a, b) {
+    const l = this.db.links.find(([x, y]) => (x === a && y === b) || (x === b && y === a));
+    return l ? l[1] : null;
+  }
+  /** The level the host chose for this pair, or null if they have not chosen yet. */
+  levelFor(a, b) {
+    const host = this.hostOf(a, b);
+    return host ? this.db.levels[`${host}|${host === a ? b : a}`] ?? null : null;
+  }
+  setLevel(by, other, level) {
+    if (this.hostOf(by, other) !== by) throw Object.assign(new Error('Only the person who showed their code picks how careful to be.'), { status: 403 });
+    if (!LEVELS.includes(level)) throw new Error('That level does not exist.');
+    this.db.levels[`${by}|${other}`] = level;
+    this.#save();
+    return level;
   }
   contacts(id) {
     return this.db.links.filter((l) => l.includes(id)).map(([x, y]) => this.publicOf(x === id ? y : x));

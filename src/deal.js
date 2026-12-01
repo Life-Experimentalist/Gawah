@@ -14,12 +14,14 @@ import { createHash } from 'node:crypto';
 import { extractTerms, familyOf, parseCorrections } from './extract.js';
 import { LEVELS, applyAnswer, blocking, buildChecklist, clauseText } from './checklist.js';
 import { briefData, briefHtml, briefMarkdown, lawyerCheck, strongWarning, ACK_LABEL } from './lawyer.js';
-import { pick, LANGS } from './langs.js';
+import { pick, LANGS, isLang } from './langs.js';
 import { detectSpoken } from './spoken.js';
 import { asStorage } from './storage.js';
 import { evidenceData, evidenceMarkdown } from './evidence.js';
 import { describeTerm, explainText } from './messages.js';
 import { bumpFor, diffTerms, labelFor } from './versioning.js';
+import { documentHtml } from './document.js';
+import { zip } from './zip.js';
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
@@ -90,7 +92,13 @@ export class DealStore {
     if (this.demoOnly && demo !== true) throw fail('This public copy only plays the labelled demos. To keep real deals, run it yourself with docker compose up.', 403);
     if (!this.people.linked(by, withId)) throw fail('Scan their code first, so you are connected.', 403);
     if (consent !== true) throw fail('Everyone being recorded must agree first. Tick the box to say they have.');
-    const level = LEVELS.includes(strictness) ? strictness : this.defaultStrictness;
+    // The person who showed their code picks the level. The one who scanned follows it (src/people.js).
+    const chosen = this.people.levelFor(by, withId);
+    let level = chosen ?? this.defaultStrictness;
+    if (this.people.hostOf(by, withId) === by && LEVELS.includes(strictness)) {
+      level = strictness;
+      if (level !== chosen) this.people.setLevel(by, withId, level);
+    }
     let terms = [];
     let amendsId = null;
     if (amends != null) {
@@ -107,7 +115,7 @@ export class DealStore {
     const a = this.people.publicOf(by);
     const b = this.people.publicOf(withId);
     const d = {
-      id: this.nextId++, createdAt: this.now().toISOString(), by, strictness: level, demo, amends: amendsId,
+      id: this.nextId++, createdAt: this.now().toISOString(), by, strictness: level, levelBy: this.people.hostOf(by, withId), demo, amends: amendsId,
       parties: [a, b], consent: { recording: { by, at: this.now().toISOString() } },
       status: 'draft', utterances: [], clips: [], terms, flags: [], translation: null, ai: { summary: null, extra: [] },
       checklist: [], lawyer: { level: 'none', reasons: [] }, lawyerAck: null, approvals: {}, note: null, record: null, rev: 1,
@@ -340,7 +348,7 @@ export class DealStore {
     const show = (t) => describeTerm(t, lang);
     const needsLawyer = d.lawyer.level;
     return {
-      id: d.id, rev: d.rev, status: d.status, strictness: d.strictness, demo: d.demo, amends: d.amends,
+      id: d.id, rev: d.rev, status: d.status, strictness: d.strictness, levelBy: d.levelBy ? d.parties.find((p) => p.id === d.levelBy)?.name ?? null : null, createdAt: d.createdAt, demo: d.demo, amends: d.amends,
       me, other, initiator, starter: first,
       consent: d.consent,
       terms: d.terms.map((t) => ({ kind: t.kind, text: show(t), en: describeTerm(t, 'en'), ...(lang !== 'en' ? { mine: show(t) } : {}) })),
@@ -360,8 +368,8 @@ export class DealStore {
       },
       approvals: Object.fromEntries(Object.entries(d.approvals).map(([id, v]) => [id, { at: v.at, via: v.via, name: d.parties.find((p) => p.id === id)?.name }])),
       note: d.note ? { ...d.note, name: d.parties.find((p) => p.id === d.note.by)?.name } : null,
-      record: d.record ? { ...d.record, label: labelFor(rec ?? d.record, 'semver'), createdAt: rec?.createdAt } : null,
-      clips: d.clips.map((c) => ({ sha256: c.sha256, bytes: c.bytes, by: c.by, kind: c.kind, mine: c.by === personId })),
+      record: d.record ? { ...d.record, label: labelFor(rec ?? d.record, 'semver'), createdAt: rec?.createdAt, prevHash: rec?.prevHash } : null,
+      clips: d.clips.map((c) => ({ sha256: c.sha256, bytes: c.bytes, by: c.by, kind: c.kind, at: c.at, mine: c.by === personId, byName: d.parties.find((p) => p.id === c.by)?.name })),
       explain: explainText({ lang, from: first.name, terms: plain, clauses: d.terms.filter((t) => t.kind === 'clause').map((t) => clauseText(t, lang)), skipped, amends: d.amends != null, lawyer: needsLawyer }),
       canSend: initiator && d.status === 'draft' && d.lawyer.level !== 'required' && (d.lawyer.level !== 'strong' || !!d.lawyerAck),
       canApprove: !initiator && d.status === 'sent',
@@ -409,7 +417,7 @@ export class DealStore {
         id: latest.id, chainId: latest.chainId ?? latest.id, label: labelFor(latest, scheme), semver: latest.semver, version: latest.version ?? 1,
         versions: rows.map((r) => ({ id: r.id, label: labelFor(r, scheme), at: r.createdAt, bump: r.bump ?? null, changes: r.changes ?? [] })),
         terms: latest.terms.map((t) => describeTerm(t, lang)), at: latest.createdAt, demo: !!latest.demo, hash: latest.hash,
-        audio: (latest.evidence ?? []).length,
+        audio: (latest.evidence ?? []).length, dealId: latest.dealId ?? null,
       };
     }).sort((x, y) => y.id - x.id);
   }
@@ -422,6 +430,61 @@ export class DealStore {
     return format === 'json'
       ? { type: 'application/json; charset=utf-8', body: JSON.stringify(data, null, 2) }
       : { type: 'text/markdown; charset=utf-8', body: evidenceMarkdown(data) };
+  }
+
+  /** Everything the deal document shows, from stored facts. Fixed wording; each person gets their own language where it is fixed. */
+  documentData(d) {
+    const name = (id) => d.parties.find((p) => p.id === id)?.name ?? id;
+    const rec = d.record ? this.records.get(d.record.id) : null;
+    const first = d.parties.find((p) => p.id === d.by);
+    const plain = d.terms.filter((t) => t.kind !== 'clause');
+    const clauses = (l) => d.terms.filter((t) => t.kind === 'clause').map((t) => clauseText(t, l));
+    const skipped = (l) => d.checklist.filter((i) => i.status === 'waived').map((i) => pick(i.q, l));
+    const L = (p) => (isLang(p.lang) ? p.lang : 'en');
+    return {
+      title: `Gawah: ${d.parties.map((p) => p.name).join(' and ')}`,
+      prepared: this.now().toISOString(), demo: !!d.demo, amends: d.amends, level: d.strictness,
+      levelBy: d.levelBy ? name(d.levelBy) : null,
+      parties: d.parties.map((p) => ({
+        name: p.name, lang: p.lang,
+        terms: d.terms.map((t) => describeTerm(t, L(p))),
+        explain: explainText({ lang: L(p), from: first.name, terms: plain, clauses: clauses(L(p)), skipped: skipped(L(p)), amends: d.amends != null, lawyer: d.lawyer.level }),
+      })),
+      termsEn: d.terms.map((t) => describeTerm(t, 'en')),
+      statements: d.utterances.map((u) => ({ by: name(u.by), at: u.at, via: u.via, lang: u.lang, text: u.text, audio: u.clip ?? null })),
+      questions: d.checklist.map((i) => ({ q: pick(i.q, 'en'), status: i.status === 'fixed' ? 'answered' : i.status === 'waived' ? 'skipped' : 'not answered' })),
+      approvals: Object.entries(d.approvals).map(([id, a]) => ({ by: name(id), at: a.at, via: a.via, audio: a.clip ?? null })),
+      consent: d.consent?.recording ? { by: name(d.consent.recording.by), at: d.consent.recording.at } : null,
+      lawyer: d.lawyer.level === 'none' ? null : { level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => r.en), confirmed: d.lawyerAck ? { by: name(d.lawyerAck.by), at: d.lawyerAck.at } : null },
+      clips: d.clips.map((c) => ({ kind: c.kind, by: name(c.by), at: c.at, bytes: c.bytes, mime: c.mime, sha256: c.sha256 })),
+      record: rec ? { id: rec.id, version: rec.semver, createdAt: rec.createdAt, hash: rec.hash, prevHash: rec.prevHash } : null,
+    };
+  }
+
+  /** The readable page. */
+  document(d, personId) {
+    this.#actor(d, personId);
+    return { type: 'text/html; charset=utf-8', body: documentHtml(this.documentData(d)) };
+  }
+
+  /** A zip: the page (with players), the evidence pack, every recording, and a list of hashes to check them by. */
+  bundle(d, personId) {
+    this.#actor(d, personId);
+    const data = this.documentData(d);
+    const rec = d.record ? this.records.get(d.record.id) : null;
+    const ev = evidenceData(d, { record: rec });
+    const files = [
+      { name: `gawah-deal-${d.id}.html`, data: documentHtml(data, { audioDir: 'audio' }) },
+      { name: 'evidence.json', data: JSON.stringify(ev, null, 2) },
+      { name: 'evidence.md', data: evidenceMarkdown(ev) },
+    ];
+    for (const c of d.clips) {
+      const bytes = this.storage.readBytes(`audio/${c.sha256}.${c.mime.includes('webm') ? 'webm' : 'wav'}`);
+      if (bytes) files.push({ name: `audio/${c.sha256}.${c.mime.includes('webm') ? 'webm' : 'wav'}`, data: bytes });
+    }
+    files.push({ name: 'SHA256SUMS.txt', data: files.map((f) => `${sha256(Buffer.isBuffer(f.data) ? f.data : Buffer.from(f.data))}  ${f.name}`).join('\n') + '\n' });
+    files.push({ name: 'READ-ME.txt', data: `Gawah deal ${d.id}.\nOpen gawah-deal-${d.id}.html in a browser to read the deal and play the recordings.\nTo check the files: run "sha256sum -c SHA256SUMS.txt" (Linux, macOS) or compare with "certutil -hashfile <file> SHA256" (Windows).\nThis is a record of what was said and approved. It is not a contract, not legal advice and not an electronic signature.\n` });
+    return { type: 'application/zip', body: zip(files, this.now()) };
   }
 
   brief(d, personId, format = 'html') {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Banner, Button, Input, Switch, Tabs } from '@cloudflare/kumo';
-import { ArrowsClockwise, Camera, CaretRight, Gear, Plus } from '@phosphor-icons/react';
+import { ArrowsClockwise, Camera, CaretRight, FileText, Gear, Plus } from '@phosphor-icons/react';
 import { call, clearMe, loadMe, loadSettings, saveMe, saveSettings, sleep } from './device.js';
 import { tr } from './i18n.js';
 import { DealScreen } from './DealScreen.jsx';
@@ -140,6 +140,19 @@ function Settings({ ctx }) {
   );
 }
 
+/** The same choice, small: for the contact page. */
+function LevelLine({ level, editable, by, onPick, t }) {
+  return (
+    <div className="slip p-3.5" data-level-line>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[13px] font-semibold text-kumo-subtle">{t('howCareful')}</span>
+        {editable ? <Tabs variant="segmented" size="sm" value={level} onValueChange={onPick} tabs={LEVELS.map((l) => ({ value: l, label: t(l) }))} /> : <Badge variant="outline">{t(level)}</Badge>}
+      </div>
+      <p className="mt-1.5 text-xs text-kumo-subtle">{t(`${level}D`)} {editable ? t('levelBy') : t('levelFrom', { name: by ?? '' })}</p>
+    </div>
+  );
+}
+
 // ---- a person and what is between you -----------------------------------------------------------
 
 function Contact({ ctx, id, reg }) {
@@ -159,10 +172,13 @@ function Contact({ ctx, id, reg }) {
   useAction(reg, 'versions', async () => { const h = data?.history.find((x) => x.versions.length > 1); if (h) setOpen(h.chainId); });
   if (!data) return <Screen title="…" onBack={pop} lang={lang}>{err && <p className="text-sm text-kumo-danger">{err}</p>}</Screen>;
   const { person, history } = data;
+  const setLevel = async (l) => { try { await call('PUT', `/api/contacts/${id}/level`, { level: l }, me); setData({ ...data, level: { ...data.level, value: l, chosen: true } }); } catch (e) { setErr(e.message); } };
   const mine = data.deals.filter((r) => r.initiator || r.status !== 'draft'); // the other person's unfinished drafts are theirs
   return (
     <Screen title={person.name} sub={langName(person.lang)} onBack={pop} lang={lang}
       footer={<Button className="w-full" size="lg" variant="primary" icon={<Plus weight="bold" />} onClick={() => push({ name: 'setup', id })} data-new>{t('newGawah')}</Button>}>
+      {err && <p className="text-sm text-kumo-danger" role="alert">{err}</p>}
+      <LevelLine level={data.level.value} editable={data.level.byMe} by={data.level.by} onPick={setLevel} t={t} />
       {mine.length > 0 && (
         <div>
           <Label>{t('inProgress')}</Label>
@@ -188,6 +204,7 @@ function Contact({ ctx, id, reg }) {
                   <ul className="mt-2 space-y-0.5 text-[15px]" lang={lang}>{h.terms.map((x, i) => <li key={i}>{x}</li>)}</ul>
                   <div className="mt-2.5 flex flex-wrap items-center gap-2">
                     <Button size="sm" variant="secondary" icon={<ArrowsClockwise />} onClick={() => startAmend(h)} data-amend>{t('amend')}</Button>
+                    {h.dealId != null && <Button size="sm" variant="secondary" icon={<FileText />} onClick={() => push({ name: 'deal', id: h.dealId })} data-open-deal>{t('openDeal')}</Button>}
                     {h.versions.length > 1 && <Button size="sm" variant="ghost" onClick={() => setOpen(open === h.chainId ? null : h.chainId)}>{h.versions.length} {t('version').toLowerCase()}</Button>}
                     {h.audio > 0 && <Badge variant="outline">🔊 {h.audio}</Badge>}
                   </div>
@@ -206,14 +223,36 @@ function Contact({ ctx, id, reg }) {
 
 // ---- a new gawah --------------------------------------------------------------------------------
 
+/** How careful to be. The person who showed their code picks it; the one who scanned sees it and cannot change it. */
+function LevelBox({ level, editable, by, onPick, t }) {
+  return (
+    <div data-level-box>
+      <Label>{t('howCareful')}</Label>
+      <div className="space-y-2" role="radiogroup" aria-label={t('howCareful')}>
+        {LEVELS.filter((l) => editable || l === level).map((l) => (
+          <button key={l} type="button" role="radio" aria-checked={level === l} aria-disabled={!editable} data-level={l} disabled={!editable && level !== l} onClick={() => editable && onPick(l)}
+            className={`slip w-full min-h-[76px] p-4 text-left transition ${level === l ? '!border-2 !border-kumo-contrast bg-kumo-recessed' : ''} ${editable ? '' : 'cursor-default'}`}>
+            <strong className="serif block text-xl">{t(l)}</strong>
+            <span className="text-[15px] text-kumo-subtle">{t(`${l}D`)}</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-kumo-subtle" data-level-note>{editable ? t('levelBy') : t('levelFrom', { name: by ?? '' })}</p>
+    </div>
+  );
+}
+
 function Setup({ ctx, id, amends, reg }) {
   const { me, t, lang, pop, replace, cfg } = ctx;
   const [level, setLevel] = useState(cfg?.defaultStrictness ?? 'standard');
+  const [info, setInfo] = useState(null); // { value, byMe, by }
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
   useEffect(() => { call('GET', `/api/people/${id}`).then((p) => setName(p.name)).catch(() => {}); }, [id]);
+  useEffect(() => { call('GET', `/api/contacts/${id}`, null, me).then((c) => { setInfo(c.level); setLevel(c.level.value); }).catch(() => {}); }, [id, me]);
+  const editable = info ? info.byMe : true;
   const start = useCallback(async (demo) => {
     setBusy(true);
     try { const d = await call('POST', '/api/deals', { with: id, strictness: level, consent: true, amends: amends ?? null, demo: demo === true }, me); replace({ name: 'deal', id: d.id }); } catch (e) { setErr(e.message); setBusy(false); }
@@ -222,16 +261,7 @@ function Setup({ ctx, id, amends, reg }) {
   return (
     <Screen title={amends ? `${t('amend')} #${amends}` : t('newGawah')} sub={name} onBack={pop} lang={lang}
       footer={<Button className="w-full" size="lg" variant="primary" disabled={!consent} loading={busy} onClick={() => start(false)} data-start>{t('start')}</Button>}>
-      <Label>{t('howCareful')}</Label>
-      <div className="space-y-2" role="radiogroup" aria-label={t('howCareful')}>
-        {LEVELS.map((l) => (
-          <button key={l} type="button" role="radio" aria-checked={level === l} data-level={l} onClick={() => setLevel(l)}
-            className={`slip w-full min-h-[76px] p-4 text-left transition ${level === l ? '!border-2 !border-kumo-contrast bg-kumo-recessed' : ''}`}>
-            <strong className="serif block text-xl">{t(l)}</strong>
-            <span className="text-[15px] text-kumo-subtle">{t(`${l}D`)}</span>
-          </button>
-        ))}
-      </div>
+      <LevelBox level={level} editable={editable} by={info?.by} onPick={setLevel} t={t} />
       <div className="slip flex items-start gap-3 p-4">
         <Switch aria-label={t('consent')} checked={consent} onCheckedChange={setConsent} data-consent />
         <p className="text-[15px]">{t('consent')}</p>
@@ -277,7 +307,21 @@ function MyCode({ ctx, reg }) {
 
 // ---- the app ------------------------------------------------------------------------------------
 
+/** True on a laptop or desktop window. A phone, and the demo stage's framed phones, stay on the phone layout. */
+function useWide() {
+  const q = '(min-width: 1024px)';
+  const [wide, setWide] = useState(() => matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q);
+    const on = () => setWide(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
+
 export default function PhoneApp({ joinId }) {
+  const wide = useWide();
   const [me, setMeState] = useState(loadMe);
   const [cfg, setCfg] = useState(null);
   const [stack, setStack] = useState([{ name: 'home' }]);
@@ -339,13 +383,30 @@ export default function PhoneApp({ joinId }) {
 
   if (!me) return <Onboard onDone={setMe} hint={null} />;
 
-  const ctx = { me, cfg, lang, t, push, pop, replace, setMe, settings, setSettings, onReset, simulate: sim };
+  const ctx = { me, cfg, lang, t, push, pop, replace, setMe, settings, setSettings, onReset, simulate: sim, wide };
   const s = stack.at(-1);
-  if (s.name === 'code') return <MyCode ctx={ctx} reg={reg} />;
-  if (s.name === 'scan') return <Scan ctx={ctx} simulate={sim} onCode={connect} />;
-  if (s.name === 'contact') return <Contact key={s.id} ctx={ctx} id={s.id} reg={reg} />;
-  if (s.name === 'setup') return <Setup key={`${s.id}-${s.amends}`} ctx={ctx} id={s.id} amends={s.amends} reg={reg} />;
-  if (s.name === 'deal') return <DealScreen key={s.id} id={s.id} ctx={ctx} reg={reg} />;
-  if (s.name === 'ledger') return <Screen title={t('ledger')} onBack={pop} lang={lang}><a className="text-kumo-link underline" href="/ledger" target="_blank" rel="noreferrer">/ledger</a></Screen>;
-  return <Home ctx={ctx} />;
+  let screen;
+  if (s.name === 'code') screen = <MyCode ctx={ctx} reg={reg} />;
+  else if (s.name === 'scan') screen = <Scan ctx={ctx} simulate={sim} onCode={connect} />;
+  else if (s.name === 'contact') screen = <Contact key={s.id} ctx={ctx} id={s.id} reg={reg} />;
+  else if (s.name === 'setup') screen = <Setup key={`${s.id}-${s.amends}`} ctx={ctx} id={s.id} amends={s.amends} reg={reg} />;
+  else if (s.name === 'deal') screen = <DealScreen key={s.id} id={s.id} ctx={ctx} reg={reg} />;
+  else if (s.name === 'ledger') screen = <Screen title={t('ledger')} onBack={pop} lang={lang}><a className="text-kumo-link underline" href="/ledger" target="_blank" rel="noreferrer">/ledger</a></Screen>;
+  else screen = <Home ctx={ctx} />;
+  if (!wide) return screen;
+
+  // A laptop is not a tall phone. People and the code stay on the left; the deal opens on the right, with the details beside it.
+  const side = { ...ctx, push: (x) => setStack([{ name: 'home' }, x]) };
+  return (
+    <div className="grid h-full grid-cols-[minmax(21rem,25rem)_minmax(0,1fr)]" data-desktop>
+      <aside className="min-h-0 border-r-2 border-kumo-contrast bg-kumo-canvas"><Home ctx={side} /></aside>
+      <section className="min-h-0 bg-kumo-canvas">
+        {s.name === 'home' ? (
+          <div className="flex h-full items-center justify-center p-10" data-empty-pane>
+            <div className="max-w-md text-center"><p className="serif text-3xl leading-snug">{t('pickPerson')}</p><p className="mt-3 text-kumo-subtle">{t('pickPersonSub')}</p></div>
+          </div>
+        ) : <div className={`mx-auto h-full ${s.name === 'deal' ? 'max-w-6xl' : 'max-w-2xl'}`}>{screen}</div>}
+      </section>
+    </div>
+  );
 }

@@ -32,7 +32,7 @@ Tests must pass before any change is called done. Add a test with every behaviou
 
 ## Map
 
-`numbers.js` -> `extract.js` -> `checklist.js` (questions by strictness) -> `lawyer.js` (flags + brief) -> `deal.js` (draft, send, approve, amend, seal) -> `records.js` (hash chain, immutable) with `versioning.js`. `people.js` identities and links. `providers.js` speech and wording providers. `app.js` the Express API. `session.js`, `conflict.js`, `escalate.js`, `ledger.js` are the older conversational engine, still tested.
+`numbers.js` -> `extract.js` -> `checklist.js` (questions by strictness) -> `lawyer.js` (flags + brief) -> `deal.js` (draft, send, approve, amend, seal) -> `records.js` (hash chain, immutable) with `versioning.js`. `people.js` identities and links (the second one in a link is the host who showed their code, and picks the strictness). `document.js` and `zip.js` build the deal document and its bundle. `providers.js` speech and wording providers. `app.js` the Express API. `session.js`, `conflict.js`, `escalate.js`, `ledger.js` are the older conversational engine, still tested.
 
 ## Storage, rooms, CI
 

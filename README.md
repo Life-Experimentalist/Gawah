@@ -98,7 +98,9 @@ Node 26 (the current LTS) or newer. Node 24 also works.
 ### What you see
 
 - `/` the two-phone stage. Pick a story and press **Play this story**: a loan with scan, history, amendment; a large loan where every question is closed; a land sale that needs a lawyer. The spoken lines are prepared voice clips (made with Piper, MIT licence) and are marked `demo` on the deal. The recording, rules, approvals, sealing and ledger are the real code. You can also tap either phone yourself.
-- `/app` one phone, for a real phone: register, show your QR or scan someone's, speak with the real microphone (needs https or localhost).
+- `/app` the app. On a phone it is one screen at a time. In a window 1024 px wide or more it is a desktop layout: people and your code on the left, the deal on the right with its details (parties, approvals, recordings, seal). Register, show your QR or scan someone's, speak with the real microphone (needs https or localhost).
+- **How careful** (casual, standard, important) is picked by the person who showed their code, and the person who scanned sees it and follows it. This is only so one person sets it and the flow stays simple. It gives neither side any say over the terms.
+- **Deal document.** Each deal has a page you can read and print (terms in each person's language, what each was told, what was said, approvals, seal) and a zip with that page, the recordings, the evidence pack and a hash list (`sha256sum -c SHA256SUMS.txt`). Only the two people can download them. It is a record of what was said, not a contract.
 - `/ledger` every sealed record, its versions, a chain check and a balance.
 
 ### Keys (all optional)
