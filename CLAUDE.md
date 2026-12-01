@@ -56,6 +56,6 @@ Tests must pass before any change is called done. Add a test with every behaviou
 1. Run the providers with real keys (a text-to-speech then speech-to-text round trip, and a Claude text check) and fix request shapes.
 2. Try the offline models in a real browser and measure speed on a phone.
 3. Evaluate speech to text on real Hindi and Hinglish recordings.
-4. Hindi and Telugu wording and number words reviewed by a native reader; a sample of machine-tier languages checked by speakers.
+4. Optional: a native reader for Hindi and Telugu wording and number words. Not a blocker; the "not reviewed" labels stay until someone does it.
 5. Login or a share link before any public use beyond the demo.
 6. A way to reconcile erasure requests with sealed records, and a retention period for audio.

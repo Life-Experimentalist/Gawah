@@ -357,6 +357,39 @@ test('Claude translates and summarises (text only); the terms still come from ru
   } finally { c.close(); }
 });
 
+test('the screen language is for text only: a Telugu statement from an English screen is translated to English, and its source is Telugu', async () => {
+  const systems = [];
+  const fetchImpl = async (url, init) => {
+    const body = JSON.parse(init.body);
+    systems.push(body.system ?? '');
+    return json({ content: [{ type: 'text', text: 'I will give Meera 5000 rupees.' }] });
+  };
+  const c = await boot({ ANTHROPIC_API_KEY: 'ak' }, fetchImpl);
+  try {
+    const { A, B } = await c.pair();
+    const d = await c.deal(A, B, { strictness: 'casual' });
+    const s = (await say(c, A, d.id, 'నేను మీరాకు 5000 రూపాయలు ఇస్తాను')).body;
+    assert.equal(s.statements[0].lang, 'te');
+    assert.equal(s.statements[0].detected, true);
+    assert.equal(s.translation.en, 'I will give Meera 5000 rupees.');
+    assert.ok(systems.some((x) => /Telugu/.test(x) && /into English/.test(x)), 'the source is named as Telugu');
+  } finally { c.close(); }
+});
+
+test('romanised Hinglish: the source is "any language", and English is still made', async () => {
+  const systems = [];
+  const fetchImpl = async (url, init) => { systems.push(JSON.parse(init.body).system ?? ''); return json({ content: [{ type: 'text', text: 'I will give Meera 5000.' }] }); };
+  const c = await boot({ ANTHROPIC_API_KEY: 'ak' }, fetchImpl);
+  try {
+    const { A, B } = await c.pair();
+    const d = await c.deal(A, B, { strictness: 'casual' });
+    const s = (await say(c, A, d.id, 'Main Meera ko 5000 dunga')).body;
+    assert.equal(s.statements[0].detected, false); // Latin script: the rule does not guess a language
+    assert.equal(s.translation.en, 'I will give Meera 5000.');
+    assert.ok(systems.some((x) => /may use any language/.test(x) && /into English/.test(x)));
+  } finally { c.close(); }
+});
+
 test('an AI failure never blocks the deal: the rules summary is still there', async () => {
   const c = await boot({ ANTHROPIC_API_KEY: 'ak' }, async () => json({ error: 'overloaded' }, 529));
   try {

@@ -92,6 +92,8 @@ Not yet. A feature-phone version would use a phone call or SMS through a provide
 
 ## Questions for a lawyer
 
+Short first-meeting list: `docs/ASK_A_LAWYER.md`. The full list:
+
 1. Who signs Part A for a Gawah record: each party, the operator, or both?
 2. Is a certificate needed when the original phone is produced and its owner testifies?
 3. After *Pune Bar* and the Delhi order, what will a trial court in Tamil Nadu or Telangana accept for Part B?

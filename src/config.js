@@ -23,6 +23,8 @@ export function loadConfig(env = process.env) {
     // Speech to text tries the transcription model first (Interactions API), then this one as a fallback.
     geminiTranscribeModel: env.GEMINI_TRANSCRIBE_MODEL ?? 'gemini-3.5-transcribe',
     geminiSttModel: env.GEMINI_STT_MODEL || env.GEMINI_MODEL || 'gemini-flash-latest',
+    // The Live voice model. gemini-3.8-live is Google's default low-latency voice model.
+    geminiLiveModel: env.GEMINI_LIVE_MODEL || 'gemini-3.8-live',
     geminiTtsModel: env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts',
     geminiVoice: env.GEMINI_VOICE || 'Kore',
     wisprApiKey: String(env.WISPR_API_KEY ?? '').trim() || null,

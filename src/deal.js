@@ -15,6 +15,7 @@ import { extractTerms, familyOf, parseCorrections } from './extract.js';
 import { LEVELS, applyAnswer, blocking, buildChecklist, clauseText } from './checklist.js';
 import { briefData, briefHtml, briefMarkdown, lawyerCheck, strongWarning, ACK_LABEL } from './lawyer.js';
 import { pick, LANGS } from './langs.js';
+import { detectSpoken } from './spoken.js';
 import { asStorage } from './storage.js';
 import { evidenceData, evidenceMarkdown } from './evidence.js';
 import { describeTerm, explainText } from './messages.js';
@@ -162,7 +163,10 @@ export class DealStore {
     }
     if (!said) throw fail('Nothing was heard. Try again, or type it.');
     if (said.length > 4000) throw fail('That is too long for one go. Say it in parts.');
-    d.utterances.push({ by: personId, text: said, lang: me.lang, via, at: this.now().toISOString(), clip, ...(provider ? { provider } : {}) });
+    // `lang` is the language the words were spoken in, when the writing settles it. Otherwise it stays the
+    // speaker's screen language as a label only, and `detected` is false: nothing here claims to know.
+    const heard = detectSpoken(said);
+    d.utterances.push({ by: personId, text: said, lang: heard.lang ?? me.lang, detected: Boolean(heard.lang), mixed: heard.mixed, via, at: this.now().toISOString(), clip, ...(provider ? { provider } : {}) });
     // "30 nahi, 45": a correction changes the numbers already there. It is not a new term.
     const corrected = applyCorrections(d.terms, said);
     const isCorrection = JSON.stringify(corrected) !== JSON.stringify(d.terms);
@@ -189,8 +193,11 @@ export class DealStore {
     const joined = d.utterances.map((u) => u.text).join(' ');
     // Translate what the first person said into the other person's language, and into English for the
     // lawyer brief. Summarise in both people's languages. Any language the provider handles will work here.
-    const from = d.parties[0].lang;
-    const targets = [...new Set([d.parties[1].lang, 'en'])].filter((l) => l !== from);
+    // English is the standard form of every statement. The other person also gets it in their own screen
+    // language. The source is the spoken language where a rule could tell, else 'auto': any language, or a mix.
+    const last = d.utterances[d.utterances.length - 1];
+    const from = d.utterances.every((u) => u.detected && u.lang === last.lang) ? last.lang : 'auto';
+    const targets = [...new Set(['en', d.parties[1].lang])].filter((l) => l !== from);
     const plain = d.terms.filter((t) => t.kind !== 'clause');
     const made = {};
     const jobs = [
@@ -343,7 +350,7 @@ export class DealStore {
         rulesEn: d.terms.map((t) => describeTerm(t, 'en')),
         ai: d.ai.summary ? { mine: d.ai.summary[lang] ?? null, en: d.ai.summary.en ?? null, provider: d.ai.summary.provider } : null,
       },
-      statements: d.utterances.map((u) => ({ by: d.parties.find((p) => p.id === u.by)?.name, mine: u.by === personId, lang: u.lang, text: u.text, via: u.via, at: u.at, clip: u.clip ?? null, provider: u.provider ?? null })),
+      statements: d.utterances.map((u) => ({ by: d.parties.find((p) => p.id === u.by)?.name, mine: u.by === personId, lang: u.lang, detected: Boolean(u.detected), mixed: Boolean(u.mixed), text: u.text, via: u.via, at: u.at, clip: u.clip ?? null, provider: u.provider ?? null })),
       translation: d.translation ? { ...Object.fromEntries(LANGS.map((l) => [l, null])), ...Object.fromEntries(Object.entries(d.translation).filter(([k]) => k !== 'provider')), provider: d.translation.provider } : null,
       checklist: d.checklist.map(q),
       open: blocking(d.checklist).length,

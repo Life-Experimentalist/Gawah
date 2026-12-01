@@ -10,11 +10,15 @@ Status: **design, not tested.** No Gemini key has been used with this code yet. 
 
 ## Models in use
 
-| Job | Model | Status |
-|---|---|---|
-| Hear a statement (auto language, code-switching) | `gemini-3.5-transcribe` via the Interactions API | Request shape tested against mocks only. The inline-audio field is unconfirmed; falls back to `generateContent` if the call fails. |
-| Speak the explanation | `gemini-3.8-flash-tts`, or `gemini-3.8-flash-lite-tts` as the cheaper option | Not yet run against the real service. |
-| Live voice and translation | `gemini-3.5-live-translate-preview` | Not built. The Live layer is in `docs/PS03_FIT.md`. |
+Chosen for the job, not for the brand. Prices are per the sources in `docs/MONETISATION.md`; third-party ones are marked there.
+
+| Job | Model | Why | Status |
+|---|---|---|---|
+| Live voice with tools | `gemini-3.8-live` | Google's default low-latency voice model; calls functions | Built; tested against stand-ins, not the real service |
+| Hear a recorded statement (auto language, code-switching) | `gemini-3.5-transcribe` (about $0.005 a minute) | Made for transcription; the `-live` variant only if we stream | Mocks only; inline-audio field unconfirmed, falls back to `generateContent` |
+| Speak the explanation | `gemini-3.8-flash-tts` (default today); `gemini-3.8-flash-lite-tts` is the cheaper option | Quality first for Hindi and Telugu; switch to Lite with `GEMINI_TTS_MODEL` if a listen test says it is as clear. Both price double on 1 Jan 2027 | Not run against the real service |
+| Translate wording for languages without fixed text | a Flash-Lite class text model (`gemini-flash-latest` today) | Cheap; a rule rejects any translation that changes a number | Mocks only |
+| Speech to speech translation | `gemini-3.5-live-translate-preview` | Optional extra; it translates, it does not call tools | Not built |
 
 `src/config.js` holds the model names; change them there. 13 of the machine-tier languages are listen-only: the transcribe model lists them but the speech table does not.
 
@@ -26,6 +30,8 @@ WebMCP (a page offering tools to the browser's own assistant) is a draft from th
 
 ## Gemini Live
 
+Status: built (`src/live.js`, `src/live-agent.js`, `web/src/live.js`) and covered by tests against stand-ins. Not run against the real service; some request nesting is inferred from the docs. See `docs/PS02_FIT.md`. What follows is the original plan.
+
 Gemini's Live API takes a continuous audio stream over a WebSocket, speaks back, and can call functions. The plan, in order:
 
 1. A small endpoint hands the browser a short-lived token, so no key reaches the page.
@@ -33,7 +39,7 @@ Gemini's Live API takes a continuous audio stream over a WebSocket, speaks back,
 3. The model gets tools such as `say(text)`, `answer(item, value)`, `read_back()` and `approve()`. Each calls the same rules code the app already uses (`src/deal.js`). The tool result carries the fixed wording from `src/messages.js` and the model speaks it.
 4. The rules still decide what is recorded. If the model mishears, the read-back catches it, as it does today.
 
-Not decided: which Live model name to use (the documentation was inconsistent when checked), how a call with two people on one device identifies who is speaking, and the cost of long sessions.
+Not decided: how a call with two people on one device identifies who is speaking, and the cost of long sessions.
 
 ## A Gem
 

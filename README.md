@@ -28,7 +28,7 @@ Each person has Gawah on their own phone. The first screen of this repo shows tw
 
 12 slides: the problem, the flow, what is built and measured, the providers, and the known limits.
 
-More: [the story and what is different](docs/STORY.md), [why it exists](docs/WHY.md), [what a court may make of it](docs/COURT.md), [legal research with sources and doubts](docs/LEGAL_RESEARCH.md), [questions for a lawyer](docs/QUESTIONS.md), [supply chain and provenance](docs/SUPPLY_CHAIN.md), [phones, apps and basic phones](docs/PLATFORMS.md), [API and evidence format](docs/interop/openapi.yaml).
+More: [the story and what is different](docs/STORY.md), [why it exists](docs/WHY.md), [what a court may make of it](docs/COURT.md), [legal research with sources and doubts](docs/LEGAL_RESEARCH.md), [questions for a lawyer](docs/QUESTIONS.md) ([short list](docs/ASK_A_LAWYER.md)), [hackathon fit](docs/PS02_FIT.md), [how it could earn](docs/MONETISATION.md), [who else is near this](docs/COMPETITORS.md), [supply chain and provenance](docs/SUPPLY_CHAIN.md), [phones, apps and basic phones](docs/PLATFORMS.md), [API and evidence format](docs/interop/openapi.yaml).
 
 **[Open the deck (PDF)](docs/Gawah_Pitch_Deck.pdf)**. GitHub shows it in the browser.
 

@@ -7,6 +7,7 @@ import { LanguagePicker } from './LanguagePicker.jsx';
 import { listen, liveTextAvailable, micAvailable, startRecording, toBase64 } from './audio.js';
 import { speak } from './voice.js';
 import { Avatar, Card, Label, Screen, StatusBadge, Wave, useAction } from './ui.jsx';
+import { LivePanel } from './LivePanel.jsx';
 
 const pick = (lang, en, hi) => (lang === 'hi' ? hi : en);
 
@@ -30,15 +31,16 @@ function ClipButton({ d, sha, ctx }) {
 function Statements({ d, ctx }) {
   const { t, lang } = ctx;
   if (!d.statements.length) return null;
-  const spoken = d.statements[0].lang;
-  // The speaker sees English next to a non-English statement. The listener sees their own language, and only if it differs.
-  const others = d.initiator ? (spoken === 'en' ? [] : ['en']) : [lang].filter((l) => l !== spoken);
+  const first = d.statements[0];
+  const spoken = first.detected ? first.lang : null; // only where the writing itself settles the language
+  // English is the standard form for everyone. The listener also gets their own screen language.
+  const others = [...new Set(['en', ...(d.initiator ? [] : [lang])])].filter((l) => l !== spoken);
   return (
     <Card>
-      <Label>{t('saidBy', { name: d.starter.name })} · {langName(spoken)}</Label>
+      <Label>{t('saidBy', { name: d.starter.name })}{spoken ? ` · ${langName(spoken)}` : ''}</Label>
       <ul className="space-y-2">
         {d.statements.map((s, i) => (
-          <li key={i} className="ruled serif py-1 text-[19px]" lang={s.lang}>
+          <li key={i} className="ruled serif py-1 text-[19px]" lang={s.detected ? s.lang : undefined}>
             “{s.text}”
             <div className="mt-1 flex flex-wrap items-center gap-1.5 font-[Mukta,sans-serif] text-base">
               <Badge variant="outline">{s.via === 'demo' ? t('demo') : s.via}</Badge>
@@ -412,6 +414,7 @@ export function DealScreen({ id, ctx, reg }) {
     body = (
       <>
         {d.note && <Banner variant="alert" text={`${t('note', { name: d.note.name })}${d.note.text ? `: “${d.note.text}”` : ''}`} lang={lang} />}
+        {cfg?.live?.available && !d.demo && <LivePanel d={d} ctx={ctx} run={run} />}
         <Recorder d={d} ctx={ctx} run={run} reg={reg} />
         <Statements d={d} ctx={ctx} />
         <Summary d={d} ctx={ctx} />

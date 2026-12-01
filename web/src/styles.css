@@ -146,3 +146,16 @@ body { background: var(--color-kumo-canvas); color: var(--text-color-kumo-defaul
 .gw .tag-seal { display: inline-block; border: 1.5px solid var(--gw-seal); color: var(--gw-seal); border-radius: 4px; padding: 0 .5rem; font-size: .8rem; font-weight: 600; line-height: 1.5rem; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .gw .stamp, .gw .mic[data-rec="true"] { animation: none; } }
 .gw button, .gw a, .gw input, .gw select { -webkit-tap-highlight-color: transparent; }
+
+/* The tour popover, in the same paper and ink. */
+.driver-popover.gw-tour { background: #f7f8f7; color: #1b2a38; border: 1px solid #b4c1ca; border-radius: 6px; font-family: "Mukta", ui-sans-serif, system-ui, sans-serif; box-shadow: 0 8px 24px rgba(27, 42, 56, .25); }
+.driver-popover.gw-tour .driver-popover-title { font-family: "Tiro Devanagari Hindi", Georgia, serif; font-weight: 400; font-size: 1.25rem; }
+.driver-popover.gw-tour .driver-popover-description { color: #4a5b6a; font-size: 1rem; line-height: 1.5; }
+.driver-popover.gw-tour .driver-popover-progress-text { color: #4a5b6a; }
+.driver-popover.gw-tour button { background: #fff; color: #1b2a38; border: 1px solid #b4c1ca; border-radius: 6px; text-shadow: none; padding: .35rem .8rem; font-size: .95rem; }
+.driver-popover.gw-tour button.driver-popover-next-btn { background: #1b2a38; color: #f7f8f7; border-color: #1b2a38; }
+.driver-popover.gw-tour button:focus-visible { outline: 3px solid #0f5ea8; outline-offset: 2px; }
+.driver-popover.gw-tour .driver-popover-arrow-side-bottom.driver-popover-arrow, .driver-popover.gw-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-color: #f7f8f7; }
+.driver-popover.gw-tour button.driver-popover-close-btn { background: transparent; border: 0; width: 28px; height: 28px; padding: 0; top: 8px; right: 8px; font-size: 1.25rem; line-height: 1; color: #4a5b6a; }
+.driver-popover.gw-tour button.driver-popover-close-btn:hover { color: #1b2a38; }
+.driver-popover.gw-tour .driver-popover-title { padding-right: 28px; }

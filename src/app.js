@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { extractTerms } from './extract.js';
 import { handleMcp } from './tools.js';
+import { LIVE_INSTRUCTION, createLiveToken, liveFunctions } from './live.js';
 import { withAssist } from './llm.js';
 import { JsonlFile, RecordStore } from './records.js';
 import { Session } from './session.js';
@@ -32,6 +33,8 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
 
   // On a public demo copy nobody may spend the owner's provider keys.
   const providers = makeProviders(config.demoOnly && !config.providersInDemo ? { ...config, sttProvider: 'off', llmProvider: 'off', ttsProvider: 'off' } : config, fetchImpl);
+  // Live voice spends the owner's key, so it is off on a public demo copy and whenever there is no key.
+  const liveAvailable = config.geminiKeys.length > 0 && (!config.demoOnly || config.providersInDemo);
   const people = new PeopleStore(dir);
   const deals = new DealStore({ dir, records: deps.records, people, policy: config.policy, providers, now, demoOnly: config.demoOnly, defaultStrictness: config.defaultStrictness });
 
@@ -74,7 +77,7 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
   });
   app.get('/mcp', (req, res) => res.status(405).set('allow', 'POST').json({ error: 'POST JSON-RPC to this address. See docs/interop/openapi.yaml.' }));
 
-  app.get('/api/config', wrap(() => ({ languages: LANGUAGES, allLanguages: ALL_LANGUAGES, aiMode: config.aiMode, policy: config.policy, versioning: config.versioning, demoOnly: config.demoOnly, providers: providers.info(), levels: LEVELS, defaultStrictness: config.defaultStrictness })));
+  app.get('/api/config', wrap(() => ({ languages: LANGUAGES, allLanguages: ALL_LANGUAGES, aiMode: config.aiMode, policy: config.policy, versioning: config.versioning, demoOnly: config.demoOnly, providers: providers.info(), levels: LEVELS, defaultStrictness: config.defaultStrictness, live: { available: liveAvailable, model: config.geminiLiveModel } })));
 
   // ---- the phone app: people, deals, audio ----------------------------------------------------
   // A phone sends "Authorization: Bearer <id>.<key>". The key is secret to the phone; the id is public.
@@ -134,6 +137,13 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
       ...Object.fromEntries(keys.map((k, i) => [k, take(i)])),
       questions: Object.fromEntries(src.questions.map((q, j) => [q.id, take(keys.length + j)])),
     };
+  }));
+  // A one-use token for the browser's Live voice socket, with the rules as tools. The key never leaves the server.
+  app.post('/api/live/token', wrap(async (req) => {
+    who(req);
+    if (!liveAvailable) throw Object.assign(new Error(config.demoOnly ? 'Live voice is off on the public demo: no keys are spent here.' : 'Live voice needs a Gemini key on this server.'), { status: 501 });
+    const t = await createLiveToken({ apiKey: config.geminiKeys[0], model: config.geminiLiveModel, fetchImpl });
+    return { ...t, functions: liveFunctions(), instruction: LIVE_INSTRUCTION };
   }));
   app.post('/api/deals/:id/statement', wrap(async (req) => {
     const me = who(req);
