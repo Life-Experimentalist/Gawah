@@ -1,8 +1,8 @@
 // Server side of the live voice layer: what the model is told, which tools it may call, and a short-lived
 // token so the browser can open the Gemini Live socket without ever seeing the real key.
 //
-// Not yet run against the real service: the request shapes follow Google's published Live API and
-// ephemeral-token pages (v1beta). The first real run needs a key.
+// Run against the real service from Node (2026-12-01): the token, the model lock, the session setup, tool calls and
+// spoken replies all worked. The browser microphone and speaker path has not been run on a phone.
 
 import { TOOLS } from './tools.js';
 
@@ -25,8 +25,10 @@ const SAVE = {
 };
 
 /** The rules as Gemini function declarations, plus the one action. Same list /mcp serves, plus save_statement. */
+// say_amount is left out of the live session: it invited the model to chain silent tool calls instead of speaking.
+// The read-back words come inside the read_terms result. say_amount is still served over /mcp.
 export const liveFunctions = () => [
-  ...TOOLS.map(({ name, description, inputSchema }) => ({ name, description, parameters: clean(inputSchema) })),
+  ...TOOLS.filter((t) => t.name !== 'say_amount').map(({ name, description, inputSchema }) => ({ name, description, parameters: clean(inputSchema) })),
   SAVE,
 ];
 
@@ -36,7 +38,7 @@ export const LIVE_INSTRUCTION = [
   'You decide nothing. The tools are the rules.',
   '1. Listen to what was agreed.',
   '2. Call read_terms with the person\'s words exactly as said.',
-  '3. Say back what the tool found. Use say_amount for every amount. Never say a number the tools did not return. If the tool reports flags, ask what those numbers mean.',
+  '3. read_terms returns a sentence in "say". Speak that sentence out loud, word for word, in the language the person is using (Hindi or English). Add nothing and change no number. If the tool reports flags, ask what those numbers mean.',
   '4. Ask "Is that right?" and wait. If the person corrects you, call read_terms again with the corrected full sentence and read it back again.',
   '5. Only after the person says yes, call save_statement with the same words.',
   '6. If lawyer_check says required, do not save: tell the person this needs a lawyer or the court. If it says strong, say plainly that a lawyer is strongly advised.',

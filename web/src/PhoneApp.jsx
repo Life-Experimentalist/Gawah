@@ -9,6 +9,7 @@ import { Avatar, Card, Label, Screen, StatusBadge, useAction, useQr } from './ui
 import { langName, ROOM } from './device.js';
 import { ALL_LANGUAGES, isMachine } from '../../src/langs.js';
 import { LanguagePicker } from './LanguagePicker.jsx';
+import { maybeTour } from './tour.js';
 
 const LEVELS = ['casual', 'standard', 'important'];
 
@@ -59,6 +60,10 @@ function Home({ ctx }) {
     const id = setInterval(tick, 1300);
     return () => { live = false; clearInterval(id); };
   }, [me]);
+
+  // First visit only. Waits for the code to draw so the tour can point at it.
+  const tourReady = Boolean(qr);
+  useEffect(() => { if (!tourReady) return undefined; const id = setTimeout(() => maybeTour({ id: 'home', lang }), 1200); return () => clearTimeout(id); }, [tourReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const need = rows.filter((r) => r.needsMe && r.status === 'sent');
   const setLang = async (l) => setMe({ ...me, person: (await call('PATCH', '/api/me', { lang: l }, me)).person });

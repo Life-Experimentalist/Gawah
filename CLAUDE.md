@@ -53,7 +53,7 @@ Tests must pass before any change is called done. Add a test with every behaviou
 
 ## Next
 
-1. Run the providers with real keys (a text-to-speech then speech-to-text round trip, and a Claude text check) and fix request shapes.
+1. Done 2026-12-01 for Gemini (speech out and back, translate, Live session). Still open: a Claude text check, and the Live microphone path on a real phone.
 2. Try the offline models in a real browser and measure speed on a phone.
 3. Evaluate speech to text on real Hindi and Hinglish recordings.
 4. Optional: a native reader for Hindi and Telugu wording and number words. Not a blocker; the "not reviewed" labels stay until someone does it.

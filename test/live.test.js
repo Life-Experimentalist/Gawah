@@ -17,7 +17,7 @@ test('a plain yes unlocks; a number, a no, or a long answer does not', () => {
 
 test('the model is offered the rules plus one action, as Gemini function declarations', () => {
   const f = liveFunctions();
-  assert.deepEqual(f.map((x) => x.name), [...TOOLS.map((t) => t.name), 'save_statement']);
+  assert.deepEqual(f.map((x) => x.name), [...TOOLS.map((t) => t.name).filter((n) => n !== 'say_amount'), 'save_statement']); // say_amount stays on /mcp only
   for (const x of f) { assert.equal(x.parameters.type, 'OBJECT'); assert.ok(!JSON.stringify(x).includes('additionalProperties')); }
   assert.match(LIVE_INSTRUCTION, /You decide nothing/);
 });
@@ -162,4 +162,32 @@ test('the token route is off without a key and on a public demo; with a key it r
     assert.equal(j.functions.at(-1).name, 'save_statement');
     assert.ok(!JSON.stringify(j).includes('K1'));
   });
+});
+
+test('read_terms hands the model the exact sentence to say, built by rules with amounts as words', async () => {
+  const r = rig();
+  const read = await r.call('read_terms', { text: WORDS });
+  assert.match(read.say.en, /^I heard: .*five thousand.*\. Is that right\?$/);
+  assert.match(read.say.hi, /^मैंने सुना: .*पाँच हज़ार.*क्या यह सही है\?$/);
+  assert.match(read.next, /word for word/);
+  const none = await r.call('read_terms', { text: 'hello how are you' });
+  assert.equal(none.say, undefined);
+});
+
+test('a silent turn after read_terms is not a read-back: a yes does not unlock saving', async () => {
+  const r = rig();
+  await r.call('read_terms', { text: WORDS });
+  await r.agent.onMessage({ serverContent: { turnComplete: true } }); // the model ended its turn without a word
+  await r.user('yes'); await r.agent.onMessage({ serverContent: { turnComplete: true } });
+  assert.match((await r.call('save_statement', { text: WORDS })).error, /Read the terms back/);
+  assert.equal(r.saved.length, 0);
+});
+
+test('spoken words with no audio frames (output transcription) also count as the read-back', async () => {
+  const r = rig();
+  await r.call('read_terms', { text: WORDS });
+  await r.agent.onMessage({ serverContent: { outputTranscription: { text: 'I heard five thousand rupees. Is that right?' } } });
+  await r.agent.onMessage({ serverContent: { turnComplete: true } });
+  await r.user('yes'); await r.agent.onMessage({ serverContent: { turnComplete: true } });
+  assert.equal((await r.call('save_statement', { text: WORDS })).saved, true);
 });

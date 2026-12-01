@@ -22,7 +22,7 @@ They also work as evidence. Gawah adds things a voice note does not: a read-back
 It reads that way, and the old wording was poor. The accurate version: a model does the part only a model can do (hearing, translating, speaking), and fixed rules do the part that has to be reproducible (every number, term, question, approval, lawyer flag, and the seal). Rules are tested and give the same answer every time. A model deciding those things could be wrong without anyone noticing, and could not be shown to a court as a repeatable process.
 
 **Why Gemini?**
-Gemini is the first provider because it covers speech in and out and many languages in one service, and it has a Live API for real-time voice. The provider can be swapped (`AI_PROVIDER`). Be clear on status: the Gemini code is tested against stand-ins, not the real service, until a key is used.
+Gemini is the first provider because it covers speech in and out and many languages in one service, and it has a Live API for real-time voice. The provider can be swapped (`AI_PROVIDER`). Status: the Gemini code has been run against the real service from a test script (speech out and back, translation, a Live session). It has not been tried on a phone in a noisy room, and no accuracy has been measured.
 
 **Can two people use Gemini Live directly instead of this app?**
 Not today. Gems cannot be used with Gemini Live. The Live API supports a custom app that calls our rules as tools and reads the rules' own text out. That layer is designed in `docs/GEMINI.md` and not built.

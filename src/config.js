@@ -18,11 +18,11 @@ export function loadConfig(env = process.env) {
     aiMode: env.AI_MODE === 'assist' && keys.length ? 'assist' : 'off',
     geminiApiKey: keys[0] ?? null,
     geminiKeys: keys,
-    geminiModel: env.GEMINI_MODEL || 'gemini-flash-latest',
+    geminiModel: env.GEMINI_MODEL || 'gemini-3.5-flash-lite', // the busiest alias (gemini-flash-latest) answered 503 in real use; Flash-Lite is enough for translate and summarise
     // Optional cloud providers. All off without keys; the app works with none.
     // Speech to text tries the transcription model first (Interactions API), then this one as a fallback.
     geminiTranscribeModel: env.GEMINI_TRANSCRIBE_MODEL ?? 'gemini-3.5-transcribe',
-    geminiSttModel: env.GEMINI_STT_MODEL || env.GEMINI_MODEL || 'gemini-flash-latest',
+    geminiSttModel: env.GEMINI_STT_MODEL || env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
     // The Live voice model. gemini-3.8-live is Google's default low-latency voice model.
     geminiLiveModel: env.GEMINI_LIVE_MODEL || 'gemini-3.8-live',
     geminiTtsModel: env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts',

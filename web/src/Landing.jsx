@@ -199,7 +199,7 @@ export default function Landing() {
                 <li>Gemini speaks the explanation aloud, in the other person’s language.</li>
                 <li>Next: Gemini Live, so two people can talk to the same session in real time, with the rules answering every question about numbers and approvals.</li>
               </ul>
-              <p className="mt-4 max-w-[44rem] text-sm text-[var(--ink-soft)]">The provider can be swapped. This public demo makes no AI calls: its spoken lines are prepared clips, and the Gemini code has been tested against stand-ins, not yet against the live service.</p>
+              <p className="mt-4 max-w-[44rem] text-sm text-[var(--ink-soft)]">The provider can be swapped. This public demo makes no AI calls: its spoken lines are prepared clips, and the Gemini code has been run against Google's real service in tests, but not on a phone in a noisy room.</p>
             </div>
           </div>
         </section>
@@ -210,7 +210,7 @@ export default function Landing() {
             <ul className="m-0 list-none space-y-3 p-0">
               <li>It is a prototype, built to show the idea, not to rely on.</li>
               <li>The demo keeps what you do in memory on one server, and it resets. Please do not enter real deals or real details.</li>
-              <li>The speech and AI services are tested against stand-ins, not yet against the real ones.</li>
+              <li>The speech and AI parts have been run against Google's real Gemini service from a test script. They have not been tried on a phone in a noisy room, and no accuracy figure has been measured.</li>
               <li>Gawah’s own wording is written by us in English, Hindi and Telugu, and the Hindi and Telugu text has not yet been reviewed by a native reader. In {MORE_LANGS} more languages Gemini can speak, the wording is machine-translated, labelled, and a rule rejects any translation that changes a number. In {HEAR_LANGS} further languages Gemini can listen but not speak, so the explanation is shown as text. None of those has been reviewed by a native speaker, and how well they hold up has not been measured.</li>
               <li>Gawah is a shared record, not a legal contract.</li>
             </ul>

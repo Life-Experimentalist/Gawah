@@ -3,6 +3,7 @@ import { Badge, Banner, Button, Input, Tabs } from '@cloudflare/kumo';
 import { ArrowsClockwise, Check, Download, FileText, Gavel, Microphone, PaperPlaneRight, Play, SkipForward, SpeakerHigh, Stop, Warning } from '@phosphor-icons/react';
 import { blobCall, call, langName, sleep } from './device.js';
 import { isMachine } from '../../src/langs.js';
+import { maybeTour } from './tour.js';
 import { LanguagePicker } from './LanguagePicker.jsx';
 import { listen, liveTextAvailable, micAvailable, startRecording, toBase64 } from './audio.js';
 import { speak } from './voice.js';
@@ -351,6 +352,9 @@ export function DealScreen({ id, ctx, reg }) {
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [machineLang, lang, id, me, sig]);
+  // First time a draft is open for speaking. Not on the demo stage's phones (they are framed and the stage narrates).
+  const draftOpen = Boolean(d?.initiator && d?.status === 'draft');
+  useEffect(() => { if (!draftOpen) return undefined; const id = setTimeout(() => maybeTour({ id: 'deal', lang }), 900); return () => clearTimeout(id); }, [draftOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const explain = loc?.explain?.text ?? d?.explain;
 
   const run = useCallback(async (path, body) => { setErr(''); try { const v = await call('POST', path, body ?? {}, me); setD(v); return v; } catch (e) { setErr(e.message); throw e; } }, [me]);

@@ -31,4 +31,4 @@ People who deal in cash and words: daily-wage work, small loans, deposits, share
 
 ## What is not finished
 
-See "Known limits" in `README.md`. In short: the speech and AI providers are tested against stand-ins, not the real services; the Hindi and Telugu wording has not been read by a native speaker; there is no login.
+See "Known limits" in `README.md`. In short: the Gemini speech and AI parts have been run against the real service from a test script, but not on a phone in a noisy room, and no accuracy has been measured; the Hindi and Telugu wording has not been read by a native speaker; there is no login.

@@ -178,7 +178,7 @@ export default function Stage() {
   const bSub = `${LANGUAGES[sc.b.lang]?.name ?? sc.b.lang} · scans it`;
   const tabs = useMemo(() => script.scenarios.map((s) => ({ value: s.id, label: s.title })), []);
   // First visit only, and never in the automatic runs used to record the demo.
-  useEffect(() => { if (AUTO) return undefined; const id = setTimeout(() => maybeTour(), 900); return () => clearTimeout(id); }, []);
+  useEffect(() => { if (AUTO) return undefined; const id = setTimeout(() => maybeTour({ id: 'stage' }), 900); return () => clearTimeout(id); }, []);
 
   return (
     <div className="site flex h-full flex-col">
@@ -187,7 +187,7 @@ export default function Stage() {
         <div id="tour-stories"><Tabs variant="segmented" value={pick} onValueChange={(v) => { if (!running) setPick(v); }} tabs={tabs} /></div>
         {running ? <Button variant="secondary" icon={<Stop weight="fill" />} onClick={stop}>Stop</Button> : <button type="button" className="btn cursor-pointer items-center gap-2 border-0" style={{ display: "inline-flex" }} onClick={play} data-play><Play weight="fill" />Play this story</button>}
         <span className="hidden text-sm text-[var(--ink-soft)] lg:block">{sc.blurb}</span>
-        <nav id="tour-links" className="ml-auto flex items-center gap-4 text-sm"><button type="button" className="cursor-pointer border-0 bg-transparent p-0 underline" onClick={() => maybeTour({ force: true })} data-tour>Take the tour</button><a href="/app" target="_blank" rel="noreferrer">Use it yourself</a><a href="/ledger">Ledger</a></nav>
+        <nav id="tour-links" className="ml-auto flex items-center gap-4 text-sm"><button type="button" className="cursor-pointer border-0 bg-transparent p-0 underline" onClick={() => maybeTour({ id: 'stage', force: true })} data-tour>Take the tour</button><a href="/app" target="_blank" rel="noreferrer">Use it yourself</a><a href="/ledger">Ledger</a></nav>
       </header>
       <main id="tour-phones" className="flex min-h-0 flex-1 items-start justify-center gap-10 px-4 pb-2">
         <Phone ref={frames.a} src="/app?dev=a&embed=1" scale={scale} name={sc.a.name} role="A" sub={aSub} glow={glow === 'a'} />

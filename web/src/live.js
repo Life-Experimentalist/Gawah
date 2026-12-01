@@ -1,7 +1,9 @@
 // The browser end of the live voice layer: microphone in, speaker out, and the Gemini Live socket between.
 // The rules and the gate on saving are in src/live-agent.js; this file only moves sound and messages.
 //
-// Not yet run against the real service. It needs a Gemini key on the server (see /api/live/token).
+// The same protocol (token, setup, tool calls, spoken read-back, save) was run from Node against the real Gemini Live
+// service. The microphone and speaker parts (AudioWorklet, playback) have not been tried on a real phone yet.
+// It needs a Gemini key on the server (see /api/live/token).
 
 import { LiveAgent } from '../../src/live-agent.js';
 import { call } from './device.js';
@@ -36,7 +38,8 @@ function makePlayer() {
 export async function startLive({ me, dealId, run, onEvent }) {
   const tok = await call('POST', '/api/live/token', {}, me);
   const { GoogleGenAI, Modality } = await import('@google/genai');
-  const ai = new GoogleGenAI({ apiKey: tok.token, httpOptions: { apiVersion: 'v1beta' } });
+  // The SDK says ephemeral tokens work on v1alpha.
+  const ai = new GoogleGenAI({ apiKey: tok.token, httpOptions: { apiVersion: 'v1alpha' } });
   const player = makePlayer();
   let session = null;
   const agent = new LiveAgent({

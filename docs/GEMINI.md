@@ -1,6 +1,6 @@
 # Gemini, Gems, and other models
 
-Status: **design, not tested.** No Gemini key has been used with this code yet. Request shapes and model names must be checked against the live service before anyone depends on this page.
+Status: **run against the real service on 2026-12-01** (Node, 17 keys): model names confirmed in Google's model list, text, speech, transcribe and the Live session all worked. Not yet tried: the browser microphone and speaker path on a phone, and noisy rooms.
 
 ## What exists
 
@@ -14,10 +14,10 @@ Chosen for the job, not for the brand. Prices are per the sources in `docs/MONET
 
 | Job | Model | Why | Status |
 |---|---|---|---|
-| Live voice with tools | `gemini-3.8-live` | Google's default low-latency voice model; calls functions | Built; tested against stand-ins, not the real service |
-| Hear a recorded statement (auto language, code-switching) | `gemini-3.5-transcribe` (about $0.005 a minute) | Made for transcription; the `-live` variant only if we stream | Mocks only; inline-audio field unconfirmed, falls back to `generateContent` |
-| Speak the explanation | `gemini-3.8-flash-tts` (default today); `gemini-3.8-flash-lite-tts` is the cheaper option | Quality first for Hindi and Telugu; switch to Lite with `GEMINI_TTS_MODEL` if a listen test says it is as clear. Both price double on 1 Jan 2027 | Not run against the real service |
-| Translate wording for languages without fixed text | a Flash-Lite class text model (`gemini-flash-latest` today) | Cheap; a rule rejects any translation that changes a number | Mocks only |
+| Live voice with tools | `gemini-3.8-live` | Google's default low-latency voice model; calls functions | Run for real: tools, spoken read-back, save, handoff. First audio 1.2 to 2.8 s in three runs |
+| Hear a recorded statement (auto language, code-switching) | `gemini-3.5-transcribe` (about $0.005 a minute) | Made for transcription; the `-live` variant only if we stream | Run for real through the Interactions API; the request shape we guessed was right. Hinglish speech came back correct |
+| Speak the explanation | `gemini-3.8-flash-tts` (default today); `gemini-3.8-flash-lite-tts` is the cheaper option | Quality first for Hindi and Telugu; switch to Lite with `GEMINI_TTS_MODEL` if a listen test says it is as clear. Both price double on 1 Jan 2027 | Run for real. Instructions placed before the text are spoken aloud, so only the text is sent. Free tier: 10 requests per key per day, so keys rotate |
+| Translate wording for languages without fixed text | `gemini-3.5-flash-lite` | Cheap; a rule rejects any translation that changes a number. `gemini-flash-latest` answered 503 "high demand" in real use | Run for real; kept the number |
 | Speech to speech translation | `gemini-3.5-live-translate-preview` | Optional extra; it translates, it does not call tools | Not built |
 
 `src/config.js` holds the model names; change them there. 13 of the machine-tier languages are listen-only: the transcribe model lists them but the speech table does not.
@@ -30,7 +30,7 @@ WebMCP (a page offering tools to the browser's own assistant) is a draft from th
 
 ## Gemini Live
 
-Status: built (`src/live.js`, `src/live-agent.js`, `web/src/live.js`) and covered by tests against stand-ins. Not run against the real service; some request nesting is inferred from the docs. See `docs/PS02_FIT.md`. What follows is the original plan.
+Status: built (`src/live.js`, `src/live-agent.js`, `web/src/live.js`), covered by tests, and run against the real service from Node (see `docs/PS02_FIT.md` for what that showed). The browser microphone path is untried on a phone. What follows is the original plan.
 
 Gemini's Live API takes a continuous audio stream over a WebSocket, speaks back, and can call functions. The plan, in order:
 

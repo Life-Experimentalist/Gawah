@@ -10,6 +10,7 @@
 // actions taken, with where a human had to step in. Times come from the clock it is given.
 
 import { isConfirmation, isRefusal } from './confirm.js';
+import { describeTerm } from './messages.js';
 
 const key = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 const median = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
@@ -40,6 +41,7 @@ export class LiveAgent {
     this.read = null; // { text, terms, flags } from the last read_terms
     this.spokenBack = false; // the model has finished a turn after read_terms
     this.pendingReadback = false;
+    this.agentSpoke = false; // sound or words from the model since read_terms: a silent turn is not a read-back
     this.confirmed = false;
     this.lawyer = null;
   }
@@ -80,10 +82,11 @@ export class LiveAgent {
         this.#log({ type: 'interrupt', count: this.interruptions });
       }
       if (sc.inputTranscription?.text) this.userText += sc.inputTranscription.text;
-      if (sc.outputTranscription?.text) { this.#flushUser(); this.agentText += sc.outputTranscription.text; }
+      if (sc.outputTranscription?.text) { this.#flushUser(); this.agentText += sc.outputTranscription.text; if (this.pendingReadback) this.agentSpoke = true; }
       for (const p of sc.modelTurn?.parts ?? []) {
         if (p.inlineData?.data) {
           this.#flushUser();
+          if (this.pendingReadback) this.agentSpoke = true;
           if (!this.firstAudioSeen) {
             this.firstAudioSeen = true;
             if (this.lastVoiceAt != null) {
@@ -99,7 +102,7 @@ export class LiveAgent {
         this.#flushUser();
         if (this.agentText.trim()) this.#log({ type: 'agent', text: this.agentText.trim() });
         this.agentText = '';
-        if (this.pendingReadback) { this.spokenBack = true; this.pendingReadback = false; }
+        if (this.pendingReadback && this.agentSpoke) { this.spokenBack = true; this.pendingReadback = false; }
         this.firstAudioSeen = false;
       }
     }
@@ -142,8 +145,13 @@ export class LiveAgent {
     if (name === 'read_terms') {
       const r = await this.callTool('read_terms', { text: args.text });
       this.read = { text: args.text, terms: r.terms ?? [], flags: r.flags ?? [] };
-      this.spokenBack = false; this.confirmed = false; this.pendingReadback = true;
-      return { ...r, next: 'Read what was found back to the speaker (say_amount for each amount), then ask if it is right and wait.' };
+      this.spokenBack = false; this.confirmed = false; this.pendingReadback = true; this.agentSpoke = false;
+      // The words to say come from the rules, with amounts as words, so the model reads and does not compose.
+      const line = (lang, head, tail) => `${head} ${(r.terms ?? []).map((t) => describeTerm(t, lang, { words: lang })).join('; ')}${tail}`;
+      const say = (r.terms ?? []).length ? { en: line('en', 'I heard:', '. Is that right?'), hi: line('hi', 'मैंने सुना:', '। क्या यह सही है?') } : null;
+      return say
+        ? { ...r, say, next: 'Say the "say" sentence out loud now, word for word, in Hindi if the person speaks Hindi, otherwise in English. Add nothing. Then stop and wait for their answer.' }
+        : { ...r, next: 'Nothing was found. Tell the person you could not pick out an amount or a term, and ask them to say it again.' };
     }
     if (name === 'lawyer_check') {
       const r = await this.callTool('lawyer_check', { text: args.text });

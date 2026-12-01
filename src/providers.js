@@ -194,7 +194,10 @@ export function makeProviders(config, fetchImpl = fetch) {
     /** Returns { wav: Buffer (24 kHz mono 16-bit), provider }. */
     async speak({ text, lang = 'en' }) {
       const r = await gemini(config.geminiTtsModel, {
-        contents: [{ parts: [{ text: `Read this clearly and calmly in ${LANG_NAME[lang] ?? lang}, at a slow pace, saying each number slowly: ${text}` }] }],
+        // Only the text. Any instruction put in front of it is spoken aloud by the model (measured: the same sentence took
+        // 13 to 20 seconds with an instruction and about 5 without). The language is read from the text itself, and
+        // amounts are already written as words (speakWords) so numbers need no coaching.
+        contents: [{ parts: [{ text: String(text) }] }],
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: config.geminiVoice } } } },
       });
       const part = r?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
