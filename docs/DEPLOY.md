@@ -6,6 +6,10 @@ Two ways to host the demo. Both run the same Express app with `DEMO_ONLY=true`.
 
 **2. A container behind a Cloudflare Tunnel.** Run the container on a computer that stays on and let a tunnel carry traffic to it. No port forwarding, no public IP. Use this when you want the records to persist on disk. The steps below are for this one.
 
+**Live rooms (Worker only).** For a private recorded conversation, make a room name with `node scripts/make-room.js` (it writes `.secrets/rooms.txt`; run with `--list` to print the secret value), then `npx wrangler secret put LIVE_ROOMS` from `worker/` and paste it. Share the link `https://gawah.vkrishna04.me/app?room=<name>`. Optional vars in `wrangler.jsonc`: `ROOM_TTL_DAYS` (default 7, max 30) and `ROOM_MAX_MB` (default 50). Add `GEMINI_API_KEYS` the same way if the room should use Gemini. Rooms store real voices on a free-tier service with no login: use them only with people who have agreed, and delete the room when done. The expiry alarm has not yet been watched running on the live service.
+
+**Automatic deploys.** `.github/workflows/release.yml` builds the release assets with an SBOM and provenance. The Worker itself is deployed with wrangler and is not attested. See `docs/SUPPLY_CHAIN.md`.
+
 ## Steps (about 10 minutes)
 
 1. Cloudflare dashboard, **Zero Trust -> Networks -> Tunnels -> Create a tunnel -> Cloudflared**. Name it `gawah`. Copy the token (a long string starting `eyJ`).

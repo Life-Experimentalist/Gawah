@@ -1,4 +1,4 @@
-import { LANGUAGES } from '../../src/langs.js';
+import { ALL_LANGUAGES } from '../../src/langs.js';
 export async function api(method, path, body) {
   const res = await fetch(path, {
     method,
@@ -11,5 +11,5 @@ export async function api(method, path, body) {
   return data;
 }
 
-export const langName = (l) => LANGUAGES[l]?.native ?? 'English';
+export const langName = (l) => ALL_LANGUAGES[l]?.native ?? 'English';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

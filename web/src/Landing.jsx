@@ -3,6 +3,9 @@
 // src/checklist.js. Nothing here is a claim about accuracy or legal standing.
 import { useEffect, useState } from 'react';
 import script from './script.json';
+import { MACHINE_LANGUAGES } from '../../src/langs.js';
+
+const MORE_LANGS = Object.keys(MACHINE_LANGUAGES).length;
 
 const story = script.scenarios[0];
 const REPO = 'https://github.com/Life-Experimentalist/Gawah';
@@ -107,7 +110,7 @@ export default function Landing() {
         <section className="mx-auto grid max-w-6xl gap-x-14 gap-y-14 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-20">
           <div>
             <h1 className="display text-balance text-[2.6rem] leading-[1.08] sm:text-6xl">Say the deal out loud. Both people approve it before it is sealed.</h1>
-            <p className="mt-6 max-w-[34rem] text-[1.15rem] leading-relaxed">Gawah is a witness for spoken deals, in English, Hindi and Telugu. It writes down what was said, reads it back to each person in their own language, and seals it only when both have approved.</p>
+            <p className="mt-6 max-w-[34rem] text-[1.15rem] leading-relaxed">Gawah is a witness for spoken deals, built on Gemini for speech and translation. It writes down what was said, reads it back to each person in their own language, and seals it only when both have approved.</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
               <a href="/stage" className="btn">Watch two phones play a deal</a>
               <a href="/app" className="btn-quiet">Try it yourself</a>
@@ -186,7 +189,17 @@ export default function Landing() {
                 </ul>
               </div>
             </div>
-            <p className="mt-8 max-w-[40rem]">A model never decides an amount, a term, an approval or what is filed, so two people can check the same result and get the same answer. Gemini is the first model Gawah is built to use, and the provider can be swapped. This public demo makes no AI calls at all: its spoken lines are prepared clips.</p>
+            <p className="mt-8 max-w-[40rem]">A model never decides an amount, a term, an approval or what is filed, so two people can check the same result and get the same answer.</p>
+            <div className="mt-10 border-t border-[var(--rule)] pt-8">
+              <h3 className="display text-2xl leading-tight">Gemini is the model Gawah is built on</h3>
+              <ul className="mt-3 max-w-[44rem] list-disc space-y-1 pl-5 marker:text-[var(--ink-soft)]">
+                <li>Gemini hears the spoken deal and turns it into text.</li>
+                <li>Gemini translates it for the other person, and summarises it. Both are labelled on screen.</li>
+                <li>Gemini speaks the explanation aloud, in the other person’s language.</li>
+                <li>Next: Gemini Live, so two people can talk to the same session in real time, with the rules answering every question about numbers and approvals.</li>
+              </ul>
+              <p className="mt-4 max-w-[44rem] text-sm text-[var(--ink-soft)]">The provider can be swapped. This public demo makes no AI calls: its spoken lines are prepared clips, and the Gemini code has been tested against stand-ins, not yet against the live service.</p>
+            </div>
           </div>
         </section>
 
@@ -197,7 +210,7 @@ export default function Landing() {
               <li>It is a prototype, built to show the idea, not to rely on.</li>
               <li>The demo keeps what you do in memory on one server, and it resets. Please do not enter real deals or real details.</li>
               <li>The speech and AI services are tested against stand-ins, not yet against the real ones.</li>
-              <li>Gawah’s own wording exists in English, Hindi and Telugu. The Hindi and Telugu text has not yet been reviewed by a native reader. Hearing and translating can use any language the speech provider supports; adding another to Gawah itself needs its fixed wording and a native reviewer.</li>
+              <li>Gawah’s own wording is written by us in English, Hindi and Telugu, and the Hindi and Telugu text has not yet been reviewed by a native reader. In {MORE_LANGS} more languages Gemini can speak, the wording is machine-translated, labelled, and a rule rejects any translation that changes a number. None of those has been reviewed by a native speaker, and how well they hold up has not been measured.</li>
               <li>Gawah is a shared record, not a legal contract.</li>
             </ul>
           </div>

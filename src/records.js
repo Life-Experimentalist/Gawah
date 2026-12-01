@@ -2,8 +2,8 @@
 // hash, so editing or deleting any earlier line is visible. No AI, no database.
 
 import { createHash } from 'node:crypto';
-import fs from 'node:fs';
 import path from 'node:path';
+import { asStorage, fsStorage } from './storage.js';
 import { FIRST, bumpFor, diffTerms, nextSemver } from './versioning.js';
 
 export const GENESIS = '0'.repeat(64);
@@ -19,29 +19,36 @@ function canonical(value) {
 export const hashRecord = (prevHash, body) =>
   createHash('sha256').update(prevHash).update(canonical(body)).digest('hex');
 
-/** A JSONL file that is created on first write. */
+/**
+ * A JSONL file that is created on first write. `new JsonlFile('/path/to/file.jsonl')` for a plain file, or
+ * `new JsonlFile(storage, 'records.jsonl')` for any storage (src/storage.js).
+ */
 export class JsonlFile {
-  constructor(file) {
-    this.file = file;
+  constructor(fileOrStorage, name) {
+    if (typeof fileOrStorage === 'string') {
+      this.storage = fsStorage(path.dirname(fileOrStorage));
+      this.name = path.basename(fileOrStorage);
+    } else {
+      this.storage = fileOrStorage;
+      this.name = name;
+    }
   }
   all() {
-    if (!fs.existsSync(this.file)) return [];
-    return fs
-      .readFileSync(this.file, 'utf8')
+    return (this.storage.read(this.name) ?? '')
       .split('\n')
       .filter(Boolean)
       .map((l) => JSON.parse(l));
   }
   add(obj) {
-    fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    fs.appendFileSync(this.file, `${JSON.stringify(obj)}\n`);
+    this.storage.append(this.name, `${JSON.stringify(obj)}\n`);
     return obj;
   }
 }
 
 export class RecordStore {
-  constructor(dataDir) {
-    this.file = new JsonlFile(path.join(dataDir, 'records.jsonl'));
+  /** `where` is a folder path or a storage (src/storage.js). */
+  constructor(where) {
+    this.file = new JsonlFile(asStorage(where), 'records.jsonl');
   }
 
   all() {

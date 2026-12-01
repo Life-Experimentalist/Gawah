@@ -10,7 +10,10 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/healthz"]
   },
-  "durable_objects": { "bindings": [{ "name": "DEMO", "class_name": "GawahDemo" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GawahDemo"] }],
+  "durable_objects": { "bindings": [{ "name": "DEMO", "class_name": "GawahDemo" }, { "name": "ROOM", "class_name": "GawahRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GawahDemo"] }, { "tag": "v2", "new_sqlite_classes": ["GawahRoom"] }],
+  // Secrets, set with `wrangler secret put` and never committed: LIVE_ROOMS (comma-separated room codes,
+  // each at least 16 characters; see scripts/make-room.js) and, optionally, GEMINI_API_KEYS.
+  // Optional plain vars: ROOM_TTL_DAYS (default 7, at most 30) and ROOM_MAX_MB (default 50).
   "routes": [{ "pattern": "gawah.vkrishna04.me", "custom_domain": true }]
 }

@@ -11,12 +11,11 @@
 // an approval, or what is filed.
 
 import { createHash } from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import { extractTerms, familyOf, parseCorrections } from './extract.js';
 import { LEVELS, applyAnswer, blocking, buildChecklist, clauseText } from './checklist.js';
 import { briefData, briefHtml, briefMarkdown, lawyerCheck, STRONG_WARNING, ACK_LABEL } from './lawyer.js';
 import { pick, LANGS } from './langs.js';
+import { asStorage } from './storage.js';
 import { evidenceData, evidenceMarkdown } from './evidence.js';
 import { describeTerm, explainText } from './messages.js';
 import { bumpFor, diffTerms, labelFor } from './versioning.js';
@@ -52,15 +51,14 @@ function applyCorrections(terms, text) {
 const strongIds = (l) => l.reasons.filter((r) => r.level === 'strong').map((r) => r.id);
 
 export class DealStore {
+  /** `dir` is a folder path or a storage (src/storage.js). Deals live under deals/, recordings under audio/. */
   constructor({ dir, records, people, policy, providers, now = () => new Date(), demoOnly = false, defaultStrictness = 'standard' }) {
-    this.dir = path.join(dir, 'deals');
-    this.audioDir = path.join(dir, 'audio');
+    this.storage = asStorage(dir);
     Object.assign(this, { records, people, policy, providers, now, demoOnly, defaultStrictness });
     this.cache = new Map();
-    fs.mkdirSync(this.dir, { recursive: true });
-    for (const f of fs.readdirSync(this.dir)) {
+    for (const f of this.storage.list('deals')) {
       if (f.endsWith('.json')) {
-        const d = JSON.parse(fs.readFileSync(path.join(this.dir, f), 'utf8'));
+        const d = JSON.parse(this.storage.read(f));
         this.cache.set(d.id, d);
       }
     }
@@ -69,7 +67,7 @@ export class DealStore {
 
   #save(d) {
     d.updatedAt = this.now().toISOString();
-    fs.writeFileSync(path.join(this.dir, `${d.id}.json`), JSON.stringify(d));
+    this.storage.write(`deals/${d.id}.json`, JSON.stringify(d));
     this.cache.set(d.id, d);
     return d;
   }
@@ -131,9 +129,8 @@ export class DealStore {
     if (!wav?.length) return null;
     if (wav.length > MAX_AUDIO) throw fail('That recording is too long. Keep it under about 6 minutes.', 413);
     const hash = sha256(wav);
-    fs.mkdirSync(this.audioDir, { recursive: true });
-    const file = path.join(this.audioDir, `${hash}.${mime.includes('webm') ? 'webm' : 'wav'}`);
-    if (!fs.existsSync(file)) fs.writeFileSync(file, wav);
+    const file = `audio/${hash}.${mime.includes('webm') ? 'webm' : 'wav'}`;
+    if (!this.storage.exists(file)) this.storage.write(file, wav);
     d.clips.push({ sha256: hash, bytes: wav.length, mime, by, kind, at: this.now().toISOString() });
     return hash;
   }
@@ -141,7 +138,9 @@ export class DealStore {
   clipFile(d, hash) {
     const c = d.clips.find((x) => x.sha256 === hash);
     if (!c) throw fail('Recording not found.', 404);
-    return { file: path.join(this.audioDir, `${hash}.${c.mime.includes('webm') ? 'webm' : 'wav'}`), mime: c.mime };
+    const bytes = this.storage.readBytes(`audio/${hash}.${c.mime.includes('webm') ? 'webm' : 'wav'}`);
+    if (!bytes) throw fail('Recording not found.', 404);
+    return { bytes, mime: c.mime };
   }
 
   /** The person who started the deal says (or types) what was agreed. */
@@ -345,7 +344,7 @@ export class DealStore {
         ai: d.ai.summary ? { mine: d.ai.summary[lang] ?? null, en: d.ai.summary.en ?? null, provider: d.ai.summary.provider } : null,
       },
       statements: d.utterances.map((u) => ({ by: d.parties.find((p) => p.id === u.by)?.name, mine: u.by === personId, lang: u.lang, text: u.text, via: u.via, at: u.at, clip: u.clip ?? null, provider: u.provider ?? null })),
-      translation: d.translation ? { ...Object.fromEntries(LANGS.map((l) => [l, d.translation[l] ?? null])), provider: d.translation.provider } : null,
+      translation: d.translation ? { ...Object.fromEntries(LANGS.map((l) => [l, null])), ...Object.fromEntries(Object.entries(d.translation).filter(([k]) => k !== 'provider')), provider: d.translation.provider } : null,
       checklist: d.checklist.map(q),
       open: blocking(d.checklist).length,
       lawyer: {
@@ -359,6 +358,25 @@ export class DealStore {
       explain: explainText({ lang, from: first.name, terms: plain, clauses: d.terms.filter((t) => t.kind === 'clause').map((t) => clauseText(t, lang)), skipped, amends: d.amends != null, lawyer: needsLawyer }),
       canSend: initiator && d.status === 'draft' && d.lawyer.level !== 'required' && (d.lawyer.level !== 'strong' || !!d.lawyerAck),
       canApprove: !initiator && d.status === 'sent',
+    };
+  }
+
+  /**
+   * The English sentences a machine translation starts from, for a person whose language has no fixed wording.
+   * Amounts are written as digits here so a rule can check they survive the translation (src/localise.js).
+   */
+  localisable(d, personId) {
+    this.#actor(d, personId);
+    const first = d.parties.find((p) => p.id === d.by);
+    const plain = d.terms.filter((t) => t.kind !== 'clause');
+    const skipped = d.checklist.filter((i) => i.status === 'waived').map((i) => pick(i.q, 'en'));
+    return {
+      explain: explainText({
+        lang: 'en', from: first.name, terms: plain, clauses: d.terms.filter((t) => t.kind === 'clause').map((t) => clauseText(t, 'en')),
+        skipped, amends: d.amends != null, lawyer: d.lawyer.level, written: true,
+      }),
+      ...(d.lawyer.level === 'strong' ? { warning: pick(STRONG_WARNING, 'en'), ackLabel: pick(ACK_LABEL, 'en') } : {}),
+      questions: d.checklist.map((i) => ({ id: i.id, text: pick(i.q, 'en') })),
     };
   }
 
@@ -390,10 +408,13 @@ export class DealStore {
   }
 
   /** The evidence pack: hashes, times, approvals and how to check them. Only the two people can have it. */
-  evidence(d, personId) {
+  evidence(d, personId, format = 'md') {
     this.#actor(d, personId);
     const rec = d.record ? this.records.get(d.record.id) : null;
-    return { type: 'text/markdown; charset=utf-8', body: evidenceMarkdown(evidenceData(d, { record: rec })) };
+    const data = evidenceData(d, { record: rec });
+    return format === 'json'
+      ? { type: 'application/json; charset=utf-8', body: JSON.stringify(data, null, 2) }
+      : { type: 'text/markdown; charset=utf-8', body: evidenceMarkdown(data) };
   }
 
   brief(d, personId, format = 'html') {

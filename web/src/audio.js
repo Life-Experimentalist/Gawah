@@ -1,4 +1,4 @@
-import { LANGUAGES } from '../../src/langs.js';
+import { ALL_LANGUAGES } from '../../src/langs.js';
 // Recording for proof. The phone records the voice and turns it into a 16 kHz mono WAV, which
 // is what the speech providers expect and is also what is stored as evidence.
 
@@ -73,7 +73,7 @@ export const liveTextAvailable = Boolean(Recognition);
 export function listen(lang, onText) {
   if (!Recognition) return { stop() {} };
   const r = new Recognition();
-  r.lang = LANGUAGES[lang]?.bcp47 ?? 'en-IN';
+  r.lang = ALL_LANGUAGES[lang]?.bcp47 ?? 'en-IN';
   r.continuous = true;
   r.interimResults = true;
   let done = '';

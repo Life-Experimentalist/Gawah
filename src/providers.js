@@ -132,7 +132,7 @@ export function makeProviders(config, fetchImpl = fetch) {
     get available() { return llmOrder.length > 0; },
     async translate(text, from, to) {
       const r = await complete({
-        system: `You translate spoken deal terms. Translate from ${LANG_NAME[from] ?? from} to ${LANG_NAME[to] ?? to}. Keep every number, name and amount exactly. Add nothing and leave nothing out. Output only the translation.`,
+        system: `You translate spoken deal terms. Translate from ${LANG_NAME[from] ?? from} to ${LANG_NAME[to] ?? to}. Keep every number, name and amount exactly, and write numbers as digits, not words. Add nothing and leave nothing out. Output only the translation.`,
         user: text,
       });
       return { text: r.text, provider: r.provider };

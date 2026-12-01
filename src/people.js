@@ -5,27 +5,27 @@
 // act as them. This is a device key, not an identity check: it does not prove who a person is.
 
 import { createHash, randomBytes } from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
-import { LANGS, DEFAULT_LANG } from './langs.js';
+import { isKnownLang, DEFAULT_LANG } from './langs.js';
+import { asStorage } from './storage.js';
 
 export class PeopleStore {
-  constructor(dir) {
-    this.file = path.join(dir, 'people.json');
-    this.db = fs.existsSync(this.file) ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : { people: {}, links: [] };
+  /** `where` is a folder path or a storage (src/storage.js). */
+  constructor(where) {
+    this.storage = asStorage(where);
+    const saved = this.storage.read('people.json');
+    this.db = saved ? JSON.parse(saved) : { people: {}, links: [] };
   }
   #save() {
-    fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    fs.writeFileSync(this.file, JSON.stringify(this.db));
+    this.storage.write('people.json', JSON.stringify(this.db));
   }
   register({ name, lang }) {
     const n = String(name ?? '').trim().slice(0, 40);
     if (!n) throw new Error('Tell us your name.');
     const id = randomBytes(6).toString('base64url');
     const key = randomBytes(18).toString('base64url');
-    this.db.people[id] = { id, name: n, lang: LANGS.includes(lang) ? lang : DEFAULT_LANG, keyHash: sha(key), createdAt: new Date().toISOString() };
+    this.db.people[id] = { id, name: n, lang: isKnownLang(lang) ? lang : DEFAULT_LANG, keyHash: sha(key), createdAt: new Date().toISOString() };
     this.#save();
     return { person: this.publicOf(id), key };
   }
@@ -41,7 +41,7 @@ export class PeopleStore {
   update(id, { name, lang }) {
     const p = this.db.people[id];
     if (name != null && String(name).trim()) p.name = String(name).trim().slice(0, 40);
-    if (LANGS.includes(lang)) p.lang = lang;
+    if (isKnownLang(lang)) p.lang = lang;
     this.#save();
     return this.publicOf(id);
   }

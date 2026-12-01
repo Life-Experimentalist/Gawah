@@ -1,0 +1,128 @@
+openapi: 3.1.0
+info:
+  title: Gawah phone API
+  version: 0.1.0
+  description: |
+    The calls a phone makes: the web page, a future Android or iPhone wrapper, a feature-phone gateway or
+    another assistant can all use these. Rules in the server decide every term, question, approval and seal;
+    a client only sends what was said and what each person chose.
+
+    Not a stable public API yet: the shape may change before 1.0. Not legal advice; Gawah is a shared record,
+    not a legal contract. This file covers the two-person flow. The older conversational session API
+    (/api/sessions, /api/records) is described in the README and is not repeated here.
+servers:
+  - url: https://gawah.vkrishna04.me
+    description: 'Demo copy. DEMO_ONLY is on, so only labelled demo deals can be started.'
+security:
+  - bearer: []
+paths:
+  /healthz:
+    get:
+      security: []
+      summary: Is the server up
+      responses: { '200': { description: '{ "ok": true }' } }
+  /api/config:
+    get:
+      security: []
+      summary: Languages, provider status and policy (never a key)
+      description: '`languages` are those with fixed wording (en, hi, te). `allLanguages` adds every machine-tier language, each with `tier`, `bcp47` and `reviewed`.'
+      responses: { '200': { description: Configuration } }
+  /api/people:
+    post:
+      security: []
+      summary: Register this phone
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string, maxLength: 40 }, lang: { type: string, description: 'A language id such as en, hi, te, ta, fr. Unknown ids become the default.' } } } } }
+      responses:
+        '200':
+          description: The person and a secret key. The key is shown once and stays on the phone.
+          content: { application/json: { schema: { type: object, properties: { person: { $ref: '#/components/schemas/Person' }, key: { type: string } } } } }
+  /api/people/{id}:
+    get:
+      security: []
+      summary: Name and language behind a QR code
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Person }, '404': { description: Not a valid code } }
+  /api/me:
+    get: { summary: This person, their contacts and the server's providers, responses: { '200': { description: OK } } }
+    patch:
+      summary: Change name or language
+      requestBody: { content: { application/json: { schema: { type: object, properties: { name: { type: string }, lang: { type: string } } } } } }
+      responses: { '200': { description: Updated person } }
+  /api/connect:
+    post:
+      summary: Connect to the person whose QR code was scanned
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [to], properties: { to: { type: string } } } } } }
+      responses: { '200': { description: The other person } }
+  /api/deals:
+    get: { summary: Deals involving this person, responses: { '200': { description: Rows } } }
+    post:
+      summary: Start a deal with a connected person
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [with, consent], properties: { with: { type: string }, consent: { const: true, description: Everyone agrees to be recorded. }, strictness: { enum: [casual, standard, important] }, amends: { type: integer, description: Id of a filed record to amend. }, demo: { type: boolean } } } } }
+      responses: { '200': { description: The deal, as this person sees it }, '403': { description: Not connected, or a demo-only copy } }
+  /api/deals/{id}:
+    get: { summary: The deal as this person sees it, parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { description: Deal view } } }
+  /api/deals/{id}/localised:
+    get:
+      summary: Gawah's own sentences for a language with no fixed wording
+      description: |
+        For a person whose language is machine-tier: the explanation, the lawyer warning and the questions, translated by a
+        model and labelled. Every number is checked by a rule; if one changed, that sentence comes back in English with
+        `machine: false`. `note` is one of fixed, machine, partly, english, no-model.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { description: Localised text } }
+  /api/deals/{id}/statement:
+    post:
+      summary: The first person says (or types) the deal
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { text: { type: string }, via: { enum: [voice, text] }, audio: { type: string, description: Base64 audio (WAV or WebM). Kept under its SHA-256. }, mime: { type: string } } } } }
+      responses: { '200': { description: Updated deal } }
+  /api/deals/{id}/answer:
+    post: { summary: Answer or skip a checklist question, parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { description: Updated deal } } }
+  /api/deals/{id}/lawyer-ack:
+    post: { summary: The first person confirms they have read a strong lawyer warning, parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { description: Updated deal } } }
+  /api/deals/{id}/send:
+    post: { summary: Approve and send to the other person (the first approval), parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { description: Updated deal }, '422': { description: Questions still open or a lawyer is required } } }
+  /api/deals/{id}/approve:
+    post:
+      summary: The second person approves. The deal is sealed.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { via: { enum: [tap, voice] }, audio: { type: string }, mime: { type: string } } } } } }
+      responses: { '200': { description: Sealed deal } }
+  /api/deals/{id}/change:
+    post: { summary: Ask for a change instead of approving, parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { description: Updated deal } } }
+  /api/deals/{id}/cancel:
+    post: { summary: Cancel a deal that is not sealed, parameters: [{ $ref: '#/components/parameters/Id' }], responses: { '200': { description: Updated deal } } }
+  /api/deals/{id}/evidence:
+    get:
+      summary: The evidence pack for the two people in the deal
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: format, in: query, schema: { enum: [md, json], default: md }, description: 'json follows evidence.schema.json' }
+      responses: { '200': { description: Markdown or JSON } }
+  /api/deals/{id}/brief:
+    get:
+      summary: The lawyer brief
+      parameters: [{ $ref: '#/components/parameters/Id' }, { name: format, in: query, schema: { enum: [html, md] } }]
+      responses: { '200': { description: Brief } }
+  /api/deals/{id}/clips/{sha}:
+    get:
+      summary: A recording, by the SHA-256 of its bytes. Only the two people in the deal can fetch it.
+      parameters: [{ $ref: '#/components/parameters/Id' }, { name: sha, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Audio } }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: '`Authorization: Bearer <person id>.<key>`, both from POST /api/people. On a private live room also send `x-gawah-room: <room code>`.'
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+  schemas:
+    Person:
+      type: object
+      properties: { id: { type: string }, name: { type: string }, lang: { type: string } }

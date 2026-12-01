@@ -4,6 +4,7 @@ Status: **design, not tested.** No Gemini key has been used with this code yet. 
 
 ## What exists
 
+- Gemini is the model Gawah is built on. For languages beyond the three with fixed text, it translates the English wording and speaks it, and the page labels that as machine-made.
 - Gemini can already be the only provider: set `AI_PROVIDER=gemini` and `GEMINI_API_KEYS`. It then does speech to text, translation, summaries and spoken explanations. Everything else is rules.
 - Providers sit behind one small interface in `src/providers.js` (`stt.transcribe`, `llm.translate`, `llm.summarize`, `llm.extraQuestions`, `tts.speak`). Another model is a new entry that returns the same shapes. Tests use stand-ins.
 

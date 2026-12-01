@@ -6,8 +6,9 @@ import { tr } from './i18n.js';
 import { DealScreen } from './DealScreen.jsx';
 import { Scan, idFromCode } from './Scan.jsx';
 import { Avatar, Card, Label, Screen, StatusBadge, useAction, useQr } from './ui.jsx';
-import { langName } from './device.js';
-import { LANGS, LANGUAGES } from '../../src/langs.js';
+import { langName, ROOM } from './device.js';
+import { ALL_LANGUAGES, isMachine } from '../../src/langs.js';
+import { LanguagePicker } from './LanguagePicker.jsx';
 
 const LEVELS = ['casual', 'standard', 'important'];
 
@@ -17,7 +18,7 @@ function Onboard({ onDone, hint }) {
   const [name, setName] = useState(hint?.name ?? '');
   const [lang, setLang] = useState(hint?.lang ?? 'hi');
   const [err, setErr] = useState('');
-  const t = (k) => tr(lang, k);
+  const t = (k, v) => tr(lang, k, v);
   const go = async () => { try { onDone(await call('POST', '/api/people', { name, lang })); } catch (e) { setErr(e.message); } };
   useAction(window.__reg, 'register', async ({ name: n, lang: l }) => { setName(n); setLang(l); await sleep(900); onDone(await call('POST', '/api/people', { name: n, lang: l })); });
   return (
@@ -28,9 +29,9 @@ function Onboard({ onDone, hint }) {
       </div>
       <div>
         <Label>{t('yourLang')}</Label>
-        <Tabs variant="segmented" value={lang} onValueChange={setLang} tabs={LANGS.map((l) => ({ value: l, label: LANGUAGES[l].native }))} />
+        <LanguagePicker value={lang} onChange={setLang} t={t} />
       </div>
-      {lang !== 'en' && <p className="text-xs text-kumo-subtle">{t('unrev')}</p>}
+      {isMachine(lang) ? <p className="text-xs text-kumo-subtle">{t('unrevMachine')}</p> : lang !== 'en' && <p className="text-xs text-kumo-subtle">{t('unrev')}</p>}
       {err && <p className="text-sm text-kumo-danger" role="alert">{err}</p>}
     </Screen>
   );
@@ -43,7 +44,7 @@ function Home({ ctx }) {
   const [contacts, setContacts] = useState([]);
   const [rows, setRows] = useState([]);
   const [gear, setGear] = useState(false);
-  const url = `${location.origin}/j/${me.person.id}`;
+  const url = `${location.origin}/j/${me.person.id}${ROOM ? `?room=${encodeURIComponent(ROOM)}` : ''}`;
   const qr = useQr(url, 420);
 
   useEffect(() => {
@@ -64,8 +65,9 @@ function Home({ ctx }) {
 
   return (
     <Screen title={me.person.name} sub={t('people')} lang={lang}
-      right={<><Tabs variant="segmented" size="sm" value={lang} onValueChange={setLang} tabs={[{ value: 'hi', label: 'हि' }, { value: 'te', label: 'తె' }, { value: 'en', label: 'En' }]} /><Button size="sm" shape="square" variant="ghost" aria-label={t('settings')} icon={<Gear />} onClick={() => setGear(!gear)} /></>}>
+      right={<><Tabs variant="segmented" size="sm" value={lang} onValueChange={setLang} tabs={[{ value: 'hi', label: 'हि' }, { value: 'te', label: 'తె' }, { value: 'en', label: 'En' }, ...(isMachine(lang) ? [{ value: lang, label: ALL_LANGUAGES[lang].native }] : [])]} /><Button size="sm" shape="square" variant="ghost" aria-label={t('settings')} icon={<Gear />} onClick={() => setGear(!gear)} /></>}>
       {need.map((r) => <Banner key={r.id} variant="default" lang={lang} title={t('sentYou', { name: r.other.name })} action={<Button size="sm" variant="primary" onClick={() => push({ name: 'deal', id: r.id })}>{t('approve')}</Button>} />)}
+      {ROOM && <Banner variant="default" lang={lang} title={t('roomTitle')} description={t('roomNote')} />}
       {gear && <Settings ctx={ctx} />}
       <button type="button" className="block w-full rounded-xl border border-kumo-line bg-kumo-base p-3.5 text-center" onClick={() => push({ name: 'code' })} data-my-code>
         <Label>{t('myCode')}</Label>
@@ -97,7 +99,8 @@ function Home({ ctx }) {
 }
 
 function Settings({ ctx }) {
-  const { t, settings, setSettings, cfg, lang, onReset } = ctx;
+  const { t, settings, setSettings, cfg, lang, onReset, me, setMe } = ctx;
+  const changeLang = async (l) => setMe({ ...me, person: (await call('PATCH', '/api/me', { lang: l }, me)).person });
   const row = (key, label, opts) => (
     <div>
       <Label>{label}</Label>
@@ -106,6 +109,10 @@ function Settings({ ctx }) {
   );
   return (
     <Card className="space-y-3" lang={lang}>
+      <div>
+        <Label>{t('yourLang')}</Label>
+        <LanguagePicker value={lang} onChange={changeLang} t={t} id="settings-lang" />
+      </div>
       {row('stt', t('stt'), [{ value: 'auto', label: t('auto') }, { value: 'browser', label: t('thisPhone') }, { value: 'offline', label: t('offline') }])}
       {row('voice', t('voice'), [{ value: 'auto', label: t('auto') }, { value: 'browser', label: t('thisPhone') }, { value: 'offline', label: t('offline') }, ...(cfg?.providers?.tts?.length ? [{ value: 'server', label: t('server') }] : [])])}
       <p className="text-xs text-kumo-subtle">{t('offlineHint')} Whisper (MIT) · Kokoro (Apache-2.0)</p>
@@ -221,7 +228,7 @@ function Setup({ ctx, id, amends, reg }) {
 
 function MyCode({ ctx, reg }) {
   const { me, t, lang, pop, replace } = ctx;
-  const url = `${location.origin}/j/${me.person.id}`;
+  const url = `${location.origin}/j/${me.person.id}${ROOM ? `?room=${encodeURIComponent(ROOM)}` : ''}`;
   const qr = useQr(url, 560);
   const [known] = useState(() => new Set());
   const [first, setFirst] = useState(true);

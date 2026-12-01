@@ -1,10 +1,16 @@
-import { LANGUAGES } from '../../src/langs.js';
+import { ALL_LANGUAGES } from '../../src/langs.js';
 // One phone = one stored identity. Two frames on the stage get different `?dev=` names, so they
 // behave as two separate phones even though they share a browser.
 const q = new URLSearchParams(location.search);
 export const DEV = q.get('dev') || 'main';
 export const EMBED = q.get('embed') === '1';
-const ME = `gawah.me.${DEV}`;
+// A private live room: the link carries ?room=<code>. It is remembered for this browser, sent with every
+// request, and put in the code you show to the other person, so both phones land in the same room.
+const roomFromUrl = q.get('room');
+if (roomFromUrl) { try { localStorage.setItem('gawah.room', roomFromUrl); } catch { /* storage blocked */ } }
+export const ROOM = roomFromUrl || (() => { try { return localStorage.getItem('gawah.room'); } catch { return null; } })() || null;
+const roomHeader = ROOM ? { 'x-gawah-room': ROOM } : {};
+const ME = `gawah.me.${ROOM ? `${ROOM.slice(0, 8)}.` : ''}${DEV}`;
 const SET = `gawah.settings.${DEV}`;
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -18,7 +24,7 @@ export const saveSettings = (s) => localStorage.setItem(SET, JSON.stringify(s));
 export async function call(method, path, body, me) {
   const res = await fetch(path, {
     method,
-    headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(me ? { authorization: `Bearer ${me.person.id}.${me.key}` } : {}) },
+    headers: { ...roomHeader, ...(body ? { 'content-type': 'application/json' } : {}), ...(me ? { authorization: `Bearer ${me.person.id}.${me.key}` } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   let data = null;
@@ -31,7 +37,7 @@ export async function call(method, path, body, me) {
 export async function blobCall(method, path, body, me) {
   const res = await fetch(path, {
     method,
-    headers: { ...(body ? { 'content-type': 'application/json' } : {}), authorization: `Bearer ${me.person.id}.${me.key}` },
+    headers: { ...roomHeader, ...(body ? { 'content-type': 'application/json' } : {}), authorization: `Bearer ${me.person.id}.${me.key}` },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
@@ -43,4 +49,4 @@ export async function blobCall(method, path, body, me) {
 }
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const langName = (l) => LANGUAGES[l]?.native ?? 'English';
+export const langName = (l) => ALL_LANGUAGES[l]?.native ?? 'English';

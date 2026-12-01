@@ -1,5 +1,7 @@
 import express from 'express';
-import { isLang, LANGUAGES } from './langs.js';
+import { isKnownLang, isMachine, LANGUAGES, ALL_LANGUAGES } from './langs.js';
+import { makeLocaliser } from './localise.js';
+import { fsStorage } from './storage.js';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -16,13 +18,14 @@ import { LEVELS } from './checklist.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 
-export function createApp({ config, now = () => new Date(), extractor, fetchImpl } = {}) {
-  const dir = config.dataDir;
+/** `storage` is where files live (src/storage.js). It defaults to plain files in config.dataDir. */
+export function createApp({ config, now = () => new Date(), extractor, fetchImpl, storage } = {}) {
+  const dir = storage ?? fsStorage(config.dataDir);
   const deps = {
     records: new RecordStore(dir),
-    outbox: new JsonlFile(path.join(dir, 'outbox.jsonl')),
-    reminders: new JsonlFile(path.join(dir, 'reminders.jsonl')),
-    cases: new JsonlFile(path.join(dir, 'cases.jsonl')),
+    outbox: new JsonlFile(dir, 'outbox.jsonl'),
+    reminders: new JsonlFile(dir, 'reminders.jsonl'),
+    cases: new JsonlFile(dir, 'cases.jsonl'),
   };
   const extract = extractor ?? withAssist(extractTerms, { mode: config.aiMode, apiKey: config.geminiApiKey, model: config.geminiModel, fetchImpl });
 
@@ -62,7 +65,7 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
   };
 
   app.get('/healthz', (_req, res) => res.json({ ok: true }));
-  app.get('/api/config', wrap(() => ({ languages: LANGUAGES, aiMode: config.aiMode, policy: config.policy, versioning: config.versioning, demoOnly: config.demoOnly, providers: providers.info(), levels: LEVELS, defaultStrictness: config.defaultStrictness })));
+  app.get('/api/config', wrap(() => ({ languages: LANGUAGES, allLanguages: ALL_LANGUAGES, aiMode: config.aiMode, policy: config.policy, versioning: config.versioning, demoOnly: config.demoOnly, providers: providers.info(), levels: LEVELS, defaultStrictness: config.defaultStrictness })));
 
   // ---- the phone app: people, deals, audio ----------------------------------------------------
   // A phone sends "Authorization: Bearer <id>.<key>". The key is secret to the phone; the id is public.
@@ -104,6 +107,25 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
   }));
   app.get('/api/deals', wrap((req) => { const me = who(req); return deals.forPerson(me).map((d) => deals.row(d, me)); }));
   app.get('/api/deals/:id', wrap((req) => { const me = who(req); return deals.view(deals.get(req.params.id, me), me); }));
+  // Gawah's own sentences for a person whose language has no fixed wording. Machine-made, labelled, and every
+  // number checked by a rule; where the check fails the person gets the English (src/localise.js).
+  const localise = makeLocaliser({ providers });
+  app.get('/api/deals/:id/localised', wrap(async (req) => {
+    const me = who(req);
+    const d = deals.get(req.params.id, me);
+    const lang = people.publicOf(me).lang;
+    if (!isMachine(lang)) return { lang, note: 'fixed' };
+    const src = deals.localisable(d, me);
+    const keys = ['explain', ...(src.warning ? ['warning', 'ackLabel'] : [])];
+    const texts = [...keys.map((k) => src[k]), ...src.questions.map((q) => q.text)];
+    const r = await localise(texts, lang);
+    const take = (i) => ({ text: r.items[i].text, machine: r.items[i].machine });
+    return {
+      lang, provider: r.provider, note: r.note,
+      ...Object.fromEntries(keys.map((k, i) => [k, take(i)])),
+      questions: Object.fromEntries(src.questions.map((q, j) => [q.id, take(keys.length + j)])),
+    };
+  }));
   app.post('/api/deals/:id/statement', wrap(async (req) => {
     const me = who(req);
     const { text, via, audio, mime, demoExtras } = req.body ?? {};
@@ -129,8 +151,9 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
   app.get('/api/deals/:id/evidence', (req, res) => {
     try {
       const me = who(req);
-      const { type, body } = deals.evidence(deals.get(req.params.id, me), me);
-      res.type(type).attachment(`gawah-evidence-${req.params.id}.md`).send(body);
+      const format = req.query.format === 'json' ? 'json' : 'md';
+      const { type, body } = deals.evidence(deals.get(req.params.id, me), me, format);
+      res.type(type).attachment(`gawah-evidence-${req.params.id}.${format}`).send(body);
     } catch (err) {
       res.status(err.status ?? 400).json({ error: err.message });
     }
@@ -138,8 +161,8 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
   app.get('/api/deals/:id/clips/:sha', (req, res) => {
     try {
       const me = who(req);
-      const { file, mime } = deals.clipFile(deals.get(req.params.id, me), req.params.sha);
-      res.type(mime).sendFile(file);
+      const { bytes, mime } = deals.clipFile(deals.get(req.params.id, me), req.params.sha);
+      res.type(mime).send(bytes);
     } catch (err) {
       res.status(err.status ?? 400).json({ error: err.message });
     }
@@ -157,7 +180,7 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
       if (ttsUse.get(k) > 12) throw Object.assign(new Error('Too many voice requests. Wait a minute.'), { status: 429 });
       const text = String(req.body?.text ?? '').slice(0, 1500);
       if (!text) throw new Error('Nothing to read.');
-      const { wav } = await providers.tts.speak({ text, lang: isLang(req.body?.lang) ? req.body.lang : 'en' });
+      const { wav } = await providers.tts.speak({ text, lang: isKnownLang(req.body?.lang) ? req.body.lang : 'en' });
       res.type('audio/wav').send(wav);
     } catch (err) {
       res.status(err.status ?? 502).json({ error: err.message });

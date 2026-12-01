@@ -164,9 +164,11 @@ export function msg(key, params = {}) {
  * Numbers are written as words ("two thousand") so a speech engine says what the screen shows.
  * `lawyer` is a level ('none' | 'recommend' | 'strong' | 'required') or, for older callers, a boolean.
  */
-export function explainText({ lang, from, terms, clauses = [], skipped = [], amends = false, lawyer = 'none' }) {
+export function explainText({ lang, from, terms, clauses = [], skipped = [], amends = false, lawyer = 'none', written = false }) {
   const level = lawyer === true ? 'recommend' : lawyer || 'none';
-  const sp = (t) => describeTerm(t, lang, { words: lang });
+  // `written` keeps amounts as digits (₹5,000). Used as the source for a machine translation, where a rule
+  // can then check the digits survived. Read-aloud text keeps numbers as words.
+  const sp = (t) => describeTerm(t, lang, written ? false : { words: lang });
   const list = terms.map(sp).join('. ');
   const strong = level === 'strong' || level === 'required';
   if (lang === 'hi') {

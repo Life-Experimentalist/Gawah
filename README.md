@@ -28,6 +28,8 @@ Each person has Gawah on their own phone. The first screen of this repo shows tw
 
 12 slides: the problem, the flow, what is built and measured, the providers, and the known limits.
 
+More: [why it exists](docs/WHY.md), [what a court may make of it](docs/COURT.md), [legal research with sources and doubts](docs/LEGAL_RESEARCH.md), [questions for a lawyer](docs/QUESTIONS.md), [supply chain and provenance](docs/SUPPLY_CHAIN.md), [phones, apps and basic phones](docs/PLATFORMS.md), [API and evidence format](docs/interop/openapi.yaml).
+
 **[Open the deck (PDF)](docs/Gawah_Pitch_Deck.pdf)**. GitHub shows it in the browser.
 
 | | | |
@@ -45,7 +47,7 @@ Everything that decides something is a fixed rule you can read and test. A model
 | Amount, days, conditions from a sentence | rules, `src/extract.js` |
 | Which questions to ask at each level | rules, `src/checklist.js` |
 | Is a lawyer needed? The lawyer brief | rules, `src/lawyer.js` |
-| What B is told (the spoken explanation) | fixed English, Hindi and Telugu text, `src/messages.js` |
+| What B is told (the spoken explanation) | fixed English, Hindi and Telugu text, `src/messages.js`; in any other language Gemini translates it, labelled, and a rule falls back to English if a number changed (`src/localise.js`) |
 | Approvals, sealing, amendments, versions | code, `src/deal.js`, `src/records.js`, `src/versioning.js` |
 | Tamper evidence | SHA-256 hash chain |
 | Speech to text | Wispr Flow API, then Gemini; or an offline Whisper model; or the browser |
@@ -148,7 +150,8 @@ Gawah records audio only after everyone in the deal has agreed on screen. The re
 
 - The Wispr, Gemini and Claude calls are tested against mocks only. Request shapes (especially Gemini voice) have not yet been run with real keys.
 - The offline models are not yet tested here, and the download script has not been run against the real servers.
-- Gawah's own fixed wording exists in English, Hindi and Telugu (`src/langs.js`). The Hindi and Telugu wording, including number words, has not been read by a native speaker. Hearing and translating can use any language the speech provider supports, but a new language in Gawah itself needs its fixed text, number words and a native reviewer.
+- Gawah's own fixed wording exists in English, Hindi and Telugu (`src/langs.js`). The Hindi and Telugu wording, including number words, has not been read by a native speaker.
+- About 70 more languages (the Gemini speech list, `MACHINE` in `src/langs.js`) are machine-made: Gemini translates the English wording, the page says so, and if any number differs from the English the English is shown. None of these has been checked by a speaker or measured. They need a Gemini key; without one the page shows English and says why.
 - A phone's key stops one person acting as the other, but there is no login or identity check. Do not host a public copy without `DEMO_ONLY=true`, which plays the labelled demos only and never spends keys.
 - Lawyer triggers are a starting list; have counsel set them before any pilot.
 - Messaging, reminders and the review queue are mocks.

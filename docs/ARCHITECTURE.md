@@ -22,7 +22,7 @@ A phone creates its own identity: `POST /api/people` returns an id and a random 
 6. A sends; that is A's approval. B approves or asks for a change (which reopens the draft with a note).
 7. When both have approved, the deal is appended to the ledger (see below) with both people's ids, the terms, strictness, every statement with its audio hash, the questions and skips, the lawyer check and the approvals.
 
-`src/messages.js` writes what B is told, in fixed English, Hindi and Telugu; amounts are spoken as words (`speakWords` in `src/numbers.js`). A test (`test/demo-script.test.js`) keeps the demo's recorded clips in step with that wording.
+`src/messages.js` writes what B is told, in fixed English, Hindi and Telugu (other languages go through `src/localise.js`: the model translates the English text, the page labels it, and a number check falls back to English); amounts are spoken as words (`speakWords` in `src/numbers.js`). A test (`test/demo-script.test.js`) keeps the demo's recorded clips in step with that wording.
 
 ## The ledger
 
@@ -48,6 +48,14 @@ An amendment is a new deal with `amends: <record id>`: it starts from the sealed
 - `/app` is one phone (`PhoneApp.jsx`). `?dev=<name>` namespaces its storage, so two frames in one browser behave as two phones.
 - `/` is the stage (`Stage.jsx`): two frames of `/app` side by side. It taps through each phone by message (`useAction` in `ui.jsx`) while the server does the real work. Stories come from `web/src/script.json`; spoken lines are Piper clips in `public/demo-audio/`, sent as statements with `via: "demo"`, which the server accepts only on a deal created with `demo: true`. Deal text such as the English line and the AI summary is stored as `demo script`.
 - `/ledger` lists records, versions, the chain check and balances.
+
+## Storage and live rooms
+
+`src/storage.js` is a small synchronous interface (`read`, `write`, `append`, `list`, `remove`). `fsStorage` keeps files under `data/`; `sqlStorage` keeps the same names in a Durable Object's SQLite (a `parts` table, 1 MB chunks). `RecordStore` stays append-only on both. The public demo is read-only. A live room is a separate Durable Object picked by the `x-gawah-room` header, allowed only if the room name is in the `LIVE_ROOMS` secret. It wipes itself after `ROOM_TTL_DAYS` (default 7) and refuses writes past `ROOM_MAX_MB`. Rooms are for recording a real conversation between people who know about it; they are not accounts.
+
+## Other clients
+
+The page is also an installable web app (`web/public/manifest.webmanifest`, `sw.js`). `docs/interop/openapi.yaml` describes the HTTP API and `docs/interop/evidence.schema.json` the evidence JSON. See `docs/PLATFORMS.md` for phone-app and basic-phone options and what is not built.
 
 ## Packaging
 

@@ -1,7 +1,7 @@
 // Two phones side by side. The stage does nothing a person could not do with their thumbs: it taps
 // through each phone's own screens (by message) and the server does the real work. Spoken lines are
 // recordings made from web/src/script.json, labelled "demo" on the deal itself.
-import { LANGUAGES } from '../../src/langs.js';
+import { ALL_LANGUAGES as LANGUAGES } from '../../src/langs.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Tabs } from '@cloudflare/kumo';
 import { FilePdf, Play, Stop, X } from '@phosphor-icons/react';

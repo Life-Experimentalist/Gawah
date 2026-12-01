@@ -19,3 +19,8 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);
+
+// Installable, and opens offline. Only on the app pages, and only over https or localhost.
+if ('serviceWorker' in navigator && /^\/(app|j\/)/.test(location.pathname)) {
+  addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+}

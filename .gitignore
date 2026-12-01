@@ -10,3 +10,4 @@ data/
 public/offline/
 .secrets/
 .wrangler/
+.dev.vars

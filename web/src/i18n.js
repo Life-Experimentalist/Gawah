@@ -2,6 +2,8 @@
 // comes from the server so it stays reviewable in one place (src/messages.js, src/checklist.js).
 const T = {
   en: {
+    roomTitle: 'Private live room', roomNote: 'Real voices are recorded here, only after everyone agrees. Everything in this room is deleted after 7 days. It is a prototype: do not rely on it for a deal that matters.',
+    moreLangs: 'More languages', machineLangs: 'Choose from {n} more…', machineMade: 'Gawah’s words here are machine-translated by {provider}. Check the original wording and the recording.', machineNone: 'This copy has no model set up, so Gawah’s words are shown in English. The recording is unchanged.', machineEnglish: 'The translation changed a number, so Gawah is showing the English instead. The recording is unchanged.', unrevMachine: 'Machine-translated, not reviewed by a native speaker.',
     hello: 'Welcome to Gawah', helloSub: 'A witness for spoken deals. Tell us who you are.', yourName: 'Your name', yourLang: 'Your language', go: 'Continue',
     people: 'People', noPeople: 'Nobody yet. Scan someone’s code, or let them scan yours.', myCode: 'My code', myCodeSub: 'Show this to the other person. They scan it, and you are connected.',
     scan: 'Scan a code', scanning: 'Point the camera at their code', scanPaste: 'Or paste the link', connect: 'Connect', waitingForYou: 'Needs you', draft: 'Draft',
@@ -25,6 +27,8 @@ const T = {
     connected: '{name} connected', stillWriting: '{name} is still writing this down…', cancelled: 'This deal was cancelled.', needAmount: 'Say an amount to begin.',
   },
   hi: {
+    roomTitle: 'निजी लाइव कमरा', roomNote: 'यहाँ असली आवाज़ें रिकॉर्ड होती हैं, सबकी सहमति के बाद ही। इस कमरे का सब कुछ 7 दिन बाद मिटा दिया जाता है। यह प्रोटोटाइप है: किसी ज़रूरी सौदे के लिए इस पर भरोसा न करें।',
+    moreLangs: 'और भाषाएँ', machineLangs: '{n} और में से चुनें…', machineMade: 'यहाँ गवाह के शब्द {provider} से मशीन द्वारा अनुवादित हैं। असली शब्द और रिकॉर्डिंग ज़रूर देखें।', machineNone: 'इस प्रति में कोई मॉडल नहीं है, इसलिए गवाह के शब्द अंग्रेज़ी में दिख रहे हैं। रिकॉर्डिंग वैसी ही है।', machineEnglish: 'अनुवाद में कोई संख्या बदल गई थी, इसलिए अंग्रेज़ी दिखाई जा रही है। रिकॉर्डिंग वैसी ही है।', unrevMachine: 'मशीन से अनुवादित; किसी मातृभाषी ने नहीं जाँचा।',
     hello: 'गवाह में स्वागत है', helloSub: 'बोले हुए सौदों का गवाह। अपना परिचय दें।', yourName: 'आपका नाम', yourLang: 'आपकी भाषा', go: 'आगे बढ़ें',
     people: 'लोग', noPeople: 'अभी कोई नहीं। किसी का कोड स्कैन करें, या उन्हें अपना स्कैन करने दें।', myCode: 'मेरा कोड', myCodeSub: 'यह दूसरे व्यक्ति को दिखाएँ। वे स्कैन करेंगे और आप जुड़ जाएँगे।',
     scan: 'कोड स्कैन करें', scanning: 'कैमरा उनके कोड की ओर करें', scanPaste: 'या लिंक पेस्ट करें', connect: 'जुड़ें', waitingForYou: 'आपकी बारी', draft: 'मसौदा',
@@ -48,6 +52,8 @@ const T = {
     connected: '{name} जुड़ गए', stillWriting: '{name} अभी इसे लिख रहे हैं…', cancelled: 'यह सौदा रद्द हो गया।', needAmount: 'शुरू करने के लिए कोई रकम बोलें।',
   },
   te: {
+    roomTitle: 'ప్రైవేట్ లైవ్ గది', roomNote: 'ఇక్కడ నిజమైన గొంతులు రికార్డ్ అవుతాయి, అందరూ అంగీకరించిన తర్వాతే. ఈ గదిలోని ప్రతిదీ 7 రోజుల తర్వాత తొలగించబడుతుంది. ఇది ప్రోటోటైప్: ముఖ్యమైన ఒప్పందానికి దీనిని నమ్ముకోకండి.',
+    moreLangs: 'మరిన్ని భాషలు', machineLangs: 'మరో {n} నుండి ఎంచుకోండి…', machineMade: 'ఇక్కడ గవాహ్ మాటలు {provider} ద్వారా యంత్ర అనువాదం. అసలు పాఠ్యాన్ని, రికార్డింగ్‌ను చూడండి.', machineNone: 'ఈ కాపీలో మోడల్ లేదు, కాబట్టి గవాహ్ మాటలు ఇంగ్లీషులో చూపిస్తున్నాం. రికార్డింగ్ మారలేదు.', machineEnglish: 'అనువాదంలో ఒక సంఖ్య మారింది, అందుకే ఇంగ్లీషు చూపిస్తున్నాం. రికార్డింగ్ మారలేదు.', unrevMachine: 'యంత్ర అనువాదం; మాతృభాషీయులు పరిశీలించలేదు.',
     hello: 'గవాహ్‌కు స్వాగతం',
     helloSub: 'మాటల ఒప్పందాలకు సాక్షి. మీ వివరాలు చెప్పండి.',
     yourName: 'మీ పేరు',

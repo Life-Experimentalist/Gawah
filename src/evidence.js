@@ -9,6 +9,8 @@ const lang = (l) => LANGUAGES[l]?.name ?? l;
 export function evidenceData(deal, { record = null } = {}) {
   const name = (id) => deal.parties.find((p) => p.id === id)?.name ?? id;
   return {
+    // Versioned so another program (a lawyer's tool, an Android wrapper, a different assistant) can read it.
+    schema: 'gawah.evidence/1',
     title: `Gawah evidence pack: ${deal.parties.map((p) => p.name).join(' and ')}`,
     prepared: new Date().toISOString(),
     demo: !!deal.demo,

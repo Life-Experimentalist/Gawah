@@ -1,15 +1,16 @@
 // Reading a deal out loud to the second person. Three engines, one call:
 //   server   a cloud voice, when the server has a provider (POST /api/tts)
 //   offline  Kokoro running in this browser, no network after the first download (English only)
-//   browser  the phone's own voice (Hindi and English)
+//   browser  the phone's own voice, in whatever languages that phone has
 // "auto" uses the server voice when there is one, else the phone's voice.
 import { blobCall } from './device.js';
+import { ALL_LANGUAGES } from '../../src/langs.js';
 
-const BCP = { hi: 'hi-IN', en: 'en-IN' };
+const bcp = (lang) => ALL_LANGUAGES[lang]?.bcp47 ?? 'en-IN';
 
 function pickVoice(lang) {
   const list = speechSynthesis.getVoices();
-  return list.find((v) => v.lang === BCP[lang]) ?? list.find((v) => v.lang.startsWith(lang)) ?? null;
+  return list.find((v) => v.lang === bcp(lang)) ?? list.find((v) => v.lang.startsWith(lang)) ?? null;
 }
 
 /** Returns { stop, done } where done resolves when speech ends. */
@@ -42,7 +43,7 @@ export function speak({ text, lang, engine = 'auto', me, providers }) {
     if (!('speechSynthesis' in window)) return 'none';
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = BCP[lang];
+    u.lang = bcp(lang);
     u.rate = 0.88;
     const v = pickVoice(lang);
     if (v) u.voice = v;

@@ -24,7 +24,7 @@ Tests must pass before any change is called done. Add a test with every behaviou
 
 - ESM, Node 26 (LTS), one runtime dependency (express 5). The page is React + Kumo + Vite in `web/`; `public/` is its committed build. After changing `web/`: `cd web && npm install && npm run build`. Do not hand-edit `public/`.
 - Money is whole rupees (integers).
-- What the app says to a person lives in `src/messages.js`, `src/checklist.js` and `src/lawyer.js` as fixed English, Hindi (Devanagari) and Telugu, listed in `src/langs.js`; a language without text falls back to English. `web/src/i18n.js` holds interface labels. A native speaker must review any new text. Amounts are spoken as words (`speakWords`).
+- What the app says to a person lives in `src/messages.js`, `src/checklist.js` and `src/lawyer.js` as fixed English, Hindi (Devanagari) and Telugu, listed in `src/langs.js` (the fixed tier). About 70 more languages are a machine tier: `src/localise.js` asks the model to translate the English text, labels it, and falls back to English if a number differs. Never present machine text as reviewed. `web/src/i18n.js` holds interface labels. A native speaker must review any new text. Amounts are spoken as words (`speakWords`).
 - If the wording of the spoken explanation changes, run `node scripts/demo-script.js` and remake the audio; `test/demo-script.test.js` fails otherwise.
 - Paths: `fileURLToPath(new URL(..., import.meta.url))`, never `URL.pathname` (breaks on Windows).
 - Provider code takes an injected `fetch` and is tested against mocks. Say plainly in any report when a provider has not been run against the real service.
@@ -33,6 +33,14 @@ Tests must pass before any change is called done. Add a test with every behaviou
 ## Map
 
 `numbers.js` -> `extract.js` -> `checklist.js` (questions by strictness) -> `lawyer.js` (flags + brief) -> `deal.js` (draft, send, approve, amend, seal) -> `records.js` (hash chain, immutable) with `versioning.js`. `people.js` identities and links. `providers.js` speech and wording providers. `app.js` the Express API. `session.js`, `conflict.js`, `escalate.js`, `ledger.js` are the older conversational engine, still tested.
+
+## Storage, rooms, CI
+
+- Persistence goes through `src/storage.js` (`fsStorage` on a laptop, `sqlStorage` in a Durable Object). Keep it synchronous and keep `RecordStore` append-only on both.
+- A live room is a private Worker instance chosen by the `x-gawah-room` header, listed in the `LIVE_ROOMS` secret (`scripts/make-room.js`), wiped after `ROOM_TTL_DAYS`. Never commit `.secrets/` or `.dev.vars`.
+- CI, release (SBOM + provenance), CodeQL and Dependabot are in `.github/`. The deployed Worker bundle is rebuilt by wrangler and is not attested (`docs/SUPPLY_CHAIN.md`).
+- Other clients use `docs/interop/openapi.yaml` and `docs/interop/evidence.schema.json`; a test keeps them in step. Roadmap in `docs/PLATFORMS.md`.
+- Legal notes: `docs/COURT.md`, `docs/LEGAL_RESEARCH.md` (some points are reported, not verified), `docs/QUESTIONS.md` for counsel.
 
 ## Rules that must not break
 
@@ -48,6 +56,6 @@ Tests must pass before any change is called done. Add a test with every behaviou
 1. Run the providers with real keys (a text-to-speech then speech-to-text round trip, and a Claude text check) and fix request shapes.
 2. Try the offline models in a real browser and measure speed on a phone.
 3. Evaluate speech to text on real Hindi and Hinglish recordings.
-4. Hindi and Telugu wording and number words reviewed by a native reader.
+4. Hindi and Telugu wording and number words reviewed by a native reader; a sample of machine-tier languages checked by speakers.
 5. Login or a share link before any public use beyond the demo.
 6. A way to reconcile erasure requests with sealed records, and a retention period for audio.

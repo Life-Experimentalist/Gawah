@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Banner, Button, Input, Tabs } from '@cloudflare/kumo';
 import { ArrowsClockwise, Check, Download, FileText, Gavel, Microphone, PaperPlaneRight, Play, SealCheck, SkipForward, SpeakerHigh, Stop, Warning } from '@phosphor-icons/react';
 import { blobCall, call, langName, sleep } from './device.js';
-import { LANGS, LANGUAGES } from '../../src/langs.js';
+import { isMachine } from '../../src/langs.js';
+import { LanguagePicker } from './LanguagePicker.jsx';
 import { listen, liveTextAvailable, micAvailable, startRecording, toBase64 } from './audio.js';
 import { speak } from './voice.js';
 import { Avatar, Card, Label, Screen, StatusBadge, Wave, useAction } from './ui.jsx';
 
 const pick = (lang, en, hi) => (lang === 'hi' ? hi : en);
-const LANG_TABS = LANGS.map((l) => ({ value: l, label: LANGUAGES[l].native }));
 
 async function playClip(deal, sha, me) {
   const url = URL.createObjectURL(await blobCall('GET', `/api/deals/${deal.id}/clips/${sha}`, null, me));
@@ -80,7 +80,15 @@ function Summary({ d, ctx }) {
   );
 }
 
-function Lawyer({ d, ctx, run }) {
+/** Says where a machine-tier language's wording came from, or why it is English. */
+function MachineNote({ loc, t }) {
+  if (!loc) return <p className="mt-2 text-xs text-kumo-subtle">{t('unrevMachine')}</p>;
+  const text = loc.note === 'machine' || loc.note === 'partly' ? t('machineMade', { provider: loc.provider ?? 'a model' })
+    : loc.note === 'no-model' ? t('machineNone') : t('machineEnglish');
+  return <p className="mt-2 text-xs text-kumo-subtle" role="note">{text} {t('unrevMachine')}</p>;
+}
+
+function Lawyer({ d, ctx, run, loc }) {
   const { t, lang, me } = ctx;
   if (d.lawyer.level === 'none') return null;
   const open = async () => {
@@ -97,7 +105,7 @@ function Lawyer({ d, ctx, run }) {
     <>
       <Banner variant={alert ? 'alert' : 'default'} icon={<Gavel />} lang={lang} title={title}
         description={<>
-          {d.lawyer.warning && <p className="mb-2 text-sm">{d.lawyer.warning}</p>}
+          {d.lawyer.warning && <p className="mb-2 text-sm">{loc?.warning?.text ?? d.lawyer.warning}</p>}
           <ul className="list-disc pl-5 text-sm">{d.lawyer.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
         </>}
         action={<Button size="sm" variant="secondary" icon={<Download />} onClick={open}>{t('brief')}</Button>} />
@@ -105,7 +113,7 @@ function Lawyer({ d, ctx, run }) {
         <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-kumo-line px-3 py-2.5 text-sm" lang={lang}>
           <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={d.lawyer.acknowledged} disabled={d.lawyer.acknowledged}
             onChange={() => run(`/api/deals/${d.id}/lawyer-ack`).catch(() => {})} data-ack />
-          <span>{d.lawyer.ackLabel}</span>
+          <span>{loc?.ackLabel?.text ?? d.lawyer.ackLabel}</span>
         </label>
       )}
     </>
@@ -315,6 +323,7 @@ export function DealScreen({ id, ctx, reg }) {
   const [speaking, setSpeaking] = useState(false);
   const [changing, setChanging] = useState(false);
   const [note, setNote] = useState('');
+  const [loc, setLoc] = useState(null);
   const voice = useRef(null);
   const alive = useRef(true);
 
@@ -325,6 +334,18 @@ export function DealScreen({ id, ctx, reg }) {
     const timer = setInterval(refresh, 1100);
     return () => { alive.current = false; clearInterval(timer); voice.current?.stop(); };
   }, [refresh]);
+
+  // For a language with no fixed wording: Gawah's own sentences, machine-translated and number-checked on the server.
+  const machineLang = isMachine(lang);
+  const sig = d ? `${d.rev}:${d.status}:${d.lawyer.level}:${d.checklist.length}` : '';
+  useEffect(() => {
+    if (!machineLang || !d) { setLoc(null); return undefined; }
+    let live = true;
+    call('GET', `/api/deals/${id}/localised`, null, me).then((r) => { if (live) setLoc(r); }).catch(() => { if (live) setLoc(null); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [machineLang, lang, id, me, sig]);
+  const explain = loc?.explain?.text ?? d?.explain;
 
   const run = useCallback(async (path, body) => { setErr(''); try { const v = await call('POST', path, body ?? {}, me); setD(v); return v; } catch (e) { setErr(e.message); throw e; } }, [me]);
 
@@ -341,11 +362,11 @@ export function DealScreen({ id, ctx, reg }) {
       try { (window.top.__audioLog ??= []).push({ clip: audioUrl.split('/').pop().replace('.wav', ''), t: Date.now() }); } catch { /* not framed */ }
       const a = new Audio(audioUrl);
       v = { stop: () => a.pause(), done: a.play().then(() => new Promise((r) => { a.onended = r; a.onerror = r; })).catch(() => {}) };
-    } else v = speak({ text: d.explain, lang, engine: settings.voice, me, providers: cfg?.providers });
+    } else v = speak({ text: explain, lang, engine: settings.voice, me, providers: cfg?.providers });
     voice.current = v;
     await Promise.race([v.done, ...(ms ? [sleep(ms)] : [])]);
     if (voice.current === v) { v.stop(); setSpeaking(false); }
-  }, [d, lang, settings.voice, me, cfg]);
+  }, [d, explain, lang, settings.voice, me, cfg]);
 
   useAction(reg, 'ack', async () => { await run(`/api/deals/${id}/lawyer-ack`); });
   useAction(reg, 'send', async () => { await run(`/api/deals/${id}/send`); });
@@ -370,7 +391,7 @@ export function DealScreen({ id, ctx, reg }) {
         <Sealed d={d} ctx={ctx} />
         <Statements d={d} ctx={ctx} />
         <Skipped d={d} ctx={ctx} />
-        <Lawyer d={d} ctx={ctx} run={run} />
+        <Lawyer d={d} ctx={ctx} run={run} loc={loc} />
         <Evidence d={d} ctx={ctx} />
       </>
     );
@@ -391,7 +412,7 @@ export function DealScreen({ id, ctx, reg }) {
         <Statements d={d} ctx={ctx} />
         <Summary d={d} ctx={ctx} />
         {d.statements.length > 0 && <Questions d={d} ctx={ctx} run={run} reg={reg} />}
-        <Lawyer d={d} ctx={ctx} run={run} />
+        <Lawyer d={d} ctx={ctx} run={run} loc={loc} />
       </>
     );
     footer = (
@@ -407,7 +428,7 @@ export function DealScreen({ id, ctx, reg }) {
         <Statements d={d} ctx={ctx} />
         <Summary d={d} ctx={ctx} />
         <Skipped d={d} ctx={ctx} />
-        <Lawyer d={d} ctx={ctx} run={run} />
+        <Lawyer d={d} ctx={ctx} run={run} loc={loc} />
       </>
     );
     footer = <Button className="w-full" variant="ghost" onClick={() => run(`/api/deals/${id}/change`).catch(() => {})}>{t('withdraw')}</Button>;
@@ -423,16 +444,17 @@ export function DealScreen({ id, ctx, reg }) {
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-kumo-subtle">{t('yourDefault')}</span>
-          <Tabs variant="segmented" size="sm" value={lang} onValueChange={setLang} tabs={LANG_TABS} />
+          <LanguagePicker size="sm" value={lang} onChange={setLang} t={t} />
         </div>
         <Card className={speaking ? 'ring-2 ring-kumo-brand/40' : ''}>
           <Button className="w-full" size="lg" variant={speaking ? 'secondary' : 'primary'} icon={speaking ? <Stop weight="fill" /> : <SpeakerHigh weight="fill" />} onClick={() => (speaking ? (voice.current?.stop(), setSpeaking(false)) : hear())} data-hear>{speaking ? t('stopHear') : t('hear')}</Button>
-          <p className="mt-2.5 text-[15px] leading-relaxed text-kumo-default" lang={lang}>{d.explain}</p>
+          <p className="mt-2.5 text-[15px] leading-relaxed text-kumo-default" lang={lang}>{explain}</p>
+          {machineLang && <MachineNote loc={loc} t={t} />}
         </Card>
         <Statements d={d} ctx={ctx} />
         <Summary d={d} ctx={ctx} />
         <Skipped d={d} ctx={ctx} />
-        <Lawyer d={d} ctx={ctx} run={run} />
+        <Lawyer d={d} ctx={ctx} run={run} loc={loc} />
       </>
     );
     footer = changing ? (
