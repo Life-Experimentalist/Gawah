@@ -76,6 +76,15 @@ docker compose -f docker-compose.yml -f docker-compose.keys.yml up --build
 
 Open http://localhost:3000/app. The microphone works on `localhost` or over https only. Use earphones for Talk live, or the phone's speaker will be heard as the person speaking. Set `GEMINI_KEYS_PATH` to read the keys from another file. Keys are mounted read-only and are never printed. Do not use this for a public copy: it turns `DEMO_ONLY` off.
 
+For a phone, add https (the phone's microphone needs it):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.keys.yml -f docker-compose.https.yml up --build
+docker compose -f docker-compose.yml -f docker-compose.keys.yml -f docker-compose.https.yml logs tunnel
+```
+
+The second command shows a `https://….trycloudflare.com` address (Cloudflare quick tunnel; no account; it changes every run; anyone with it can spend your keys). For the same Wi-Fi only, add `--profile lan` and open `https://<this-pc-ip>:3443`. The app is also on `http://<this-pc-ip>:3000` for other devices on the network. These two https options have not been run end to end yet.
+
 ### Without Docker
 
 ```bash
