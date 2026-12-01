@@ -163,7 +163,7 @@ export default function Landing() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-6 max-w-[40rem]"><strong className="font-semibold">Some deals need a lawyer.</strong> Land, a flat, a registry or a will cannot be settled by a voice note. Gawah will still record what was said, but only after the seller reads a strong warning and confirms it, and the buyer sees the same warning before approving. Gawah also writes a brief to take to a lawyer. A court case, a minor or a very large sum is not recorded at all. The brief is not legal advice.</p>
+            <p className="mt-6 max-w-[40rem]"><strong className="font-semibold">Some deals need a lawyer.</strong> Land, a flat, a registry or a will cannot be settled by a voice note. Gawah will still record what was said, but only after the seller reads a strong warning and confirms it, and the buyer sees the same warning before approving. Gawah also writes a brief to take to a lawyer. A very large sum, or a child being mentioned, gets the same warning and confirmation. A court or police case is not recorded at all. The brief is not legal advice.</p>
           </div>
         </section>
 

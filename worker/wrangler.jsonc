@@ -8,7 +8,7 @@
   "assets": {
     "directory": "../public",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/healthz"]
+    "run_worker_first": ["/api/*", "/healthz", "/mcp"]
   },
   "durable_objects": { "bindings": [{ "name": "DEMO", "class_name": "GawahDemo" }, { "name": "ROOM", "class_name": "GawahRoom" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GawahDemo"] }, { "tag": "v2", "new_sqlite_classes": ["GawahRoom"] }],

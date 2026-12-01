@@ -1,6 +1,6 @@
 // When Gawah should say "see a lawyer", and the document it prepares for one. Fixed rules, no AI.
 //
-//   required   Gawah will not witness this. It prepares the brief instead.
+//   required   Gawah will not witness this (a court, police or legal case). It prepares the brief instead.
 //   strong     Gawah records what was said, but only after the person sending it has read a strong warning
 //              and confirmed it. A lawyer is needed for the sale itself (land, a flat, a registry, a will).
 //   recommend  Gawah can witness it, but a lawyer would likely want to read it first.
@@ -15,13 +15,13 @@ const R = (id, level, en, hi, te, test) => ({ id, level, en, hi, te, test });
 
 const RULES = [
   R('property', 'strong', 'It involves land, a flat, a registry or a will.', 'इसमें ज़मीन, फ्लैट, रजिस्ट्री या वसीयत है।', 'ఇందులో భూమి, ఫ్లాట్, రిజిస్ట్రేషన్ లేదా వీలునామా ఉంది.',
-    (c) => /\b(flat|plot|zameen|jamin|registry|registered|sale deed|property|vasiyat|testament|will)\b|ज़मीन|जमीन|रजिस्ट्री|फ्लैट|प्लॉट|वसीयत|భూమి|స్థలం|ప్లాట్|ఫ్లాట్|రిజిస్ట్రేషన్|వీలునామా|bhoomi/i.test(c.text) && !/\b(kiraya|kiraye|rent|tenant)\b|किराया|किराए|అద్దె/i.test(c.text)),
-  R('high_value', 'required', 'The amount is above the limit Gawah will witness.', 'रकम उस सीमा से ऊपर है जिसे गवाह दर्ज करता है।', 'మొత్తం గవాహ్ నమోదు చేసే పరిమితి కంటే ఎక్కువ.',
+    (c) => /\b(flat|plot|zameen|jamin|registry|registered|sale deed|property|vasiyat|testament|last will|my will|a will|will deed)\b|ज़मीन|जमीन|रजिस्ट्री|फ्लैट|प्लॉट|वसीयत|భూమి|స్థలం|ప్లాట్|ఫ్లాట్|రిజిస్ట్రేషన్|వీలునామా|bhoomi/i.test(c.text) && !/\b(kiraya|kiraye|rent|tenant)\b|किराया|किराए|అద్దె/i.test(c.text)),
+  R('high_value', 'strong', 'The amount is a very large sum.', 'रकम बहुत बड़ी है।', 'మొత్తం చాలా పెద్దది.',
     (c) => c.terms.some((t) => t.amount != null && t.amount > c.policy.escalateAbove)),
   R('court', 'required', 'A court, police or a legal case is mentioned.', 'कोर्ट, पुलिस या कानूनी मामले का ज़िक्र है।', 'కోర్టు, పోలీసులు లేదా న్యాయపరమైన కేసు ప్రస్తావన ఉంది.',
-    (c) => /\b(court|police|fir|case|notice|lawsuit|kachehri)\b|कोर्ट|पुलिस|मुकदमा|नोटिस|कचहरी|కోర్టు|పోలీస్|పోలీసు|కేసు|నోటీసు/i.test(c.text)),
-  R('minor', 'required', 'A child or a minor is involved.', 'इसमें बच्चा या नाबालिग शामिल है।', 'ఇందులో పిల్లవాడు లేదా మైనర్ ఉన్నారు.',
-    (c) => /\b(minor|child|bachcha|bachche|underage)\b|नाबालिग|बच्चा|बच्चे|మైనర్|పిల్లవాడు|పిల్లలు|బాలుడు/i.test(c.text)),
+    (c) => /\b(court|police|fir|lawsuit|kachehri|(legal|court|police) case|(legal|court) notice)\b|कोर्ट|पुलिस|मुकदमा|कानूनी नोटिस|कचहरी|కోర్టు|పోలీస్|పోలీసు|కేసు|లీగల్ నోటీసు|చట్టపరమైన నోటీసు/i.test(c.text)),
+  R('minor', 'strong', 'A child is mentioned.', 'इसमें बच्चे का ज़िक्र है।', 'ఇందులో పిల్లల ప్రస్తావన ఉంది.',
+    (c) => /\b((is|am|are|was) a minor|minor (child|boy|girl|son|daughter)|child|children|kid|kids|bachcha|bachche|underage)\b|नाबालिग|बच्चा|बच्चे|మైనర్|పిల్లవాడు|పిల్లలు|బాలుడు/i.test(c.text)),
   R('guarantee', 'recommend', 'Someone is guaranteeing the money or the work.', 'कोई पैसे या काम की ज़मानत दे रहा है।', 'ఎవరో డబ్బుకు లేదా పనికి హామీ ఇస్తున్నారు.',
     (c) => /\b(guarantee|guarantor|zamanat|zamin|surety)\b|ज़मानत|जमानत|गारंटी|హామీ|జామీను/i.test(c.text)),
   R('interest', 'recommend', 'Interest is mentioned on a sum of ₹50,000 or more.', '₹50,000 या उससे ज़्यादा पर ब्याज का ज़िक्र है।', '₹50,000 లేదా అంతకంటే ఎక్కువ మొత్తంపై వడ్డీ ప్రస్తావన ఉంది.',
@@ -44,12 +44,30 @@ export function lawyerCheck({ text, terms, policy }) {
   return { level, reasons };
 }
 
-/** Shown to the person sending a deal that needs a lawyer for the sale itself, and kept in the sealed record. */
-export const STRONG_WARNING = {
+/** Shown to the person sending a deal that needs a lawyer, and kept in the sealed record. One text per reason. */
+const PROPERTY_WARNING = {
   en: 'Gawah can keep a record of what you both said. It cannot make the sale of land, a flat or a will valid. That usually needs a written, registered document, stamp duty and a check of who owns it. Please see a lawyer before you pay anything. Download the lawyer brief and take it with you.',
   hi: 'गवाह आप दोनों की कही बात का रिकॉर्ड रख सकता है। यह ज़मीन, फ्लैट या वसीयत के सौदे को वैध नहीं बना सकता। इसके लिए आमतौर पर लिखित, रजिस्टर्ड दस्तावेज़, स्टैम्प ड्यूटी और मालिकाना हक़ की जाँच चाहिए। कोई भी पैसा देने से पहले कृपया वकील से मिलें। वकील का ब्रीफ़ डाउनलोड करके साथ ले जाएँ।',
   te: 'మీరిద్దరూ చెప్పిన మాటల రికార్డును గవాహ్ ఉంచగలదు. భూమి, ఫ్లాట్ లేదా వీలునామా అమ్మకాన్ని అది చెల్లుబాటు చేయలేదు. దానికి సాధారణంగా రాతపూర్వక, రిజిస్టర్ అయిన పత్రం, స్టాంప్ డ్యూటీ, యజమాని ఎవరో తనిఖీ అవసరం. ఏ డబ్బు ఇచ్చే ముందైనా దయచేసి న్యాయవాదిని కలవండి. న్యాయవాది బ్రీఫ్ డౌన్‌లోడ్ చేసి వెంట తీసుకెళ్లండి.',
 };
+const LARGE_WARNING = {
+  en: 'This is a large sum. Gawah can keep a record of what you both said, but a record alone may not be enough if the money is not repaid. For an amount this size, please see a lawyer, and pay by bank transfer so there is proof. Download the lawyer brief and take it with you.',
+  hi: 'यह बड़ी रकम है। गवाह आप दोनों की कही बात का रिकॉर्ड रख सकता है, लेकिन पैसा न लौटे तो अकेला रिकॉर्ड काफ़ी नहीं हो सकता। इतनी रकम के लिए कृपया वकील से मिलें, और पैसा बैंक ट्रांसफ़र से दें ताकि सबूत रहे। वकील का ब्रीफ़ डाउनलोड करके साथ ले जाएँ।',
+  te: 'ఇది పెద్ద మొత్తం. మీరిద్దరూ చెప్పిన మాటల రికార్డును గవాహ్ ఉంచగలదు, కానీ డబ్బు తిరిగి రాకపోతే ఆ రికార్డు ఒక్కటే సరిపోకపోవచ్చు. ఇంత మొత్తానికి దయచేసి న్యాయవాదిని కలవండి, మరియు రుజువు ఉండేలా బ్యాంక్ బదిలీ ద్వారా చెల్లించండి. లాయర్ బ్రీఫ్ డౌన్‌లోడ్ చేసి వెంట తీసుకెళ్లండి.',
+};
+const MINOR_WARNING = {
+  en: 'A child is mentioned. If one of you is under 18, a promise made by that person usually cannot be enforced against them, and rules on child work and on children\'s information may apply. If the child is only the reason for the money, such as school fees, you can go on. If you are unsure, please see a lawyer. Download the lawyer brief and take it with you.',
+  hi: 'इसमें बच्चे का ज़िक्र है। अगर आप दोनों में से कोई 18 साल से कम का है, तो उसके किए वादे को आमतौर पर उसके ख़िलाफ़ लागू नहीं कराया जा सकता, और बच्चों से काम और बच्चों की जानकारी के नियम भी लग सकते हैं। अगर बच्चा सिर्फ़ पैसे की वजह है, जैसे स्कूल की फ़ीस, तो आप आगे बढ़ सकते हैं। पक्का न हो तो कृपया वकील से मिलें। वकील का ब्रीफ़ डाउनलोड करके साथ ले जाएँ।',
+  te: 'ఇందులో పిల్లల ప్రస్తావన ఉంది. మీలో ఎవరైనా 18 ఏళ్ల లోపు వారైతే, వారు ఇచ్చిన మాటను వారిపై సాధారణంగా అమలు చేయించలేరు, మరియు పిల్లల పని, పిల్లల సమాచారానికి సంబంధించిన నియమాలు కూడా వర్తించవచ్చు. పిల్లవాడు కేవలం డబ్బు అవసరానికి కారణం అయితే, ఉదాహరణకు స్కూల్ ఫీజు, మీరు ముందుకు వెళ్లవచ్చు. సందేహం ఉంటే దయచేసి న్యాయవాదిని కలవండి. లాయర్ బ్రీఫ్ డౌన్‌లోడ్ చేసి వెంట తీసుకెళ్లండి.',
+};
+const WARNING_BY_REASON = { property: PROPERTY_WARNING, high_value: LARGE_WARNING, minor: MINOR_WARNING };
+export const STRONG_WARNING = PROPERTY_WARNING;
+
+/** The warning for a deal: the text for each strong reason it has, in one block. */
+export function strongWarning(reasonIds, lang) {
+  const ids = reasonIds.filter((id) => WARNING_BY_REASON[id]);
+  return (ids.length ? ids : ['property']).map((id) => WARNING_BY_REASON[id][lang] ?? WARNING_BY_REASON[id].en).join('\n\n');
+}
 export const ACK_LABEL = {
   en: 'I have read this. I want it recorded anyway.',
   hi: 'मैंने यह पढ़ लिया है। फिर भी इसे दर्ज करें।',

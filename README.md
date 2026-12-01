@@ -14,7 +14,7 @@ Each person has Gawah on their own phone. The first screen of this repo shows tw
 2. **New gawah.** A picks how careful to be (casual, standard, important) and everyone agrees to be recorded.
 3. **Speak.** A says the deal. Gawah keeps the recording and writes down the words in the language they were said. If that is not English, an English translation comes below it. A short AI summary follows, in each person's language.
 4. **Close the gaps.** The stricter the choice, the more questions Gawah asks (when, how paid, what if late, how to settle a disagreement, cancelling, a witness). Each can be answered there and then, or skipped on purpose. A skip is shown to B.
-5. **Lawyer, when needed.** Land, a will, a guarantee, very large sums and a few other cases are flagged. Land, a flat, a registry or a will get a strong warning that the seller must read and confirm before sending; the buyer sees it too, and the seal records both. A court case, a minor or an amount above the limit is not recorded at all. In every case Gawah prepares a brief for a lawyer: people, terms, exact words, open gaps, evidence hashes, questions to ask.
+5. **Lawyer, when needed.** Land, a will, a guarantee, very large sums and a few other cases are flagged. Land, a flat, a registry or a will get a strong warning that the seller must read and confirm before sending; the buyer sees it too, and the seal records both. A very large sum, or a child being mentioned, gets the same kind of warning and confirm box with its own wording. Only a court, police or legal case is not recorded at all. In every case Gawah prepares a brief for a lawyer: people, terms, exact words, open gaps, evidence hashes, questions to ask.
 6. **Send.** Sending is A's approval.
 7. **Hear and approve.** B sees it in their own language, can switch language, and can hear it explained as a voice. B approves or asks for a change.
 8. **Seal.** When both have approved, the deal is sealed in a hash-chained ledger together with the SHA-256 of each recording.
@@ -28,7 +28,7 @@ Each person has Gawah on their own phone. The first screen of this repo shows tw
 
 12 slides: the problem, the flow, what is built and measured, the providers, and the known limits.
 
-More: [why it exists](docs/WHY.md), [what a court may make of it](docs/COURT.md), [legal research with sources and doubts](docs/LEGAL_RESEARCH.md), [questions for a lawyer](docs/QUESTIONS.md), [supply chain and provenance](docs/SUPPLY_CHAIN.md), [phones, apps and basic phones](docs/PLATFORMS.md), [API and evidence format](docs/interop/openapi.yaml).
+More: [the story and what is different](docs/STORY.md), [why it exists](docs/WHY.md), [what a court may make of it](docs/COURT.md), [legal research with sources and doubts](docs/LEGAL_RESEARCH.md), [questions for a lawyer](docs/QUESTIONS.md), [supply chain and provenance](docs/SUPPLY_CHAIN.md), [phones, apps and basic phones](docs/PLATFORMS.md), [API and evidence format](docs/interop/openapi.yaml).
 
 **[Open the deck (PDF)](docs/Gawah_Pitch_Deck.pdf)**. GitHub shows it in the browser.
 

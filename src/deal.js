@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import { extractTerms, familyOf, parseCorrections } from './extract.js';
 import { LEVELS, applyAnswer, blocking, buildChecklist, clauseText } from './checklist.js';
-import { briefData, briefHtml, briefMarkdown, lawyerCheck, STRONG_WARNING, ACK_LABEL } from './lawyer.js';
+import { briefData, briefHtml, briefMarkdown, lawyerCheck, strongWarning, ACK_LABEL } from './lawyer.js';
 import { pick, LANGS } from './langs.js';
 import { asStorage } from './storage.js';
 import { evidenceData, evidenceMarkdown } from './evidence.js';
@@ -349,7 +349,7 @@ export class DealStore {
       open: blocking(d.checklist).length,
       lawyer: {
         level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => pick(r, lang)),
-        ...(d.lawyer.level === 'strong' ? { warning: pick(STRONG_WARNING, lang), ackLabel: pick(ACK_LABEL, lang), acknowledged: !!d.lawyerAck } : {}),
+        ...(d.lawyer.level === 'strong' ? { warning: strongWarning(strongIds(d.lawyer), lang), ackLabel: pick(ACK_LABEL, lang), acknowledged: !!d.lawyerAck } : {}),
       },
       approvals: Object.fromEntries(Object.entries(d.approvals).map(([id, v]) => [id, { at: v.at, via: v.via, name: d.parties.find((p) => p.id === id)?.name }])),
       note: d.note ? { ...d.note, name: d.parties.find((p) => p.id === d.note.by)?.name } : null,
@@ -375,7 +375,7 @@ export class DealStore {
         lang: 'en', from: first.name, terms: plain, clauses: d.terms.filter((t) => t.kind === 'clause').map((t) => clauseText(t, 'en')),
         skipped, amends: d.amends != null, lawyer: d.lawyer.level, written: true,
       }),
-      ...(d.lawyer.level === 'strong' ? { warning: pick(STRONG_WARNING, 'en'), ackLabel: pick(ACK_LABEL, 'en') } : {}),
+      ...(d.lawyer.level === 'strong' ? { warning: strongWarning(strongIds(d.lawyer), 'en'), ackLabel: pick(ACK_LABEL, 'en') } : {}),
       questions: d.checklist.map((i) => ({ id: i.id, text: pick(i.q, 'en') })),
     };
   }

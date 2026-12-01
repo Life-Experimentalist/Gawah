@@ -8,6 +8,12 @@ Status: **design, not tested.** No Gemini key has been used with this code yet. 
 - Gemini can already be the only provider: set `AI_PROVIDER=gemini` and `GEMINI_API_KEYS`. It then does speech to text, translation, summaries and spoken explanations. Everything else is rules.
 - Providers sit behind one small interface in `src/providers.js` (`stt.transcribe`, `llm.translate`, `llm.summarize`, `llm.extraQuestions`, `tts.speak`). Another model is a new entry that returns the same shapes. Tests use stand-ins.
 
+## Tools for any assistant (MCP)
+
+`POST /mcp` serves Gawah's fixed rules as three tools: `read_terms`, `lawyer_check` and `say_amount` (`src/tools.js`). It holds no deals, people or keys, so it is safe to leave open. Gemini's SDKs can call a remote MCP server (an experimental feature, tools only), and so can other assistants, which is how a person on one assistant and a person on another can use the same rules. The same three tool definitions are what a Gemini Live session would be given as function declarations. Tested against a stand-in client only; not yet called by Gemini.
+
+WebMCP (a page offering tools to the browser's own assistant) is a draft from the W3C Web Machine Learning group in a Chrome trial, and only Gemini in Chrome reads it so far. The API name has already changed between drafts. Worth adding later as an extra, not something to depend on.
+
 ## Gemini Live
 
 Gemini's Live API takes a continuous audio stream over a WebSocket, speaks back, and can call functions. The plan, in order:

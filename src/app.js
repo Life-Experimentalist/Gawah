@@ -6,6 +6,7 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { extractTerms } from './extract.js';
+import { handleMcp } from './tools.js';
 import { withAssist } from './llm.js';
 import { JsonlFile, RecordStore } from './records.js';
 import { Session } from './session.js';
@@ -65,6 +66,14 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
   };
 
   app.get('/healthz', (_req, res) => res.json({ ok: true }));
+  // The rules as tools for any assistant (MCP over HTTP). Stateless: no deal, person or key is touched.
+  app.post('/mcp', (req, res) => {
+    const out = Array.isArray(req.body) ? req.body.map(handleMcp).filter(Boolean) : handleMcp(req.body);
+    if (out === null || (Array.isArray(out) && !out.length)) return res.status(202).end();
+    res.json(out);
+  });
+  app.get('/mcp', (req, res) => res.status(405).set('allow', 'POST').json({ error: 'POST JSON-RPC to this address. See docs/interop/openapi.yaml.' }));
+
   app.get('/api/config', wrap(() => ({ languages: LANGUAGES, allLanguages: ALL_LANGUAGES, aiMode: config.aiMode, policy: config.policy, versioning: config.versioning, demoOnly: config.demoOnly, providers: providers.info(), levels: LEVELS, defaultStrictness: config.defaultStrictness })));
 
   // ---- the phone app: people, deals, audio ----------------------------------------------------

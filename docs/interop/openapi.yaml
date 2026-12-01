@@ -21,6 +21,19 @@ paths:
       security: []
       summary: Is the server up
       responses: { '200': { description: '{ "ok": true }' } }
+  /mcp:
+    post:
+      security: []
+      summary: Gawah's rules as tools for any assistant (MCP over HTTP, stateless)
+      description: 'JSON-RPC 2.0. Methods: initialize, ping, tools/list, tools/call. Tools: read_terms, lawyer_check, say_amount. No deal, person or key is read or written.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: A JSON-RPC response }
+        '202': { description: A notification was accepted }
   /api/config:
     get:
       security: []

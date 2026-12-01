@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { lawyerCheck } from '../src/lawyer.js';
+import { lawyerCheck, strongWarning } from '../src/lawyer.js';
+import { LANGS } from '../src/langs.js';
 import { buildChecklist } from '../src/checklist.js';
 import { tmpDir } from './helpers.js';
 
@@ -413,7 +414,7 @@ test('lawyer rules: required vs recommended', () => {
   assert.equal(r('ఫ్లాట్ అద్దెకు, అద్దె 5000').level, 'none');
   assert.equal(r('flat kiraye par, 5000 rent').level, 'none');
   assert.equal(r('court mein case hai').level, 'required');
-  assert.equal(r('x', [{ amount: 600000 }]).level, 'required');
+  assert.equal(r('x', [{ amount: 600000 }]).level, 'strong'); // very large sums are recorded, with the confirm box
   assert.equal(r('x', [{ amount: 150000 }]).level, 'recommend');
   assert.equal(r('byaj 2% par', [{ amount: 60000 }]).reasons.some((x) => x.id === 'interest'), true);
   assert.equal(r('Ramesh ko 800 roz', [{ amount: 800 }]).level, 'none');
@@ -491,4 +492,28 @@ test('the lawyer brief lists as "answered" only the questions a person answered,
     assert.match(md, /Answered:\n- When will it be paid\?/);
     assert.doesNotMatch(md, /I could not find an amount/);
   } finally { c.close(); }
+});
+
+test('lawyer rules: everyday words are not mistaken for land, a court or a minor', () => {
+  const policy = { escalateAbove: 500000 };
+  const r = (text, terms = []) => lawyerCheck({ text, terms, policy });
+  assert.equal(r('I will pay you 500 rupees on Friday').level, 'none');
+  assert.equal(r('in case you are late I will wait').level, 'none');
+  assert.equal(r('notice period 30 din').reasons.some((x) => x.id === 'court'), false);
+  assert.equal(r('a minor repair on the gate').reasons.some((x) => x.id === 'minor'), false);
+  assert.equal(r('this is my will').level, 'strong');
+  assert.equal(r('legal notice aaya hai').level, 'required');
+  assert.equal(r('court case chal raha hai').level, 'required');
+});
+
+test('a child being mentioned, or a very large sum, is recorded after the strong warning, with its own wording', () => {
+  const policy = { escalateAbove: 500000 };
+  const child = lawyerCheck({ text: 'bachche ki fees ke liye 2000 udhaar', terms: [{ amount: 2000 }], policy });
+  assert.equal(child.level, 'strong');
+  assert.deepEqual(child.reasons.map((x) => x.id), ['minor']);
+  assert.match(strongWarning(['minor'], 'en'), /under 18/);
+  assert.match(strongWarning(['high_value'], 'en'), /bank transfer/);
+  assert.doesNotMatch(strongWarning(['high_value'], 'en'), /land/i);
+  assert.match(strongWarning(['property', 'high_value'], 'en'), /land[\s\S]*large sum/i);
+  for (const id of ['property', 'high_value', 'minor']) for (const l of LANGS) assert.ok(strongWarning([id], l).length > 40, `${id}/${l}`);
 });

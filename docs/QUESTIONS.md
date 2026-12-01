@@ -105,3 +105,4 @@ Not yet. A feature-phone version would use a phone call or SMS through a provide
 11. What age check is enough to refuse minors?
 12. How is spoken consent from someone who cannot read shown to be informed?
 13. Can a spoken, recorded acknowledgment ever satisfy the limitation rule that needs a signed writing?
+14. If recordings are kept in a free-tier cloud bucket located in the United States, is that acceptable for voices of people in India, and what must the person be told?
