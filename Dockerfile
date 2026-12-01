@@ -1,5 +1,5 @@
 # Gawah runs on one dependency (express). The page is already built into ./public (source in ./web), so there is no build step and no keys are needed.
-FROM node:22-alpine
+FROM node:26-alpine
 
 ENV NODE_ENV=production
 WORKDIR /app
