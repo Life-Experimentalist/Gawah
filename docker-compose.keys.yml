@@ -1,0 +1,18 @@
+# Run with your Gemini keys, for live voice and real speech, on your own machine:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.keys.yml up --build
+#
+# It mounts .secrets/gemini-keys.working.txt (one key per line; not in git, not copied into the image) and
+# turns the Gemini providers on. Open http://localhost:3000/app on a phone on the same network, or on this
+# computer, make a deal with someone, and press "Talk live". Use earphones so it does not hear itself.
+#
+# Needs a browser that allows the microphone: localhost is fine; another device needs https.
+# Do not use this file for a public copy: it spends your keys. Public copies use docker-compose.public.yml.
+services:
+  gawah:
+    environment:
+      GEMINI_KEYS_FILE: /run/secrets/gemini-keys
+      AI_PROVIDER: gemini
+      DEMO_ONLY: "false"
+    volumes:
+      - ${GEMINI_KEYS_PATH:-./.secrets/gemini-keys.working.txt}:/run/secrets/gemini-keys:ro

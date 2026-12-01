@@ -191,3 +191,13 @@ test('spoken words with no audio frames (output transcription) also count as the
   await r.user('yes'); await r.agent.onMessage({ serverContent: { turnComplete: true } });
   assert.equal((await r.call('save_statement', { text: WORDS })).saved, true);
 });
+
+test('keys can come from a file, one per line, joined with GEMINI_API_KEYS and de-duplicated', async () => {
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'keys-'));
+  const f = path.join(dir, 'k.txt');
+  fs.writeFileSync(f, 'KEYFILE0000000000001\r\nKEYFILE0000000000002\nKEYENV00000000000001\n');
+  const cfg = loadConfig({ GEMINI_API_KEYS: 'KEYENV00000000000001', GEMINI_KEYS_FILE: f });
+  assert.deepEqual(cfg.geminiKeys, ['KEYENV00000000000001', 'KEYFILE0000000000001', 'KEYFILE0000000000002']);
+  assert.equal(loadConfig({ GEMINI_KEYS_FILE: path.join(dir, 'missing.txt') }).geminiKeys.length, 0);
+});

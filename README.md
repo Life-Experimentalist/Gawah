@@ -66,6 +66,16 @@ docker compose up
 
 Open http://localhost:3000. Records and recordings are kept in a Docker volume.
 
+### With Docker and your own Gemini keys (Talk live, real voices)
+
+Put your keys in `.secrets/gemini-keys.txt`, one per line (the folder is git-ignored and docker-ignored), then:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.keys.yml up --build
+```
+
+Open http://localhost:3000/app. The microphone works on `localhost` or over https only. Use earphones for Talk live, or the phone's speaker will be heard as the person speaking. Set `GEMINI_KEYS_PATH` to read the keys from another file. Keys are mounted read-only and are never printed. Do not use this for a public copy: it turns `DEMO_ONLY` off.
+
 ### Without Docker
 
 ```bash

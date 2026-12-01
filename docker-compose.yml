@@ -1,5 +1,6 @@
 # docker compose up
 # Then open http://localhost:3000. No .env file and no keys are needed.
+# With your own Gemini keys (live voice, real speech): see docker-compose.keys.yml.
 # Every setting below falls back to a safe default when the variable is unset.
 services:
   gawah:
@@ -10,7 +11,8 @@ services:
       PORT: "${PORT:-3000}"
       AI_MODE: "${AI_MODE:-off}"
       GEMINI_API_KEYS: "${GEMINI_API_KEYS:-}"
-      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-flash-latest}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-3.5-flash-lite}"
+      GEMINI_KEYS_FILE: "${GEMINI_KEYS_FILE:-}"
       WISPR_API_KEY: "${WISPR_API_KEY:-}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
       STT_PROVIDER: "${STT_PROVIDER:-auto}"

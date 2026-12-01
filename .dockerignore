@@ -9,3 +9,4 @@ keys.txt
 *.keys
 .env.public
 web
+.secrets

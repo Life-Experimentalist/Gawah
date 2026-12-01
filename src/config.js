@@ -1,13 +1,18 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const num = (v, d) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 
 export function loadConfig(env = process.env) {
-  const keys = String(env.GEMINI_API_KEYS ?? env.GEMINI_API_KEY ?? '')
-    .split(',')
+  // Keys come from GEMINI_API_KEYS (comma separated) and/or GEMINI_KEYS_FILE (one per line, or comma separated).
+  // The file keeps them out of the environment and out of compose files; docker-compose.keys.yml mounts one.
+  let fromFile = '';
+  if (env.GEMINI_KEYS_FILE) { try { fromFile = fs.readFileSync(env.GEMINI_KEYS_FILE, 'utf8'); } catch { /* unreadable file: run without those keys */ } }
+  const keys = [...new Set(`${env.GEMINI_API_KEYS ?? env.GEMINI_API_KEY ?? ''},${fromFile}`
+    .split(/[\s,;]+/)
     .map((k) => k.trim())
-    .filter(Boolean);
+    .filter(Boolean))];
   return {
     port: num(env.PORT, 3000),
     // fileURLToPath, not URL.pathname: on Windows the latter gives "/V:/Code/..." and mkdir fails.
