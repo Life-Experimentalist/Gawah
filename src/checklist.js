@@ -40,6 +40,16 @@ const BASE = [
     done: (terms) => terms.some((t) => t.amount != null),
   },
   {
+    id: 'direction', level: 'casual', type: 'choice', key: 'direction',
+    q: pair('Who gave the money, and who will pay it back?', 'पैसे किसने दिए, और वापस कौन करेगा?', 'డబ్బు ఎవరు ఇచ్చారు, తిరిగి ఎవరు ఇస్తారు?'),
+    choices: [
+      choice('speaker_lent', 'I gave it. The other person pays it back.', 'मैंने दिए। दूसरा व्यक्ति लौटाएगा।', 'నేను ఇచ్చాను. అవతలి వ్యక్తి తిరిగి ఇస్తారు.'),
+      choice('speaker_borrowed', 'The other person gave it. I pay it back.', 'दूसरे ने दिए। मैं लौटाऊँगा।', 'అవతలి వ్యక్తి ఇచ్చారు. నేను తిరిగి ఇస్తాను.'),
+    ],
+    when: (c) => c.terms.some((t) => t.kind === 'credit' && t.amount != null),
+    done: (terms) => terms.some((t) => t.kind === 'credit' && t.amount != null && (t.creditor || t.dir)),
+  },
+  {
     id: 'when', level: 'standard', type: 'number', key: 'when',
     q: pair('When will it be paid? In how many days?', 'पैसे कब मिलेंगे? कितने दिन में?', 'డబ్బు ఎప్పుడు ఇస్తారు? ఎన్ని రోజుల్లో?'),
     when: (c) => c.terms.some((t) => t.amount != null),
@@ -147,6 +157,10 @@ export function applyAnswer(item, answer, terms) {
   if (item.id === 'amount') {
     if (!Number.isFinite(value) || value <= 0) throw new Error('Give an amount in rupees.');
     out.push({ kind: 'other', amount: value, confidence: 'high', source: 'question' });
+  } else if (item.id === 'direction') {
+    if (!item.choices.some((c) => c.id === answer?.choice)) throw new Error('Pick one of the choices.');
+    const target = out.find((t) => t.kind === 'credit' && t.amount != null);
+    if (target) { target.dir = answer.choice; delete target.creditor; delete target.debtor; }
   } else if (item.id === 'when') {
     if (!Number.isInteger(value) || value < 0 || value > 3650) throw new Error('Give a number of days.');
     const target = out.find((t) => t.amount != null && t.dueInDays == null && t.kind !== 'advance');

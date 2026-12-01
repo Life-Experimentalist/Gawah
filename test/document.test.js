@@ -67,7 +67,7 @@ test('the deal document and bundle: terms in each language, the recording, the s
     page = doc.buf.toString();
     assert.match(page, /SEALED · record #\d+ · version 1\.0\.0/);
     assert.match(page, /उधार ₹5,000/); // Ramesh's language
-    assert.match(page, /Credit ₹5,000, due in 30 days/); // Meera's language, and English
+    assert.match(page, /Credit ₹5,000 \(Ramesh gave, Meera pays back\), due in 30 days/); // Meera's language, and English
     assert.match(page, /picked by Ramesh/); // the host picked the level
     assert.match(page, /not a contract/);
     assert.ok(page.includes(sha(WAV))); // the recording is listed by its hash

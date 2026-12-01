@@ -473,6 +473,7 @@ export function DealScreen({ id, ctx, reg }) {
     const blocked = !d.canSend || d.open > 0 || !d.terms.length;
     body = (
       <>
+        {d.escalations?.length > 0 && <Banner variant="default" icon={<Gavel />} lang={lang} data-raised title={t('raisedTitle', { level: t(d.strictness) })} description={<ul className="list-disc pl-5 text-sm">{[...new Set(d.escalations.flatMap((e) => e.reasons))].map((r) => <li key={r}>{r}</li>)}</ul>} />}
         {d.note && <Banner variant="alert" text={`${t('note', { name: d.note.name })}${d.note.text ? `: “${d.note.text}”` : ''}`} lang={lang} />}
         {cfg?.live?.available && !d.demo && <LivePanel d={d} ctx={ctx} run={run} />}
         <Recorder d={d} ctx={ctx} run={run} reg={reg} />

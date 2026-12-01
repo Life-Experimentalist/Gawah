@@ -28,7 +28,7 @@
           "en": "Ramesh lent Meera ₹2,000. Meera will return it in 15 days."
         },
         "explainClip": "loan-explain",
-        "explain": "Ramesh recorded this deal with you. Here is what they said it comes to. Credit two thousand rupees, due in fifteen days. If this is right, press Approve. If not, ask for a change."
+        "explain": "Ramesh recorded this deal with you. Here is what they said it comes to. Credit two thousand rupees (Ramesh gave, Meera pays back), due in fifteen days. If this is right, press Approve. If not, ask for a change."
       },
       "amend": {
         "clip": "loan-amend",
@@ -41,7 +41,7 @@
           "en": "Change: repayment is now due in 20 days, it was 15."
         },
         "explainClip": "loan-amend-explain",
-        "explain": "Ramesh recorded this deal with you. This changes an earlier deal. Here is what they said it comes to. Credit two thousand rupees, due in twenty days. If this is right, press Approve. If not, ask for a change."
+        "explain": "Ramesh recorded this deal with you. This changes an earlier deal. Here is what they said it comes to. Credit two thousand rupees (Ramesh gave, Meera pays back), due in twenty days. If this is right, press Approve. If not, ask for a change."
       }
     },
     {
@@ -69,7 +69,7 @@
           "en": "Sunita lent Karan ₹50,000. Karan will return it in three months."
         },
         "explainClip": "care-explain",
-        "explain": "Sunita ने आपके साथ यह सौदा दर्ज किया है। उनके अनुसार: उधार पचास हज़ार रुपये, नब्बे दिन में। इन बातों पर भी सहमति बनी: भुगतान: UPI; देर होने पर: पहले बात करेंगे; विवाद होने पर: किसी भरोसेमंद तीसरे से पूछेंगे (नाम बताएँ): सरपंच रामलाल जी; गवाह: पड़ोसी गोपाल। इन बातों को उन्होंने जानबूझकर छोड़ा है: क्या कोई इसे रद्द कर सकता है? कितनी सूचना के साथ। अगर यह सही है तो अप्रूव दबाएँ। नहीं तो बदलाव माँगें।"
+        "explain": "Sunita ने आपके साथ यह सौदा दर्ज किया है। उनके अनुसार: उधार पचास हज़ार रुपये (Sunita ने दिया, Karan लौटाएगा), नब्बे दिन में। इन बातों पर भी सहमति बनी: भुगतान: UPI; देर होने पर: पहले बात करेंगे; विवाद होने पर: किसी भरोसेमंद तीसरे से पूछेंगे (नाम बताएँ): सरपंच रामलाल जी; गवाह: पड़ोसी गोपाल। इन बातों को उन्होंने जानबूझकर छोड़ा है: क्या कोई इसे रद्द कर सकता है? कितनी सूचना के साथ। अगर यह सही है तो अप्रूव दबाएँ। नहीं तो बदलाव माँगें।"
       },
       "answers": [
         {
@@ -98,8 +98,8 @@
     {
       "id": "lawyer",
       "title": "Land: recorded, with a strong lawyer warning",
-      "blurb": "Gawah records a land deal only after the seller reads a strong warning and confirms it. The buyer hears the warning too, and a brief is ready for a lawyer.",
-      "level": "casual",
+      "blurb": "Gawah records a land deal only after the seller reads a strong warning and confirms it. The buyer hears the warning too, and a brief is ready for a lawyer. A land deal also lifts the deal to the strictest level on its own, so its questions are skipped on purpose here.",
+      "level": "important",
       "a": {
         "name": "Anita",
         "lang": "en"
@@ -120,9 +120,35 @@
           "hi": "अनीता अपना ज़मीन का प्लॉट रवि को ₹5,00,000 में बेच रही हैं।"
         },
         "explainClip": "lawyer-explain",
-        "explain": "Anita ने आपके साथ यह सौदा दर्ज किया है। उनके अनुसार: रकम पाँच लाख रुपये। यह ज़मीन, फ्लैट या वसीयत जैसा सौदा है। इसके लिए वकील ज़रूरी है। गवाह सिर्फ़ कही गई बात दर्ज करता है; इससे सौदा वैध नहीं होता। अगर यह सही है तो अप्रूव दबाएँ। नहीं तो बदलाव माँगें।"
+        "explain": "Anita ने आपके साथ यह सौदा दर्ज किया है। उनके अनुसार: रकम पाँच लाख रुपये। इन बातों को उन्होंने जानबूझकर छोड़ा है: पैसे कब मिलेंगे? कितने दिन में; भुगतान कैसे होगा; देर से पैसे मिले तो क्या होगा; बाद में असहमति हुई तो पहले क्या करेंगे; क्या कोई इसे रद्द कर सकता है? कितनी सूचना के साथ; क्या कोई और मौजूद है जो इसकी पुष्टि कर सके? नाम बताएँ। यह ज़मीन, फ्लैट या वसीयत जैसा सौदा है। इसके लिए वकील ज़रूरी है। गवाह सिर्फ़ कही गई बात दर्ज करता है; इससे सौदा वैध नहीं होता। अगर यह सही है तो अप्रूव दबाएँ। नहीं तो बदलाव माँगें।"
       },
-      "ack": true
+      "ack": true,
+      "answers": [
+        {
+          "item": "when",
+          "skip": true
+        },
+        {
+          "item": "payment_mode",
+          "skip": true
+        },
+        {
+          "item": "late",
+          "skip": true
+        },
+        {
+          "item": "dispute",
+          "skip": true
+        },
+        {
+          "item": "cancel",
+          "skip": true
+        },
+        {
+          "item": "witness",
+          "skip": true
+        }
+      ]
     }
   ]
 }

@@ -9,7 +9,7 @@
 // Both are always stored, so a person can switch the display without touching a record.
 //
 // What the semver parts mean for a deal between two people:
-//   MAJOR  what someone owes changed: an amount, a day count or a quantity moved, or a term was removed
+//   MAJOR  what someone owes changed: an amount, what is paid back, who owes whom, a day count or a quantity moved, or a term was removed
 //   MINOR  a new term was added (say, a material that was not in the first deal)
 //   PATCH  only a due date moved
 
@@ -17,7 +17,7 @@ import { familyOf } from './extract.js';
 
 export const SCHEMES = ['semver', 'legal'];
 export const FIRST = '1.0.0';
-const MONEY_FIELDS = ['amount', 'daysWorked', 'quantity'];
+const MONEY_FIELDS = ['amount', 'daysWorked', 'quantity', 'repayAmount', 'creditor'];
 
 const byFamily = (terms) => new Map(terms.map((t) => [familyOf(t), t]));
 
@@ -32,7 +32,9 @@ export function diffTerms(before, after) {
       changes.push({ family, field: 'term', from: old.kind, to: null });
       continue;
     }
-    for (const field of [...MONEY_FIELDS, 'dueInDays', 'choice', 'text']) {
+    // When both sides have a real date, compare the dates. Days-from-now depends on the day it was said.
+    const dates = old.dueOn && now.dueOn;
+    for (const field of [...MONEY_FIELDS, dates ? 'dueOn' : 'dueInDays', 'choice', 'text']) {
       if ((old[field] ?? null) !== (now[field] ?? null)) changes.push({ family, field, from: old[field] ?? null, to: now[field] ?? null });
     }
   }

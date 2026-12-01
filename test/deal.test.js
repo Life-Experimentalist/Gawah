@@ -78,9 +78,9 @@ test('casual deal: A speaks, B sees it in English and hears it explained, both a
     assert.equal(sent.status, 'sent');
     const forB = (await c.call('GET', `/api/deals/${d.id}`, null, B)).body;
     assert.equal(forB.canApprove, true);
-    assert.match(forB.terms[0].text, /Credit ₹5,000, due in 30 days/);
+    assert.match(forB.terms[0].text, /Credit ₹5,000 \(Ramesh gave, Meera pays back\), due in 30 days/);
     assert.match(forB.explain, /^Ramesh recorded this deal with you\./);
-    assert.match(forB.explain, /five thousand rupees, due in thirty days/); // amounts are read as words
+    assert.match(forB.explain, /five thousand rupees \(Ramesh gave, Meera pays back\), due in thirty days/); // amounts are read as words
     assert.equal((await c.call('POST', `/api/deals/${d.id}/approve`, {}, A)).status, 400); // A already approved by sending
     const done = (await c.call('POST', `/api/deals/${d.id}/approve`, {}, B)).body;
     assert.equal(done.status, 'filed');
@@ -102,8 +102,12 @@ test('strictness decides which questions are asked, and a skip is recorded and s
       const s = (await say(c, A, d.id, 'Ramesh ko 800 rupaye roz dunga, 3 bori cement 1500')).body;
       return { d, s, ids: s.checklist.filter((i) => i.status === 'open').map((i) => i.id) };
     };
+    // Material is enough on its own to lift a casual deal to standard (src/escalation.js), and it is said so.
     const casual = await ids('casual');
-    assert.deepEqual(casual.ids, []);
+    assert.equal(casual.s.strictness, 'standard');
+    assert.equal(casual.s.escalations[0].from, 'casual');
+    assert.match(casual.s.escalations[0].reasons[0], /सामान या डिपॉज़िट/); // Ramesh reads Hindi
+    assert.deepEqual(casual.ids.sort(), ['handover', 'payment_mode', 'when']);
     const standard = await ids('standard');
     assert.deepEqual(standard.ids.sort(), ['handover', 'payment_mode', 'when']);
     const important = await ids('important');
@@ -175,6 +179,10 @@ test('land: Gawah records it only after the seller confirms a strong lawyer warn
     const acked = (await c.call('POST', `/api/deals/${d.id}/lawyer-ack`, {}, A)).body;
     assert.equal(acked.lawyer.acknowledged, true);
     assert.equal(acked.canSend, true);
+    // A land deal lifts the deal to the strictest level on its own, so its questions have to be answered or skipped first.
+    assert.equal(acked.strictness, 'important');
+    assert.equal((await c.call('POST', `/api/deals/${d.id}/send`, {}, A)).status, 422);
+    for (const i of acked.checklist.filter((x) => x.status === 'open')) await c.call('POST', `/api/deals/${d.id}/answer`, { item: i.id, skip: true }, A);
     assert.equal((await c.call('POST', `/api/deals/${d.id}/send`, {}, A)).status, 200);
     // The buyer sees the warning before approving, and the spoken explanation says it too.
     const forB = (await c.call('GET', `/api/deals/${d.id}`, null, B)).body;
@@ -398,7 +406,7 @@ test('an AI failure never blocks the deal: the rules summary is still there', as
     const s = (await say(c, A, d.id, 'Main Meera ko 5000 dunga')).body;
     assert.equal(s.translation, null);
     assert.equal(s.summary.ai, null);
-    assert.equal(s.summary.rulesEn[0], 'Credit ₹5,000');
+    assert.equal(s.summary.rulesEn[0], 'Credit ₹5,000 (Ramesh gave, Meera pays back)');
   } finally { c.close(); }
 });
 
@@ -454,9 +462,11 @@ test('lawyer rules: required vs recommended', () => {
 });
 
 test('checklist: nothing is asked for a plain casual deal, and answered items stay answered', () => {
-  const terms = [{ kind: 'credit', amount: 5000 }];
+  const terms = [{ kind: 'credit', amount: 5000, creditor: 'a', debtor: 'b' }];
   const open = (items) => items.filter((i) => i.status === 'open').map((i) => i.id);
   assert.deepEqual(open(buildChecklist({ level: 'casual', terms })), []);
+  // A loan with nobody named as the lender is the one thing asked, even on a casual deal.
+  assert.deepEqual(open(buildChecklist({ level: 'casual', terms: [{ kind: 'credit', amount: 5000 }] })), ['direction']);
   const std = buildChecklist({ level: 'standard', terms });
   assert.deepEqual(open(std), ['when', 'payment_mode']);
   const kept = buildChecklist({ level: 'standard', terms, previous: std.map((i) => (i.id === 'when' ? { ...i, status: 'waived' } : i)) });
@@ -487,7 +497,8 @@ test('evidence pack: lists hashes, approvals and the lawyer confirmation; only t
     await call('POST', '/api/connect', { to: A.person.id }, B);
     const d = JSON.parse((await call('POST', '/api/deals', { with: B.person.id, consent: true, strictness: 'casual' }, A)).text);
     await call('POST', `/api/deals/${d.id}/statement`, { text: 'Meri zameen 200000 mein Meera ko dunga', via: 'voice', audio: WAV.toString('base64'), mime: 'audio/wav' }, A);
-    await call('POST', `/api/deals/${d.id}/lawyer-ack`, {}, A);
+    const mid = JSON.parse((await call('POST', `/api/deals/${d.id}/lawyer-ack`, {}, A)).text);
+    for (const i of mid.checklist.filter((x) => x.status === 'open')) await call('POST', `/api/deals/${d.id}/answer`, { item: i.id, skip: true }, A);
     await call('POST', `/api/deals/${d.id}/send`, {}, A);
     await call('POST', `/api/deals/${d.id}/approve`, { via: 'tap' }, B);
     const sha = createHash('sha256').update(WAV).digest('hex');

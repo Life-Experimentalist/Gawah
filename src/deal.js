@@ -12,6 +12,7 @@
 
 import { createHash } from 'node:crypto';
 import { extractTerms, familyOf, parseCorrections } from './extract.js';
+import { escalationFor, higher, reasonText } from './escalation.js';
 import { LEVELS, applyAnswer, blocking, buildChecklist, clauseText } from './checklist.js';
 import { briefData, briefHtml, briefMarkdown, lawyerCheck, strongWarning, ACK_LABEL } from './lawyer.js';
 import { pick, LANGS, isLang } from './langs.js';
@@ -21,23 +22,60 @@ import { evidenceData, evidenceMarkdown } from './evidence.js';
 import { describeTerm, explainText } from './messages.js';
 import { bumpFor, diffTerms, labelFor } from './versioning.js';
 import { documentHtml } from './document.js';
+import { agreementOf, effectLines, questionResult, GLOSSARY } from './agreement.js';
 import { zip } from './zip.js';
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 const MAX_AUDIO = 25 * 1024 * 1024;
 
-/** A later statement replaces earlier terms of the same kind. Everything else stays. */
-export function mergeTerms(existing, incoming, pendingDue = null) {
+// What a replaced principal keeps: who owes whom, and what was said about the repayment.
+const CARRY = ['dir', 'creditor', 'debtor', 'repayFactor', 'givenOn', 'dueInDays', 'dueOn', 'dueSaid', 'dueApprox', 'dueMoonAt'];
+const isPrincipal = (t) => familyOf(t) === 'principal' && t.amount != null;
+const rupees = (n) => (Number.isInteger(n) && n > 0 ? n : null);
+
+/**
+ * A later statement replaces earlier terms of the same kind. Everything else stays.
+ * `refine` is what the statement said about the deal as a whole (src/extract.js): who gave the money, when it
+ * is due, "twice what I gave". It lands on the principal term, in this statement or an earlier one.
+ */
+export function mergeTerms(existing, incoming, pendingDue = null, refine = null) {
   const families = new Set(incoming.map(familyOf));
   const kept = existing.filter((t) => !families.has(familyOf(t)));
-  const merged = [...kept, ...incoming.map((t) => ({ ...t }))];
+  const merged = [...kept, ...incoming.map((t) => {
+    const old = existing.find((e) => familyOf(e) === familyOf(t));
+    const out = { ...t };
+    if (old && familyOf(t) === 'principal') for (const k of CARRY) if (out[k] == null && old[k] != null && !(k.startsWith('due') && out.dueInDays != null)) out[k] = old[k];
+    return out;
+  })];
   if (pendingDue != null) {
     // A due date with nothing to attach to goes to the first amount that has none. If every amount
     // already has one, the newest due date replaces the last (that is how an amendment changes it).
     const open = merged.find((t) => t.amount != null && t.dueInDays == null && t.kind !== 'advance');
     const target = open ?? [...merged].reverse().find((t) => t.amount != null && t.kind !== 'advance');
-    if (target) target.dueInDays = pendingDue;
+    if (target) { target.dueInDays = pendingDue; delete target.dueOn; delete target.dueSaid; delete target.dueApprox; delete target.dueMoonAt; }
+  }
+  const t = merged.find(isPrincipal);
+  if (refine && t) {
+    // Who owes whom. A weak reading ("he will pay me") is only used when the deal is plainly a loan.
+    if (refine.dir && ['credit', 'other'].includes(t.kind) && (refine.strong || t.kind === 'credit' || t.dir || t.creditor)) {
+      t.dir = refine.dir;
+      delete t.creditor; delete t.debtor;
+      if (t.kind === 'other' && refine.strong) t.kind = 'credit';
+    }
+    if (refine.factor != null) t.repayFactor = refine.factor;
+    if (refine.due) {
+      t.dueInDays = refine.due.days; t.dueOn = refine.due.on; t.dueSaid = refine.due.said;
+      if (refine.due.approx) { t.dueApprox = true; t.dueMoonAt = refine.due.moonAt; } else { delete t.dueApprox; delete t.dueMoonAt; }
+    }
+    if (refine.givenOn) t.givenOn = refine.givenOn;
+  }
+  // A repayment worked out from a multiple follows the amount, also when the amount is corrected later.
+  for (const x of merged) {
+    if (x.repayFactor != null && x.amount != null) {
+      const r = rupees(x.amount * x.repayFactor);
+      if (r != null) x.repayAmount = r; else delete x.repayAmount;
+    }
   }
   return merged;
 }
@@ -82,6 +120,8 @@ export class DealStore {
     return d;
   }
 
+  #names(d) { return Object.fromEntries(d.parties.map((p) => [p.id, p.name])); }
+
   #actor(d, personId) {
     const me = d.parties.find((p) => p.id === personId);
     if (!me) throw fail('This deal is not yours.', 403);
@@ -101,6 +141,7 @@ export class DealStore {
     }
     let terms = [];
     let amendsId = null;
+    let earlier = null;
     if (amends != null) {
       const rec = this.records.get(Number(amends));
       if (!rec) throw fail('That record does not exist.', 404);
@@ -111,23 +152,45 @@ export class DealStore {
       if (this.demoOnly && !rec.demo) throw fail('On this public copy only demo records can be amended.', 403);
       terms = rec.terms.filter((t) => t.kind !== 'clause' || t.key).map((t) => ({ ...t }));
       amendsId = rec.id;
+      // An amendment is at least as careful as the record it changes.
+      if (rec.strictness && LEVELS.includes(rec.strictness)) { const floor = higher(level, rec.strictness); if (floor !== level) { earlier = { from: level, to: floor, reasons: [{ id: 'earlier', level: floor, n: floor }], at: this.now().toISOString() }; level = floor; } }
     }
     const a = this.people.publicOf(by);
     const b = this.people.publicOf(withId);
     const d = {
       id: this.nextId++, createdAt: this.now().toISOString(), by, strictness: level, levelBy: this.people.hostOf(by, withId), demo, amends: amendsId,
       parties: [a, b], consent: { recording: { by, at: this.now().toISOString() } },
-      status: 'draft', utterances: [], clips: [], terms, flags: [], translation: null, ai: { summary: null, extra: [] },
+      escalations: earlier ? [earlier] : [], status: 'draft', utterances: [], clips: [], terms, flags: [], translation: null, ai: { summary: null, extra: [] },
       checklist: [], lawyer: { level: 'none', reasons: [] }, lawyerAck: null, approvals: {}, note: null, record: null, rev: 1,
     };
     this.#refresh(d);
     return this.#save(d);
   }
 
+  /** "speaker_lent" is about whoever spoke. Turn it into the two people, so the record says who owes whom by name. */
+  #resolveDirections(d) {
+    const speaker = d.by;
+    const other = d.parties.find((p) => p.id !== speaker)?.id;
+    for (const t of d.terms) {
+      if (!t.dir) continue;
+      const lent = t.dir === 'speaker_lent';
+      t.creditor = lent ? speaker : other;
+      t.debtor = lent ? other : speaker;
+      delete t.dir;
+    }
+  }
+
   /** Rebuild everything that is computed from the words and the answers. */
   #refresh(d) {
     d.checklist = buildChecklist({ level: d.strictness, terms: d.terms, flags: d.flags, previous: d.checklist, extra: d.ai.extra });
     d.lawyer = lawyerCheck({ text: d.utterances.map((u) => u.text).join(' '), terms: d.terms, policy: this.policy });
+    // The details can raise how careful the deal has to be. They never lower it.
+    const up = escalationFor({ terms: d.terms, lawyer: d.lawyer, policy: this.policy, current: d.strictness });
+    if (up) {
+      (d.escalations ??= []).push({ from: d.strictness, to: up.level, reasons: up.reasons, at: this.now().toISOString() });
+      d.strictness = up.level;
+      d.checklist = buildChecklist({ level: d.strictness, terms: d.terms, flags: d.flags, previous: d.checklist, extra: d.ai.extra });
+    }
     // The confirmation covers exactly the reasons it was given for. If the words change and a different
     // reason appears, or the reason goes away, it has to be given again.
     if (d.lawyerAck && d.lawyerAck.reasons.join() !== strongIds(d.lawyer).join()) d.lawyerAck = null;
@@ -171,6 +234,7 @@ export class DealStore {
     }
     if (!said) throw fail('Nothing was heard. Try again, or type it.');
     if (said.length > 4000) throw fail('That is too long for one go. Say it in parts.');
+    const before = d.terms.map((t) => ({ ...t }));
     // `lang` is the language the words were spoken in, when the writing settles it. Otherwise it stays the
     // speaker's screen language as a label only, and `detected` is false: nothing here claims to know.
     const heard = detectSpoken(said);
@@ -178,8 +242,10 @@ export class DealStore {
     // "30 nahi, 45": a correction changes the numbers already there. It is not a new term.
     const corrected = applyCorrections(d.terms, said);
     const isCorrection = JSON.stringify(corrected) !== JSON.stringify(d.terms);
-    const found = isCorrection ? { terms: [], flags: [], pendingDue: null } : extractTerms(said);
-    d.terms = mergeTerms(corrected, found.terms, found.pendingDue);
+    const found = isCorrection ? { terms: [], flags: [], pendingDue: null, refine: null } : extractTerms(said, { now: this.now() });
+    d.terms = mergeTerms(corrected, found.terms, found.pendingDue, found.refine);
+    this.#resolveDirections(d);
+    d.utterances.at(-1).effect = effectLines(before, d.terms, this.#names(d));
     // Flags are numbers the rules could not place. They stay until the person says what they were.
     d.flags = [...d.flags, ...found.flags.filter((f) => !d.flags.some((x) => x.value === f.value))];
     this.#refresh(d);
@@ -237,6 +303,7 @@ export class DealStore {
     if (!item) throw fail('That question is not on the list.', 404);
     const { terms, status } = applyAnswer(item, answer, d.terms);
     d.terms = terms;
+    this.#resolveDirections(d);
     if (item.key === 'flag' || item.ai || item.id === 'amount') d.flags = d.flags.filter((f) => `flag:${f.value}` !== item.id);
     this.#refresh(d);
     const now = d.checklist.find((i) => i.id === itemId);
@@ -296,6 +363,7 @@ export class DealStore {
       parties: d.parties.map((p) => ({ id: p.id, name: p.name, lang: p.lang })),
       terms: d.terms.map(({ source, ...t }) => t),
       strictness: d.strictness,
+      ...(d.escalations?.length ? { escalations: d.escalations.map((e) => ({ from: e.from, to: e.to, at: e.at, reasons: e.reasons.map((r) => r.id) })) } : {}),
       statements: d.utterances.map((u) => ({ by: u.by, lang: u.lang, text: u.text, via: u.via, at: u.at, audio: u.clip })),
       questions: d.checklist.map((i) => ({ id: i.id, status: i.status })),
       lawyer: d.lawyer.level === 'none' ? undefined : { level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => r.id), ...(d.lawyerAck ? { acknowledged: { by: d.lawyerAck.by, at: d.lawyerAck.at } } : {}) },
@@ -345,17 +413,19 @@ export class DealStore {
     const skipped = d.checklist.filter((i) => i.status === 'waived').map((i) => pick(i.q, lang));
     const q = (i) => ({ ...i, q: pick(i.q, lang), choices: i.choices?.map((c) => ({ id: c.id, label: pick(c, lang) })) ?? null });
     const rec = d.record ? this.records.get(d.record.id) : null;
-    const show = (t) => describeTerm(t, lang);
+    const names = this.#names(d);
+    const show = (t) => describeTerm(t, lang, false, names);
     const needsLawyer = d.lawyer.level;
     return {
+      escalations: (d.escalations ?? []).map((e) => ({ from: e.from, to: e.to, at: e.at, reasons: e.reasons.map((r) => reasonText(r, lang)) })),
       id: d.id, rev: d.rev, status: d.status, strictness: d.strictness, levelBy: d.levelBy ? d.parties.find((p) => p.id === d.levelBy)?.name ?? null : null, createdAt: d.createdAt, demo: d.demo, amends: d.amends,
       me, other, initiator, starter: first,
       consent: d.consent,
-      terms: d.terms.map((t) => ({ kind: t.kind, text: show(t), en: describeTerm(t, 'en'), ...(lang !== 'en' ? { mine: show(t) } : {}) })),
-      termsEn: d.terms.map((t) => describeTerm(t, 'en')),
+      terms: d.terms.map((t) => ({ kind: t.kind, text: show(t), en: describeTerm(t, 'en', false, names), ...(lang !== 'en' ? { mine: show(t) } : {}) })),
+      termsEn: d.terms.map((t) => describeTerm(t, 'en', false, names)),
       summary: {
         rules: d.terms.map(show),
-        rulesEn: d.terms.map((t) => describeTerm(t, 'en')),
+        rulesEn: d.terms.map((t) => describeTerm(t, 'en', false, names)),
         ai: d.ai.summary ? { mine: d.ai.summary[lang] ?? null, en: d.ai.summary.en ?? null, provider: d.ai.summary.provider } : null,
       },
       statements: d.utterances.map((u) => ({ by: d.parties.find((p) => p.id === u.by)?.name, mine: u.by === personId, lang: u.lang, detected: Boolean(u.detected), mixed: Boolean(u.mixed), text: u.text, via: u.via, at: u.at, clip: u.clip ?? null, provider: u.provider ?? null })),
@@ -370,7 +440,7 @@ export class DealStore {
       note: d.note ? { ...d.note, name: d.parties.find((p) => p.id === d.note.by)?.name } : null,
       record: d.record ? { ...d.record, label: labelFor(rec ?? d.record, 'semver'), createdAt: rec?.createdAt, prevHash: rec?.prevHash } : null,
       clips: d.clips.map((c) => ({ sha256: c.sha256, bytes: c.bytes, by: c.by, kind: c.kind, at: c.at, mine: c.by === personId, byName: d.parties.find((p) => p.id === c.by)?.name })),
-      explain: explainText({ lang, from: first.name, terms: plain, clauses: d.terms.filter((t) => t.kind === 'clause').map((t) => clauseText(t, lang)), skipped, amends: d.amends != null, lawyer: needsLawyer }),
+      explain: explainText({ lang, from: first.name, terms: plain, clauses: d.terms.filter((t) => t.kind === 'clause').map((t) => clauseText(t, lang)), skipped, amends: d.amends != null, lawyer: needsLawyer, names }),
       canSend: initiator && d.status === 'draft' && d.lawyer.level !== 'required' && (d.lawyer.level !== 'strong' || !!d.lawyerAck),
       canApprove: !initiator && d.status === 'sent',
     };
@@ -388,7 +458,7 @@ export class DealStore {
     return {
       explain: explainText({
         lang: 'en', from: first.name, terms: plain, clauses: d.terms.filter((t) => t.kind === 'clause').map((t) => clauseText(t, 'en')),
-        skipped, amends: d.amends != null, lawyer: d.lawyer.level, written: true,
+        skipped, amends: d.amends != null, lawyer: d.lawyer.level, written: true, names: this.#names(d),
       }),
       ...(d.lawyer.level === 'strong' ? { warning: strongWarning(strongIds(d.lawyer), 'en'), ackLabel: pick(ACK_LABEL, 'en') } : {}),
       questions: d.checklist.map((i) => ({ id: i.id, text: pick(i.q, 'en') })),
@@ -416,7 +486,7 @@ export class DealStore {
       return {
         id: latest.id, chainId: latest.chainId ?? latest.id, label: labelFor(latest, scheme), semver: latest.semver, version: latest.version ?? 1,
         versions: rows.map((r) => ({ id: r.id, label: labelFor(r, scheme), at: r.createdAt, bump: r.bump ?? null, changes: r.changes ?? [] })),
-        terms: latest.terms.map((t) => describeTerm(t, lang)), at: latest.createdAt, demo: !!latest.demo, hash: latest.hash,
+        terms: latest.terms.map((t) => describeTerm(t, lang, false, Object.fromEntries((latest.parties ?? []).map((p) => [p.id, p.name])))), at: latest.createdAt, demo: !!latest.demo, hash: latest.hash,
         audio: (latest.evidence ?? []).length, dealId: latest.dealId ?? null,
       };
     }).sort((x, y) => y.id - x.id);
@@ -447,12 +517,15 @@ export class DealStore {
       levelBy: d.levelBy ? name(d.levelBy) : null,
       parties: d.parties.map((p) => ({
         name: p.name, lang: p.lang,
-        terms: d.terms.map((t) => describeTerm(t, L(p))),
-        explain: explainText({ lang: L(p), from: first.name, terms: plain, clauses: clauses(L(p)), skipped: skipped(L(p)), amends: d.amends != null, lawyer: d.lawyer.level }),
+        terms: d.terms.map((t) => describeTerm(t, L(p), false, this.#names(d))),
+        explain: explainText({ lang: L(p), from: first.name, terms: plain, clauses: clauses(L(p)), skipped: skipped(L(p)), amends: d.amends != null, lawyer: d.lawyer.level, names: this.#names(d) }),
       })),
-      termsEn: d.terms.map((t) => describeTerm(t, 'en')),
-      statements: d.utterances.map((u) => ({ by: name(u.by), at: u.at, via: u.via, lang: u.lang, text: u.text, audio: u.clip ?? null })),
-      questions: d.checklist.map((i) => ({ q: pick(i.q, 'en'), status: i.status === 'fixed' ? 'answered' : i.status === 'waived' ? 'skipped' : 'not answered' })),
+      termsEn: d.terms.map((t) => describeTerm(t, 'en', false, this.#names(d))),
+      agreement: agreementOf(d, name).sentences,
+      escalations: (d.escalations ?? []).map((e) => ({ at: e.at, from: e.from, to: e.to, because: e.reasons.map((r) => reasonText(r, 'en')) })),
+      glossary: GLOSSARY,
+      statements: d.utterances.map((u) => ({ by: name(u.by), at: u.at, via: u.via, lang: u.lang, text: u.text, effect: u.effect ?? [], audio: u.clip ?? null })),
+      questions: d.checklist.map((i) => ({ q: pick(i.q, 'en'), status: questionResult(i, this.#names(d)) })),
       approvals: Object.entries(d.approvals).map(([id, a]) => ({ by: name(id), at: a.at, via: a.via, audio: a.clip ?? null })),
       consent: d.consent?.recording ? { by: name(d.consent.recording.by), at: d.consent.recording.at } : null,
       lawyer: d.lawyer.level === 'none' ? null : { level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => r.en), confirmed: d.lawyerAck ? { by: name(d.lawyerAck.by), at: d.lawyerAck.at } : null },

@@ -4,7 +4,7 @@ A witness for spoken deals. Two people meet, one speaks the deal, the other hear
 
 It is a shared record, not a legal contract.
 
-**Try it:** https://gawah.vkrishna04.me. This is a demo-only copy: it plays scripted conversations, nothing real is stored, and it may restart and forget them. The code for it is in [`worker/`](worker/).
+**Try it:** https://gawah.vkrishna04.me (or a private demo-only copy of your own at https://gawah.vkrishna04.me/playground, which makes a small random link that expires after three days). This is a demo-only copy: it plays scripted conversations, nothing real is stored, and it may restart and forget them. The code for it is in [`worker/`](worker/).
 
 ## How it works
 
@@ -76,7 +76,9 @@ docker compose -f docker-compose.yml -f docker-compose.keys.yml up --build
 
 Open http://localhost:3000/app. The microphone works on `localhost` or over https only. Use earphones for Talk live, or the phone's speaker will be heard as the person speaking. Set `GEMINI_KEYS_PATH` to read the keys from another file. Keys are mounted read-only and are never printed. Do not use this for a public copy: it turns `DEMO_ONLY` off.
 
-For a phone, add https (the phone's microphone needs it):
+To try Talk live on a phone **without a tunnel**, see [docs/PHONE-TEST.md](docs/PHONE-TEST.md): on the laptop itself, or on an Android phone over a USB cable with `adb reverse`. Neither needs https or an outside link.
+
+For a phone with a web address instead, add https (the phone's microphone needs it):
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.keys.yml -f docker-compose.https.yml up --build
@@ -100,6 +102,8 @@ Node 26 (the current LTS) or newer. Node 24 also works.
 - `/` the two-phone stage. Pick a story and press **Play this story**: a loan with scan, history, amendment; a large loan where every question is closed; a land sale that needs a lawyer. The spoken lines are prepared voice clips (made with Piper, MIT licence) and are marked `demo` on the deal. The recording, rules, approvals, sealing and ledger are the real code. You can also tap either phone yourself.
 - `/app` the app. On a phone it is one screen at a time. In a window 1024 px wide or more it is a desktop layout: people and your code on the left, the deal on the right with its details (parties, approvals, recordings, seal). Register, show your QR or scan someone's, speak with the real microphone (needs https or localhost).
 - **How careful** (casual, standard, important) is picked by the person who showed their code, and the person who scanned sees it and follows it. This is only so one person sets it and the flow stays simple. It gives neither side any say over the terms.
+- **It reads between the sentences.** "Tomorrow", "day after tomorrow", "next Monday", "15 December", "5 tarikh" and "next full moon" become real dates in India time, counted from when they were said. Who gave the money and who pays it back is worked out from words like "I gave him" or "he will pay me" (and asked once if the words do not say). "Twice of what I paid" takes the amount from the earlier sentence and works out the repayment. A later sentence can change an earlier date ("instead of tomorrow, day after"). All of it is fixed rules, shown to both people, and a full-moon date is marked as astronomical, which can differ by a day from a calendar.
+- **How careful only goes up.** If the amount is ₹10,000 or more, the date is more than 30 days away, more is to be paid back than was given, material or a deposit is involved, or a lawyer warning applies, the deal rises to standard or important on its own, and both people are told why. The limits are starting values in `src/config.js`, not advice. It never goes down, and an amendment is at least as careful as the record it changes.
 - **Deal document.** Each deal has a page you can read and print (terms in each person's language, what each was told, what was said, approvals, seal) and a zip with that page, the recordings, the evidence pack and a hash list (`sha256sum -c SHA256SUMS.txt`). Only the two people can download them. It is a record of what was said, not a contract.
 - `/ledger` every sealed record, its versions, a chain check and a balance.
 

@@ -4,6 +4,8 @@
 // returned as a flag, never guessed. The read-back step is the safety net.
 
 import { normalizeNumbers } from './numbers.js';
+import { dueOf, findWhens, withoutWhens } from './when.js';
+import { readDirection, readReference, without } from './infer.js';
 
 export const KINDS = ['credit', 'daily_rate', 'advance', 'material', 'days_worked', 'deposit', 'wage', 'other'];
 
@@ -75,10 +77,28 @@ function classifyNumbers(seg) {
 const PRINCIPAL_KINDS = new Set(['credit', 'wage', 'deposit', 'other']);
 
 /**
- * @returns {{terms: object[], pendingDue: number|null, flags: object[], normalized: string}}
+ * Read one spoken or typed statement.
+ * `now` (a Date) lets a phrase like "tomorrow" or "next full moon" become a real date; without it dates are left alone.
+ * What the statement says about the deal as a whole (who gave the money, the date it is due, "twice what I gave")
+ * comes back in `refine`, to be put on the right term by mergeTerms, because it may be said in a different sentence from the amount.
+ * @returns {{terms: object[], pendingDue: number|null, flags: object[], normalized: string, refine: object|null}}
  */
-export function extractTerms(text) {
-  const normalized = normalizeNumbers(text);
+export function extractTerms(text, { now = null } = {}) {
+  let raw = String(text ?? '');
+  const refine = {};
+  const direction = readDirection(raw);
+  if (direction) Object.assign(refine, { dir: direction.dir, strong: direction.strong });
+  if (now) {
+    const whens = findWhens(raw, now);
+    const due = dueOf(whens);
+    if (due) refine.due = { on: due.on, days: due.days, said: due.phrase, approx: Boolean(due.approx), ambiguous: Boolean(due.ambiguous), ...(due.moonAt ? { moonAt: due.moonAt } : {}) };
+    const given = whens.find((w) => w.role === 'given');
+    if (given) refine.givenOn = given.on;
+    raw = withoutWhens(raw, whens);
+  }
+  const ref = readReference(raw);
+  if (ref) { refine.factor = ref.factor; raw = without(raw, ref); }
+  const normalized = normalizeNumbers(raw);
   const terms = [];
   const flags = [];
   const extra = [];
@@ -126,7 +146,7 @@ export function extractTerms(text) {
     }
   }
   terms.push(...extra);
-  return { terms, pendingDue, flags, normalized };
+  return { terms, pendingDue, flags, normalized, refine: Object.keys(refine).length ? refine : null };
 }
 
 /** "30 nahi, 45 din" -> [{from: 30, to: 45}] */

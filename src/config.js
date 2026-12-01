@@ -49,6 +49,11 @@ export function loadConfig(env = process.env) {
       maxRetries: num(env.MAX_RETRIES, 2),
       voiceRequiredAbove: num(env.VOICE_REQUIRED_ABOVE, 500),
       escalateAbove: num(env.ESCALATE_ABOVE, 500000),
+      // When the details raise a deal to a stricter level on their own (src/escalation.js). My starting values: change them for your users.
+      escalateStandardFrom: num(env.ESCALATE_STANDARD_FROM, 10000),
+      escalateImportantFrom: num(env.ESCALATE_IMPORTANT_FROM, 100000),
+      escalateDueDays: num(env.ESCALATE_DUE_DAYS, 30),
+      escalateDueDaysImportant: num(env.ESCALATE_DUE_DAYS_IMPORTANT, 180),
     },
   };
 }

@@ -248,6 +248,8 @@ export function parseNumbers(text) {
       cur.last = 'mult';
       cur.used = true;
       cur.e = i;
+    } else if (low === 'and' && cur && cur.last === 'mult' && smallValue(toks[i + 1]?.low) != null) {
+      // "two hundred and fifty": the "and" joins the number. It is not a break between two numbers.
     } else {
       flush();
     }

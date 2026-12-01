@@ -60,18 +60,22 @@ audio{height:32px;max-width:100%}
 <div class="stamp${sealed ? '' : ' open'}">${sealed ? `SEALED · record #${esc(d.record.id)} · version ${esc(d.record.version)}` : 'NOT SEALED YET · waiting for both approvals'}</div>
 <div class="note">This is a record of what was said and approved in Gawah. It is <strong>not a contract</strong>, it is not legal advice, and a tap or a spoken yes in Gawah is not an electronic signature. Some deals (land, a flat, a will) need a written, registered document and a lawyer.</div>
 
-<h2>The deal</h2>
+<h2>The agreement, in plain words</h2>
+<div class="card">${d.agreement.length ? `<ul class="terms">${d.agreement.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>No terms were recorded.</p>'}<p class="sub">Worked out by fixed rules from what was said. Dates are in India time. A date marked "around" comes from astronomy and a calendar may differ by a day. Read the statements below in order: a later one can change an earlier one.</p></div>
+
+<h2>The deal, as each person reads it</h2>
 <div class="card">
 ${rows(d.parties, (p) => `<p class="who">${esc(p.name)} reads it in ${esc(langName(p.lang))}</p><ul class="terms" lang="${esc(p.lang)}">${p.terms.map((t) => `<li>${esc(t)}</li>`).join('') || '<li>No terms were found.</li>'}</ul>`)}
 ${!d.parties.some((p) => p.lang === 'en') ? `<p class="who">In English</p><ul class="terms" lang="en">${d.termsEn.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
 </div>
 <p class="sub">How careful: <strong>${esc(LEVEL[d.level] ?? d.level)}</strong>${d.levelBy ? `, picked by ${esc(d.levelBy)} (who showed their code first, so there is one person to set it; it favours nobody)` : ''}.</p>
+${(d.escalations ?? []).map((e) => `<p class="sub">It went up from ${esc(e.from)} to ${esc(e.to)} on its own: ${esc(e.because.join(' '))}</p>`).join('')}
 
 <h2>What each person was told before approving</h2>
 ${rows(d.parties, (p) => `<div class="card" lang="${esc(p.lang)}"><p class="who">${esc(p.name)} · ${esc(langName(p.lang))}</p><p class="say">${esc(p.explain)}</p></div>`)}
 
 <h2>What was said</h2>
-${d.statements.length ? `<div class="card">${rows(d.statements, (s) => `<div style="padding:.4rem 0;border-bottom:1px solid var(--rule)"><p class="who">${esc(s.by)} · ${esc(when(s.at))} · ${esc(s.via)} · ${esc(langName(s.lang))}</p><p class="say" lang="${esc(s.lang)}">“${esc(s.text)}”</p>${player(s.audio)}</div>`)}</div>` : '<p>Nothing was said.</p>'}
+${d.statements.length ? `<div class="card">${rows(d.statements, (s) => `<div style="padding:.4rem 0;border-bottom:1px solid var(--rule)"><p class="who">${esc(s.by)} · ${esc(when(s.at))} · ${esc(s.via)} · ${esc(langName(s.lang))}</p><p class="say" lang="${esc(s.lang)}">“${esc(s.text)}”</p>${(s.effect ?? []).length ? `<ul class="who">${s.effect.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${player(s.audio)}</div>`)}</div>` : '<p>Nothing was said.</p>'}
 
 <h2>Questions Gawah asked</h2>
 ${d.questions.length ? `<table><tr><th>Question</th><th>Result</th></tr>${rows(d.questions, (q) => `<tr><td>${esc(q.q)}</td><td>${esc(q.status)}</td></tr>`)}</table>` : '<p>None for this level.</p>'}
@@ -89,5 +93,7 @@ ${sealed ? `<div class="card"><p>Record #${esc(d.record.id)}, version ${esc(d.re
 <p class="sub">The seal covers the terms, the exact words, the approvals and the recording hashes. Each seal includes the one before it, so changing anything changes every later seal. Compute the SHA-256 of a recording and compare it with the table above. A sealed record is never edited: a change is a new record that says which one it replaces.</p>` : '<p>Sealed once both people have approved.</p>'}
 
 <p class="sub" style="margin-top:2rem">Not shown here: which phone or browser made the recording, or proof of who was speaking. Gawah tells people apart by a key on each phone, which is not an identity check. A court may ask for more (for example a certificate under section 63(4) of the Bharatiya Sakshya Adhiniyam, 2023). Ask a lawyer.</p>
+<h2>Words used here</h2>
+<ul>${rows(d.glossary ?? [], ([t, m]) => `<li><strong>${esc(t)}</strong>: ${esc(m)}</li>`)}</ul>
 </main></body></html>`;
 }
