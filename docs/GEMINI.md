@@ -8,6 +8,16 @@ Status: **design, not tested.** No Gemini key has been used with this code yet. 
 - Gemini can already be the only provider: set `AI_PROVIDER=gemini` and `GEMINI_API_KEYS`. It then does speech to text, translation, summaries and spoken explanations. Everything else is rules.
 - Providers sit behind one small interface in `src/providers.js` (`stt.transcribe`, `llm.translate`, `llm.summarize`, `llm.extraQuestions`, `tts.speak`). Another model is a new entry that returns the same shapes. Tests use stand-ins.
 
+## Models in use
+
+| Job | Model | Status |
+|---|---|---|
+| Hear a statement (auto language, code-switching) | `gemini-3.5-transcribe` via the Interactions API | Request shape tested against mocks only. The inline-audio field is unconfirmed; falls back to `generateContent` if the call fails. |
+| Speak the explanation | `gemini-3.8-flash-tts`, or `gemini-3.8-flash-lite-tts` as the cheaper option | Not yet run against the real service. |
+| Live voice and translation | `gemini-3.5-live-translate-preview` | Not built. The Live layer is in `docs/PS03_FIT.md`. |
+
+`src/config.js` holds the model names; change them there. 13 of the machine-tier languages are listen-only: the transcribe model lists them but the speech table does not.
+
 ## Tools for any assistant (MCP)
 
 `POST /mcp` serves Gawah's fixed rules as three tools: `read_terms`, `lawyer_check` and `say_amount` (`src/tools.js`). It holds no deals, people or keys, so it is safe to leave open. Gemini's SDKs can call a remote MCP server (an experimental feature, tools only), and so can other assistants, which is how a person on one assistant and a person on another can use the same rules. The same three tool definitions are what a Gemini Live session would be given as function declarations. Tested against a stand-in client only; not yet called by Gemini.

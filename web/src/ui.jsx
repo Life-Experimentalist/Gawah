@@ -1,38 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
 import { Badge, Button } from '@cloudflare/kumo';
-import { CaretLeft } from '@phosphor-icons/react';
+import { CaretLeft, Clock } from '@phosphor-icons/react';
 import QRCode from 'qrcode';
 
 /** A phone screen: header with back, scrolling body, and an optional pinned footer. */
 export function Screen({ title, sub, onBack, right, children, footer, lang }) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-kumo-canvas" lang={lang}>
-      <header className="flex items-center gap-2 border-b border-kumo-line bg-kumo-base px-3 py-2.5">
-        {onBack && <Button size="sm" shape="square" variant="ghost" aria-label="Back" onClick={onBack} icon={<CaretLeft />} />}
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[15px] font-semibold leading-tight">{title}</h1>
-          {sub && <p className="truncate text-xs text-kumo-subtle">{sub}</p>}
+      <header className="flex items-center gap-2 border-b-2 border-kumo-contrast bg-kumo-base px-3 py-3">
+        {onBack && <Button size="lg" shape="square" variant="ghost" aria-label="Back" onClick={onBack} icon={<CaretLeft weight="bold" />} />}
+        <div className="min-w-0 flex-1 pl-1">
+          <h1 className="truncate text-[22px] leading-tight">{title}</h1>
+          {sub && <p className="truncate text-sm text-kumo-subtle">{sub}</p>}
         </div>
         {right}
       </header>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3.5 py-3.5">{children}</div>
-      {footer && <footer className="border-t border-kumo-line bg-kumo-base px-3.5 py-3">{footer}</footer>}
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">{children}</div>
+      {footer && <footer className="border-t border-kumo-line bg-kumo-base px-4 pb-[max(.9rem,env(safe-area-inset-bottom))] pt-3">{footer}</footer>}
     </div>
   );
 }
 
 export const Avatar = ({ name, size = 40 }) => (
-  <span aria-hidden style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center rounded-full bg-kumo-contrast text-sm font-semibold text-kumo-inverse">{String(name ?? '?').trim().slice(0, 1).toUpperCase()}</span>
+  <span aria-hidden style={{ width: size, height: size }} className="serif flex shrink-0 items-center justify-center rounded-full bg-kumo-contrast text-lg text-kumo-inverse">{String(name ?? '?').trim().slice(0, 1).toUpperCase()}</span>
 );
 
-export const Card = ({ className = '', children, ...p }) => <div className={`rounded-xl border border-kumo-line bg-kumo-base p-3.5 ${className}`} {...p}>{children}</div>;
-export const Label = ({ children }) => <p className="mb-1.5 text-xs font-medium text-kumo-subtle">{children}</p>;
+export const Card = ({ className = '', children, ...p }) => <div className={`slip p-4 ${className}`} {...p}>{children}</div>;
+export const Label = ({ children }) => <p className="mb-2 text-[13px] font-semibold text-kumo-subtle">{children}</p>;
 
 export function useQr(text, width = 320) {
   const [src, setSrc] = useState('');
   useEffect(() => {
     let live = true;
-    if (text) QRCode.toDataURL(text, { margin: 1, width, color: { dark: '#111827', light: '#ffffff' } }).then((u) => live && setSrc(u));
+    if (text) QRCode.toDataURL(text, { margin: 1, width, color: { dark: '#1b2a38', light: '#ffffff' } }).then((u) => live && setSrc(u));
     return () => { live = false; };
   }, [text, width]);
   return src;
@@ -56,7 +56,7 @@ export function Wave({ active, level, bars = 30 }) {
 }
 
 export const StatusBadge = ({ status, t }) => {
-  const map = { draft: ['neutral', t('draft')], sent: ['info', '…'], filed: ['success', t('sealed')], cancelled: ['neutral', '×'] };
+  const map = { draft: ['neutral', t('draft')], sent: ['info', <Clock key="c" weight="bold" aria-hidden />], filed: ['success', t('sealed')], cancelled: ['neutral', '×'] };
   const [variant, label] = map[status] ?? ['neutral', status];
   return <Badge variant={variant}>{label}</Badge>;
 };

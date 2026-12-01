@@ -22,14 +22,16 @@ export const LANGUAGES = {
 };
 
 
-// Languages Gemini can speak, from Google's Gemini-TTS language table (87 locales, read 1 December 2026).
+// Languages Gemini can speak, from Google's Gemini-TTS language table (87 locales, read 1 December 2026), plus the
+// languages its transcription model can hear that the speech table does not list (the transcribe page, read the same day).
 // Regional variants are folded into one id. `speech` is Google's launch label for that locale: 'ga' or
-// 'preview'. This says a voice exists. It says nothing about how well Gawah's deal wording survives
+// 'preview'. 'hear' means the transcription model lists the language but the speech table does not: Gemini can
+// listen and translate, and the explanation is spoken by the phone's own voice if it has one. This says a voice exists. It says nothing about how well Gawah's deal wording survives
 // translation into the language; that has not been measured for any language here.
-// [id, English name, native name or null, Gemini's BCP-47 code, 'ga' | 'preview', script or null]
+// [id, English name, native name or null, Gemini's BCP-47 code, 'ga' | 'preview' | 'hear', script or null]
 const MACHINE = [
   ['ar', 'Arabic', 'العربية', 'ar-EG', 'ga', 'Arabic'],
-  ['bn', 'Bangla', 'বাংলা', 'bn-BD', 'ga', 'Bengali'],
+  ['bn', 'Bangla', 'বাংলা', 'bn-IN', 'ga', 'Bengali'],
   ['nl', 'Dutch', 'Nederlands', 'nl-NL', 'ga', null],
   ['fr', 'French', 'Français', 'fr-FR', 'ga', null],
   ['de', 'German', 'Deutsch', 'de-DE', 'ga', null],
@@ -59,7 +61,7 @@ const MACHINE = [
   ['my', 'Burmese', 'မြန်မာ', 'my-MM', 'preview', 'Myanmar'],
   ['ca', 'Catalan', 'Català', 'ca-ES', 'preview', null],
   ['ceb', 'Cebuano', 'Cebuano', 'ceb-PH', 'preview', null],
-  ['zh', 'Chinese (Mandarin)', '中文', 'cmn-CN', 'preview', 'Simplified Chinese'],
+  ['zh', 'Chinese (Mandarin)', '中文', 'cmn-Hans-CN', 'preview', 'Simplified Chinese'],
   ['hr', 'Croatian', 'Hrvatski', 'hr-HR', 'preview', null],
   ['cs', 'Czech', 'Čeština', 'cs-CZ', 'preview', null],
   ['da', 'Danish', 'Dansk', 'da-DK', 'preview', null],
@@ -101,6 +103,19 @@ const MACHINE = [
   ['sw', 'Swahili', 'Kiswahili', 'sw-KE', 'preview', null],
   ['sv', 'Swedish', 'Svenska', 'sv-SE', 'preview', null],
   ['ur', 'Urdu', 'اردو', 'ur-PK', 'preview', 'Arabic'],
+  ['as', 'Assamese', 'অসমীয়া', 'as-IN', 'hear', 'Bengali'],
+  ['bs', 'Bosnian', 'Bosanski', 'bs-BA', 'hear', null],
+  ['yue', 'Cantonese', '粵語', 'yue-Hant-HK', 'hear', 'Traditional Chinese'],
+  ['km', 'Khmer', 'ខ្មែរ', 'km-KH', 'hear', 'Khmer'],
+  ['ha', 'Hausa', 'Hausa', 'ha-NG', 'hear', null],
+  ['kea', 'Kabuverdianu', 'Kabuverdianu', 'kea-CV', 'hear', null],
+  ['kk', 'Kazakh', 'Қазақша', 'kk-KZ', 'hear', 'Cyrillic'],
+  ['ky', 'Kyrgyz', 'Кыргызча', 'ky-KG', 'hear', 'Cyrillic'],
+  ['ln', 'Lingala', 'Lingála', 'ln-CD', 'hear', null],
+  ['mt', 'Maltese', 'Malti', 'mt-MT', 'hear', null],
+  ['rup', 'Aromanian', 'Armãneashti', 'rup-BG', 'hear', null],
+  ['tg', 'Tajik', 'Тоҷикӣ', 'tg-TJ', 'hear', 'Cyrillic'],
+  ['uz', 'Uzbek', 'Oʻzbekcha', 'uz-UZ', 'hear', null],
 ];
 
 /** Machine-tier languages, keyed by id. Same shape as LANGUAGES plus `tier`, `speech`. */

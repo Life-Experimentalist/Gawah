@@ -67,3 +67,82 @@ body { background: var(--color-kumo-canvas); color: var(--text-color-kumo-defaul
   to { opacity: 1; transform: rotate(-7deg) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) { .site .seal { animation: none; } }
+
+/* ---- The app: the same ledger paper as the public site -------------------------------------------
+   Kumo's colours are all variables, so one scope retints every Kumo part. Light only: it is read in
+   daylight, in a market, on a cheap screen. Paper, ink, and one red that means "sealed" or "needs you". */
+.gw {
+  color-scheme: light;
+  --gw-paper: #e8edef;
+  --gw-raised: #f7f8f7;
+  --gw-ink: #1b2a38;
+  --gw-soft: #4a5b6a;
+  --gw-rule: #b4c1ca;
+  --gw-seal: #a8271f;
+  --gw-seal-deep: #6e1812;
+  --color-kumo-canvas: var(--gw-paper);
+  --color-kumo-elevated: #ffffff;
+  --color-kumo-recessed: #dde4e8;
+  --color-kumo-base: var(--gw-raised);
+  --color-kumo-tint: #dfe6ea;
+  --color-kumo-contrast: var(--gw-ink);
+  --color-kumo-control: #ffffff;
+  --color-kumo-interact: #d3dce1;
+  --color-kumo-fill: #dde4e8;
+  --color-kumo-fill-hover: #cfd9de;
+  --color-kumo-brand: var(--gw-ink);
+  --color-kumo-brand-hover: #2b4054;
+  --color-kumo-line: var(--gw-rule);
+  --color-kumo-hairline: #cfd8de;
+  --color-kumo-focus: #0f5ea8;
+  --text-color-kumo-default: var(--gw-ink);
+  --text-color-kumo-strong: var(--gw-ink);
+  --text-color-kumo-inverse: #f7f8f7;
+  --text-color-kumo-subtle: var(--gw-soft);
+  --text-color-kumo-inactive: #4f606d;
+  --text-color-kumo-placeholder: #5f6f7c;
+  --text-color-kumo-brand: var(--gw-ink);
+  --text-color-kumo-link: #1d4f8a;
+  --text-color-kumo-info: #1d4f8a;
+  --text-color-kumo-success: #2a6048;
+  --text-color-kumo-danger: var(--gw-seal);
+  --text-color-kumo-warning: #7a4f00;
+  --color-kumo-danger: var(--gw-seal);
+  --color-kumo-danger-tint: #f3dedb;
+  --color-kumo-success: #2a6048;
+  --color-kumo-success-tint: #dcebe3;
+  --color-kumo-warning: #8a5a00;
+  --color-kumo-warning-tint: #f4e7c8;
+  --color-kumo-info: #1d4f8a;
+  --color-kumo-info-tint: #dbe6f0;
+  background: var(--gw-paper);
+  color: var(--gw-ink);
+  font-family: "Mukta", "Noto Sans Devanagari", "Noto Sans Telugu", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.gw :lang(hi) { font-family: "Mukta", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif; }
+.gw .serif, .gw h1 { font-family: "Tiro Devanagari Hindi", Georgia, "Noto Serif Devanagari", serif; font-weight: 400; }
+
+/* A slip of paper: the unit everything on a phone screen is made of. */
+.gw .slip { background: var(--gw-raised); border: 1px solid var(--gw-rule); border-radius: 6px; box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(27, 42, 56, .08); }
+/* What was said, written on ruled ledger paper with a red margin line. */
+.gw .ruled { line-height: 2rem; padding-left: .9rem; border-left: 2px solid rgba(168, 39, 31, .35);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(2rem - 1px), #c9d4da calc(2rem - 1px), #c9d4da 2rem); background-attachment: local; }
+
+/* The one big action on a screen: say the deal. Pressed like a real key. */
+.gw .mic { width: 88px; height: 88px; border-radius: 999px; background: var(--gw-ink); color: #f7f8f7; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 0 #0d1822; transition: transform .08s, box-shadow .08s; cursor: pointer; border: 0; }
+.gw .mic:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 3px 0 #0d1822; }
+.gw .mic:disabled { opacity: .5; cursor: not-allowed; }
+.gw .mic[data-rec="true"] { background: var(--gw-seal); box-shadow: 0 6px 0 var(--gw-seal-deep); animation: mic-ring 1.6s ease-out infinite; }
+@keyframes mic-ring { 0% { box-shadow: 0 6px 0 var(--gw-seal-deep), 0 0 0 0 rgba(168, 39, 31, .45); } 100% { box-shadow: 0 6px 0 var(--gw-seal-deep), 0 0 0 22px rgba(168, 39, 31, 0); } }
+
+/* Sealed. The stamp lands once, when a deal is sealed. */
+.gw .stamp { display: inline-block; border: 3px solid var(--gw-seal); color: var(--gw-seal); border-radius: 6px; padding: .15rem .8rem; font-weight: 700; letter-spacing: .05em;
+  transform: rotate(-6deg); mix-blend-mode: multiply; animation: stamp-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes stamp-in { 0% { transform: scale(1.8) rotate(-14deg); opacity: 0; } 55% { transform: scale(.94) rotate(-6deg); opacity: 1; } 100% { transform: scale(1) rotate(-6deg); opacity: 1; } }
+/* A small red tag: "it is your turn". */
+.gw .tag-seal { display: inline-block; border: 1.5px solid var(--gw-seal); color: var(--gw-seal); border-radius: 4px; padding: 0 .5rem; font-size: .8rem; font-weight: 600; line-height: 1.5rem; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .gw .stamp, .gw .mic[data-rec="true"] { animation: none; } }
+.gw button, .gw a, .gw input, .gw select { -webkit-tap-highlight-color: transparent; }

@@ -6,7 +6,9 @@ The demo runs on Cloudflare Workers (free plan). The same Express app runs insid
 
 **Live rooms (Worker only).** For a private recorded conversation, make a room name with `node scripts/make-room.js` (it writes `.secrets/rooms.txt`; run with `--list` to print the secret value), then `npx wrangler secret put LIVE_ROOMS` from `worker/` and paste it. Share the link `https://gawah.vkrishna04.me/app?room=<name>`. Optional vars in `wrangler.jsonc`: `ROOM_TTL_DAYS` (default 7, max 30) and `ROOM_MAX_MB` (default 50). Add `GEMINI_API_KEYS` the same way if the room should use Gemini. Rooms store real voices on a free-tier service with no login: use them only with people who have agreed, and delete the room when done. The expiry alarm has not yet been watched running on the live service.
 
-**Automatic deploys.** `.github/workflows/release.yml` builds the release assets with an SBOM and provenance. The Worker itself is deployed with wrangler and is not attested. See `docs/SUPPLY_CHAIN.md`.
+**Automatic deploys from Cloudflare (Workers Builds).** In the dashboard: Workers & Pages, `gawah-demo`, Settings, Builds, connect the GitHub repo (this installs the Cloudflare GitHub app). Set the root directory to `worker`, build command `npm install`, deploy command `npx wrangler deploy`. The Worker name in the dashboard must match `name` in `worker/wrangler.jsonc`. A push to `main` then builds and deploys on Cloudflare's side with no token in GitHub. A Worker cannot build or deploy itself, so this is configured once by the account owner. A Deploy Hook (a URL that triggers a build) is the alternative if you want to start a build from somewhere else. The `deploy` job in `ci.yml` stays inert without secrets.
+
+**Release assets.** `.github/workflows/release.yml` builds the release assets with an SBOM and provenance. The Worker itself is deployed with wrangler and is not attested. See `docs/SUPPLY_CHAIN.md`.
 
 ## What the public copy does
 

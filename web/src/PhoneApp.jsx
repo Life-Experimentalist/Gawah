@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Banner, Button, Input, Switch, Tabs } from '@cloudflare/kumo';
-import { ArrowsClockwise, Camera, Gear, Plus } from '@phosphor-icons/react';
+import { ArrowsClockwise, Camera, CaretRight, Gear, Plus } from '@phosphor-icons/react';
 import { call, clearMe, loadMe, loadSettings, saveMe, saveSettings, sleep } from './device.js';
 import { tr } from './i18n.js';
 import { DealScreen } from './DealScreen.jsx';
@@ -25,7 +25,7 @@ function Onboard({ onDone, hint }) {
     <Screen title={t('hello')} sub={t('helloSub')} lang={lang} footer={<Button className="w-full" size="lg" variant="primary" disabled={!name.trim()} onClick={go}>{t('go')}</Button>}>
       <div className="pt-2">
         <Label>{t('yourName')}</Label>
-        <Input aria-label={t('yourName')} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <Input size="lg" className="w-full" aria-label={t('yourName')} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
       </div>
       <div>
         <Label>{t('yourLang')}</Label>
@@ -66,34 +66,47 @@ function Home({ ctx }) {
   return (
     <Screen title={me.person.name} sub={t('people')} lang={lang}
       right={<><Tabs variant="segmented" size="sm" value={lang} onValueChange={setLang} tabs={[{ value: 'hi', label: 'हि' }, { value: 'te', label: 'తె' }, { value: 'en', label: 'En' }, ...(isMachine(lang) ? [{ value: lang, label: ALL_LANGUAGES[lang].native }] : [])]} /><Button size="sm" shape="square" variant="ghost" aria-label={t('settings')} icon={<Gear />} onClick={() => setGear(!gear)} /></>}>
-      {need.map((r) => <Banner key={r.id} variant="default" lang={lang} title={t('sentYou', { name: r.other.name })} action={<Button size="sm" variant="primary" onClick={() => push({ name: 'deal', id: r.id })}>{t('approve')}</Button>} />)}
+      {need.map((r) => (
+        <div key={r.id} className="slip flex items-center gap-3 border-l-4 p-4" style={{ borderLeftColor: 'var(--gw-seal)' }}>
+          <p className="min-w-0 flex-1 font-semibold">{t('sentYou', { name: r.other.name })}</p>
+          <Button size="lg" variant="primary" onClick={() => push({ name: 'deal', id: r.id })}>{t('approve')}</Button>
+        </div>
+      ))}
       {ROOM && <Banner variant="default" lang={lang} title={t('roomTitle')} description={t('roomNote')} />}
       {gear && <Settings ctx={ctx} />}
-      <button type="button" className="block w-full rounded-xl border border-kumo-line bg-kumo-base p-3.5 text-center" onClick={() => push({ name: 'code' })} data-my-code>
-        <Label>{t('myCode')}</Label>
-        {qr ? <img src={qr} alt={`QR ${me.person.name}`} className="mx-auto w-36 rounded-lg" /> : <div className="mx-auto h-36 w-36" />}
-        <p className="mt-2 text-sm text-kumo-subtle">{t('myCodeSub')}</p>
-      </button>
-      <Button className="w-full" size="lg" variant="primary" icon={<Camera weight="fill" />} onClick={() => push({ name: 'scan' })} data-scan>{t('scan')}</Button>
-      <div>
+      <section>
         <Label>{t('people')}</Label>
-        {contacts.length === 0 ? <p className="text-sm text-kumo-subtle">{t('noPeople')}</p> : (
-          <ul className="space-y-2">
+        {contacts.length === 0 ? (
+          <div className="slip p-5 text-center">
+            <p className="serif text-xl">{t('noPeople')}</p>
+          </div>
+        ) : (
+          <ul className="space-y-2.5">
             {contacts.map((c) => {
               const flag = rows.some((r) => r.other.id === c.id && r.needsMe);
               return (
                 <li key={c.id}>
-                  <button type="button" className="flex w-full items-center gap-3 rounded-xl border border-kumo-line bg-kumo-base p-3 text-left hover:bg-kumo-recessed" onClick={() => push({ name: 'contact', id: c.id })} data-contact={c.name}>
-                    <Avatar name={c.name} />
-                    <span className="min-w-0 flex-1"><strong className="block truncate">{c.name}</strong><span className="text-xs text-kumo-subtle">{langName(c.lang)}</span></span>
-                    {flag && <Badge variant="warning">{t('waitingForYou')}</Badge>}
+                  <button type="button" className="slip flex min-h-[72px] w-full items-center gap-3.5 p-3.5 text-left active:bg-kumo-recessed" onClick={() => push({ name: 'contact', id: c.id })} data-contact={c.name}>
+                    <Avatar name={c.name} size={44} />
+                    <span className="min-w-0 flex-1"><strong className="block truncate text-lg font-semibold">{c.name}</strong><span className="text-sm text-kumo-subtle">{langName(c.lang)}</span></span>
+                    {flag ? <span className="tag-seal">{t('waitingForYou')}</span> : <CaretRight className="text-kumo-subtle" weight="bold" />}
                   </button>
                 </li>
               );
             })}
           </ul>
         )}
-      </div>
+      </section>
+      <section className="slip flex items-center gap-4 p-4" data-my-code-card>
+        <button type="button" className="shrink-0 rounded-md border border-kumo-line bg-white p-1.5" onClick={() => push({ name: 'code' })} data-my-code aria-label={t('myCode')}>
+          {qr ? <img src={qr} alt={`QR ${me.person.name}`} className="h-24 w-24" /> : <div className="h-24 w-24" />}
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="serif text-lg leading-snug">{t('myCode')}</p>
+          <p className="mb-3 text-sm text-kumo-subtle">{t('myCodeSub')}</p>
+          <Button className="w-full" size="lg" variant="primary" icon={<Camera weight="fill" />} onClick={() => push({ name: 'scan' })} data-scan>{t('scan')}</Button>
+        </div>
+      </section>
     </Screen>
   );
 }
@@ -149,8 +162,8 @@ function Contact({ ctx, id, reg }) {
         <div>
           <Label>{t('inProgress')}</Label>
           <ul className="space-y-2">{mine.map((r) => (
-            <li key={r.id}><button type="button" className="flex w-full items-center gap-2 rounded-xl border border-kumo-line bg-kumo-base p-3 text-left" onClick={() => push({ name: 'deal', id: r.id })}>
-              <span className="flex-1 text-sm">{r.amends != null ? '↻ ' : ''}{r.initiator ? '→' : '←'} {person.name}</span>{r.needsMe && <Badge variant="warning">{t('waitingForYou')}</Badge>}<StatusBadge status={r.status} t={t} />
+            <li key={r.id}><button type="button" className="slip flex min-h-[60px] w-full items-center gap-2 p-3.5 text-left active:bg-kumo-recessed" onClick={() => push({ name: 'deal', id: r.id })}>
+              <span className="flex-1 font-semibold">{r.amends != null ? '↻ ' : ''}{r.initiator ? '→' : '←'} {person.name}</span>{r.needsMe && <span className="tag-seal">{t('waitingForYou')}</span>}<StatusBadge status={r.status} t={t} />
             </button></li>
           ))}</ul>
         </div>
@@ -208,15 +221,15 @@ function Setup({ ctx, id, amends, reg }) {
       <div className="space-y-2" role="radiogroup" aria-label={t('howCareful')}>
         {LEVELS.map((l) => (
           <button key={l} type="button" role="radio" aria-checked={level === l} data-level={l} onClick={() => setLevel(l)}
-            className={`w-full rounded-xl border p-3 text-left transition ${level === l ? 'border-kumo-brand bg-kumo-brand/5 ring-2 ring-kumo-brand/30' : 'border-kumo-line bg-kumo-base'}`}>
-            <strong className="block">{t(l)}</strong>
-            <span className="text-sm text-kumo-subtle">{t(`${l}D`)}</span>
+            className={`slip w-full min-h-[76px] p-4 text-left transition ${level === l ? '!border-2 !border-kumo-contrast bg-kumo-recessed' : ''}`}>
+            <strong className="serif block text-xl">{t(l)}</strong>
+            <span className="text-[15px] text-kumo-subtle">{t(`${l}D`)}</span>
           </button>
         ))}
       </div>
-      <div className="flex items-start gap-3 rounded-xl border border-kumo-line bg-kumo-base p-3">
+      <div className="slip flex items-start gap-3 p-4">
         <Switch aria-label={t('consent')} checked={consent} onCheckedChange={setConsent} data-consent />
-        <p className="text-sm">{t('consent')}</p>
+        <p className="text-[15px]">{t('consent')}</p>
       </div>
       {err && <p className="text-sm text-kumo-danger" role="alert">{err}</p>}
     </Screen>

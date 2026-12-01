@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Banner, Button, Input, Tabs } from '@cloudflare/kumo';
-import { ArrowsClockwise, Check, Download, FileText, Gavel, Microphone, PaperPlaneRight, Play, SealCheck, SkipForward, SpeakerHigh, Stop, Warning } from '@phosphor-icons/react';
+import { ArrowsClockwise, Check, Download, FileText, Gavel, Microphone, PaperPlaneRight, Play, SkipForward, SpeakerHigh, Stop, Warning } from '@phosphor-icons/react';
 import { blobCall, call, langName, sleep } from './device.js';
 import { isMachine } from '../../src/langs.js';
 import { LanguagePicker } from './LanguagePicker.jsx';
@@ -38,9 +38,9 @@ function Statements({ d, ctx }) {
       <Label>{t('saidBy', { name: d.starter.name })} · {langName(spoken)}</Label>
       <ul className="space-y-2">
         {d.statements.map((s, i) => (
-          <li key={i} className="rounded-lg bg-kumo-recessed px-3 py-2 text-[15px]" lang={s.lang}>
+          <li key={i} className="ruled serif py-1 text-[19px]" lang={s.lang}>
             “{s.text}”
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 font-[Mukta,sans-serif] text-base">
               <Badge variant="outline">{s.via === 'demo' ? t('demo') : s.via}</Badge>
               {s.provider && <Badge variant="outline">{s.provider}</Badge>}
               {s.clip && <><Badge variant="success"><SpeakerHigh className="mr-1 inline" />{t('audioKept')} · {s.clip.slice(0, 8)}</Badge><ClipButton d={d} sha={s.clip} ctx={ctx} /></>}
@@ -49,8 +49,8 @@ function Statements({ d, ctx }) {
         ))}
       </ul>
       {others.map((l) => d.translation?.[l] && (
-        <div key={l} className="mt-2.5 rounded-lg border border-dashed border-kumo-line px-3 py-2 text-[15px]" lang={l}>
-          <span className="mb-0.5 block text-xs font-medium text-kumo-subtle">{langName(l)} · {d.translation.provider}</span>
+        <div key={l} className="mt-3 rounded-md border border-dashed border-kumo-line bg-kumo-canvas px-3 py-2.5" lang={l}>
+          <span className="mb-0.5 block text-[13px] font-semibold text-kumo-subtle">{langName(l)} · {d.translation.provider}</span>
           {d.translation[l]}
         </div>
       ))}
@@ -274,20 +274,24 @@ function Recorder({ d, ctx, run, reg }) {
 
   return (
     <Card>
-      <div className="flex flex-col items-center gap-2.5">
+      <div className="flex flex-col items-center gap-3 py-1">
         <Wave active={phase === 'rec'} level={level} />
         {phase === 'rec' && <p className="flex items-center gap-1.5 text-sm font-medium text-kumo-danger"><span className="rec-dot size-2 rounded-full bg-kumo-danger" />{t('recording')} · {String(Math.floor(secs / 60)).padStart(2, '0')}:{String(secs % 60).padStart(2, '0')}</p>}
-        {phase === 'rec' && live && <p className="max-h-24 w-full overflow-y-auto rounded-lg bg-kumo-recessed px-3 py-2 text-[15px]" lang={lang} aria-live="polite">{live}</p>}
+        {phase === 'rec' && live && <p className="ruled serif max-h-32 w-full overflow-y-auto py-1 text-[19px]" lang={lang} aria-live="polite">{live}</p>}
         {phase !== 'confirm' && (
-          <Button variant={phase === 'rec' ? 'primary' : 'secondary'} size="lg" loading={phase === 'busy'} disabled={phase === 'busy' || (!canMic && phase === 'idle')} onClick={start} icon={phase === 'rec' ? <Stop weight="fill" /> : <Microphone weight="fill" />} className="w-full" data-record>
-            {phase === 'rec' ? t('listening') : phase === 'busy' ? t('processing') : t('tapSpeak')}
-          </Button>
+          <>
+            <button type="button" className="mic" data-rec={phase === 'rec'} disabled={phase === 'busy' || (!canMic && phase === 'idle')} onClick={start} data-record
+              aria-label={phase === 'rec' ? t('listening') : phase === 'busy' ? t('processing') : t('tapSpeak')}>
+              {phase === 'busy' ? <span className="size-8 animate-spin rounded-full border-4 border-white/30 border-t-white" /> : phase === 'rec' ? <Stop weight="fill" size={38} /> : <Microphone weight="fill" size={42} />}
+            </button>
+            <p className="serif text-lg" aria-live="polite">{phase === 'rec' ? t('listening') : phase === 'busy' ? t('processing') : t('tapSpeak')}</p>
+          </>
         )}
         {d.amends != null && phase === 'idle' && <p className="text-xs text-kumo-subtle">{t('changeOnly')}</p>}
       </div>
       {(phase === 'idle' || phase === 'confirm') && (
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) post({ text: typed.trim(), via: pending.current ? 'voice' : 'text', ...(pending.current ?? {}) }); }}>
-          <Input className="flex-1" aria-label={t('typePh')} placeholder={phase === 'confirm' ? t('typePh') : t('typeInstead')} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <Input size="lg" className="flex-1" aria-label={t('typePh')} placeholder={phase === 'confirm' ? t('typePh') : t('typeInstead')} value={typed} onChange={(e) => setTyped(e.target.value)} />
           <Button type="submit" variant="secondary" shape="square" aria-label={t('add')} disabled={!typed.trim()} icon={<PaperPlaneRight />} />
         </form>
       )}
@@ -303,10 +307,10 @@ function Recorder({ d, ctx, run, reg }) {
 function Sealed({ d, ctx }) {
   const { t, lang } = ctx;
   return (
-    <Card className="border-kumo-success/40">
-      <div className="flex items-center gap-2"><SealCheck weight="fill" className="size-6 text-kumo-success" /><strong className="text-base">{t('sealed')}</strong>{d.demo && <Badge variant="outline">{t('demo')}</Badge>}</div>
-      <p className="mt-2 flex items-center gap-2"><Badge variant="success">{t('version')} {d.record.label}</Badge><span className="text-xs text-kumo-subtle">#{d.record.id} · {t('seal')} {d.record.hash.slice(0, 12)}</span></p>
-      <ul className="mt-2.5 space-y-1 text-[15px]" lang={lang}>{d.terms.map((x, i) => <li key={i} className="flex gap-2"><Check className="mt-1 shrink-0 text-kumo-success" />{x.text}</li>)}</ul>
+    <Card>
+      <div className="flex items-center justify-between gap-2"><span className="stamp serif text-2xl">{t('sealed')}</span>{d.demo && <Badge variant="outline">{t('demo')}</Badge>}</div>
+      <p className="mt-3 flex flex-wrap items-center gap-2"><Badge variant="success">{t('version')} {d.record.label}</Badge><span className="text-xs text-kumo-subtle">#{d.record.id} · {t('seal')} {d.record.hash.slice(0, 12)}</span></p>
+      <ul className="ruled serif mt-3 text-[19px]" lang={lang}>{d.terms.map((x, i) => <li key={i}>{x.text}</li>)}</ul>
       <div className="mt-2.5 flex flex-wrap gap-1.5">
         {Object.values(d.approvals).map((a) => <Badge key={a.name} variant="outline">{a.name} ✓ {new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Badge>)}
         {d.clips.length > 0 && <Badge variant="outline"><SpeakerHigh className="mr-1 inline" />{d.clips.length}</Badge>}
@@ -439,8 +443,8 @@ export function DealScreen({ id, ctx, reg }) {
     body = (
       <>
         <div className="flex items-center gap-3">
-          <Avatar name={starter} />
-          <p className="flex-1 text-[15px] font-medium">{t('sentYou', { name: starter })}</p>
+          <Avatar name={starter} size={44} />
+          <p className="flex-1 text-lg font-semibold leading-snug">{t('sentYou', { name: starter })}</p>
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-kumo-subtle">{t('yourDefault')}</span>
@@ -448,7 +452,7 @@ export function DealScreen({ id, ctx, reg }) {
         </div>
         <Card className={speaking ? 'ring-2 ring-kumo-brand/40' : ''}>
           <Button className="w-full" size="lg" variant={speaking ? 'secondary' : 'primary'} icon={speaking ? <Stop weight="fill" /> : <SpeakerHigh weight="fill" />} onClick={() => (speaking ? (voice.current?.stop(), setSpeaking(false)) : hear())} data-hear>{speaking ? t('stopHear') : t('hear')}</Button>
-          <p className="mt-2.5 text-[15px] leading-relaxed text-kumo-default" lang={lang}>{explain}</p>
+          <p className="serif mt-3.5 text-[20px] leading-[1.6]" lang={lang}>{explain}</p>
           {machineLang && <MachineNote loc={loc} t={t} />}
         </Card>
         <Statements d={d} ctx={ctx} />

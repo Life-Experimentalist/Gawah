@@ -49,6 +49,22 @@ export function makeProviders(config, fetchImpl = fetch) {
     }
     throw last ?? new Error('No Gemini key.');
   }
+  // The transcription model is served by the Interactions API. The audio field names are taken from the docs'
+  // document example and are not confirmed for audio; any failure falls back to the generateContent path.
+  async function geminiInteraction(body) {
+    let last;
+    for (const key of keys) {
+      try {
+        return await post(fetchImpl, 'https://generativelanguage.googleapis.com/v1beta/interactions', { headers: { 'x-goog-api-key': key }, body, timeoutMs: 40_000 });
+      } catch (e) {
+        last = e;
+        if (![401, 403, 429, 500, 503].includes(e.status)) throw e;
+        await sleep(50);
+      }
+    }
+    throw last ?? new Error('No Gemini key.');
+  }
+  const interactionText = (r) => (r?.steps ?? []).flatMap((s) => s?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text ?? '').join('').trim();
   const geminiText = (r) => r?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('').trim() ?? '';
 
   // ---- speech to text -------------------------------------------------------------------------
@@ -74,6 +90,18 @@ export function makeProviders(config, fetchImpl = fetch) {
             });
             if (typeof r?.text === 'string' && r.text.trim()) return { text: r.text.trim(), provider: 'wispr' };
             throw new Error('Wispr returned no text.');
+          }
+          if (config.geminiTranscribeModel) {
+            try {
+              // No language hint: the model detects it and follows Hindi-English switching inside a sentence.
+              const ir = await geminiInteraction({
+                model: `models/${config.geminiTranscribeModel}`,
+                input: [{ type: 'audio', data: wav.toString('base64'), mime_type: 'audio/wav' }],
+                generation_config: { transcription_config: { language_codes: [] } },
+              });
+              const t = interactionText(ir);
+              if (t) return { text: t, provider: 'gemini', model: config.geminiTranscribeModel };
+            } catch { /* fall back to generateContent below */ }
           }
           const r = await gemini(config.geminiSttModel, {
             contents: [{ parts: [

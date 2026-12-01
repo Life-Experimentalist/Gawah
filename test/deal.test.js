@@ -314,7 +314,7 @@ test('speech to text tries Wispr first, falls back to Gemini, and never calls Cl
     if (String(url).includes('generativelanguage')) return json({ candidates: [{ content: { parts: [{ text: 'Main Meera ko 5000 dunga, 30 din mein' }] } }] });
     throw new Error(`unexpected call to ${url}`);
   };
-  const c = await boot({ WISPR_API_KEY: 'wk', GEMINI_API_KEYS: 'KEYEXAMPLE000000001234', LLM_PROVIDER: 'off' }, fetchImpl);
+  const c = await boot({ WISPR_API_KEY: 'wk', GEMINI_API_KEYS: 'KEYEXAMPLE000000001234', LLM_PROVIDER: 'off', GEMINI_TRANSCRIBE_MODEL: '' }, fetchImpl);
   try {
     const { A, B } = await c.pair();
     const d = await c.deal(A, B, { strictness: 'casual' });
@@ -390,7 +390,7 @@ test('server voice returns a WAV from Gemini, and is refused without a provider'
 
 test('Gemini keys are tried in turn when one is out of quota', async () => {
   const used = [];
-  const c = await boot({ GEMINI_API_KEYS: 'KEYEXAMPLE000000000001,KEYEXAMPLE000000000002', LLM_PROVIDER: 'off', STT_PROVIDER: 'gemini' }, async (url, init) => {
+  const c = await boot({ GEMINI_API_KEYS: 'KEYEXAMPLE000000000001,KEYEXAMPLE000000000002', LLM_PROVIDER: 'off', STT_PROVIDER: 'gemini', GEMINI_TRANSCRIBE_MODEL: '' }, async (url, init) => {
     used.push(init.headers['x-goog-api-key']);
     return used.length === 1 ? json({ error: { message: 'quota' } }, 429) : json({ candidates: [{ content: { parts: [{ text: 'Main Meera ko 900 dunga' }] } }] });
   });

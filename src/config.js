@@ -20,6 +20,8 @@ export function loadConfig(env = process.env) {
     geminiKeys: keys,
     geminiModel: env.GEMINI_MODEL || 'gemini-flash-latest',
     // Optional cloud providers. All off without keys; the app works with none.
+    // Speech to text tries the transcription model first (Interactions API), then this one as a fallback.
+    geminiTranscribeModel: env.GEMINI_TRANSCRIBE_MODEL ?? 'gemini-3.5-transcribe',
     geminiSttModel: env.GEMINI_STT_MODEL || env.GEMINI_MODEL || 'gemini-flash-latest',
     geminiTtsModel: env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts',
     geminiVoice: env.GEMINI_VOICE || 'Kore',

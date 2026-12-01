@@ -12,7 +12,6 @@ export const Phone = forwardRef(function Phone({ src, scale, name, role, sub, gl
         <div className="relative overflow-hidden bg-white" style={{ width: W * scale, height: H * scale, borderRadius: `${2.2 * scale}rem` }}>
           <iframe ref={ref} title={`${name}’s phone`} src={src} allow="autoplay; microphone; camera; clipboard-write"
             style={{ width: W, height: H, border: 0, transform: `scale(${scale})`, transformOrigin: '0 0' }} />
-          <span aria-hidden className="pointer-events-none absolute left-1/2 top-1.5 h-4 w-16 -translate-x-1/2 rounded-full bg-neutral-900" />
         </div>
       </div>
       <figcaption className="text-center leading-tight">
