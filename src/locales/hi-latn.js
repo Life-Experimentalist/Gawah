@@ -48,6 +48,18 @@ export default {
     lentSoft: ['{backWord}\\s+{backDo}', '{me}[^.!?।]*{owesMe}', '{futGive}(?![^.!?।]*(?:wapas|return|repay|back|वापस|लौटा))'],
     borrowedSoft: ['{backWord}\\s+{backFutB}', '{lunga}'],
   },
+  favour: {
+    order: 'SOV',
+    iouMe: ['tumhara ehsaan', 'tumhara ek ehsaan', 'main tumhara ehsaan', 'mujh par tumhara ehsaan', 'mujh par tumhara ek ehsaan', 'i owe you one'],
+    iouYou: ['tum par mera ehsaan', 'tum par mera ek ehsaan', 'tumhare upar mera ehsaan', 'tumhare upar mera ek ehsaan', 'tujh par mera ehsaan', 'you owe me one'],
+    cue: ['ehsaan', 'ehsan', 'madad', 'favour', 'favor', 'free mein', 'muft', 'badle mein', 'badle me', 'ke badle', 'iske badle'],
+    iDo: ['karunga', 'karungi', 'kar dunga', 'kar dungi', 'kar denge', 'chhod dunga', 'chhod dungi', 'dunga', 'dungi', 'karenge', 'kar lunga', 'kar lungi', 'banwa dunga', 'banwa dungi'],
+    youDo: ['karoge', 'karogi', 'kar doge', 'kar dogi', 'doge', 'dogi', 'karna', 'kar dena', 'kar do', 'chhod do', 'chhod doge', 'chhod dogi', 'banwa doge', 'banwa dogi'],
+    swap: ['badle mein', 'badle me', 'ke badle', 'iske badle', 'uske badle', 'phir'],
+    join: ['aur', 'lekin', 'magar', 'toh', 'to', 'ya', 'bhi', 'jab'],
+    subjects: ['main', 'mai', 'tum', 'tu', 'aap', 'hum', 'woh', 'wo', 'vo'],
+    money: ['paise', 'paisa', 'paisey', 'rupaye', 'rupaiye', 'rupay', 'rupees', 'rs', 'udhaar', 'udhar', 'karz', 'qarz', 'loan', 'nakad', 'cash', 'bhugtan', 'bhugtaan', 'byaj', 'vyaj', 'mazdoori', 'majdoori', 'tankhwah', 'advance', 'deposit', 'upi', 'bank'],
+  },
   multipliers: {
     oneAndHalf: ['dedh', 'derh'], twoAndHalf: ['dhai', 'dhaai'],
     two: ['dugna', 'duguna', 'dugni'], three: ['tigna', 'tiguna'], half: ['aadha', 'adha', 'aadhi'],

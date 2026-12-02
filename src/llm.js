@@ -5,7 +5,7 @@
 // The read-back step still runs, so a model mistake still has to survive both
 // people saying "yes" out loud.
 
-import { KINDS } from './extract.js';
+import { MONEY_KINDS as KINDS } from './extract.js';
 
 const MAX_AMOUNT = 100_000_000; // 10 crore rupees: anything above is rejected as a likely mishearing
 

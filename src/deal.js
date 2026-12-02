@@ -13,6 +13,7 @@
 import { createHash } from 'node:crypto';
 import { familyOf, parseCorrections } from './extract.js';
 import { readStatement } from './reader.js';
+import { resolveFavours } from './favour.js';
 import { escalationFor, higher, reasonText } from './escalation.js';
 import { LEVELS, applyAnswer, blocking, buildChecklist, clauseText } from './checklist.js';
 import { briefData, briefHtml, briefMarkdown, lawyerCheck, strongWarning, ACK_LABEL } from './lawyer.js';
@@ -34,6 +35,7 @@ const MAX_AUDIO = 25 * 1024 * 1024;
 const CARRY = ['dir', 'creditor', 'debtor', 'repayFactor', 'givenOn', 'dueInDays', 'dueOn', 'dueSaid', 'dueApprox', 'dueMoonAt'];
 const isPrincipal = (t) => familyOf(t) === 'principal' && t.amount != null;
 const rupees = (n) => (Number.isInteger(n) && n > 0 ? n : null);
+const stripDue = ({ dueOn, dueInDays, dueSaid, dueApprox, dueMoonAt, ...side }) => side;
 
 /**
  * A later statement replaces earlier terms of the same kind. Everything else stays.
@@ -57,6 +59,11 @@ export function mergeTerms(existing, incoming, pendingDue = null, refine = null)
     if (target) { target.dueInDays = pendingDue; delete target.dueOn; delete target.dueSaid; delete target.dueApprox; delete target.dueMoonAt; }
   }
   const t = merged.find(isPrincipal);
+  // "Sunday instead" with no money in the deal moves the dates of the latest favour.
+  const lastFavour = [...merged].reverse().find((x) => x.kind === 'favour');
+  if (refine?.due && !t && lastFavour && !incoming.some((x) => x.kind === 'favour')) {
+    lastFavour.sides = lastFavour.sides.map((side) => ({ ...stripDue(side), dueOn: refine.due.on, dueInDays: refine.due.days, dueSaid: refine.due.said, ...(refine.due.approx ? { dueApprox: true, dueMoonAt: refine.due.moonAt } : {}) }));
+  }
   if (refine && t) {
     // Who owes whom. A weak reading ("he will pay me") is only used when the deal is plainly a loan.
     if (refine.dir && ['credit', 'other'].includes(t.kind) && (refine.strong || t.kind === 'credit' || t.dir || t.creditor)) {
@@ -250,6 +257,7 @@ export class DealStore {
       const hints = [me.lang, ...d.parties.map((p) => p.lang), sttLang];
       const r = await readStatement(said, { now: this.now(), hints, from: heard.lang, providers: this.providers });
       found = r.found;
+      resolveFavours(found.terms, me, this.#actor(d, personId).other);
       if (r.read) d.utterances.at(-1).read = r.read;
     }
     d.terms = mergeTerms(corrected, found.terms, found.pendingDue, found.refine);

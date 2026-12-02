@@ -25,6 +25,8 @@ export const CLAUSE_LABEL = {
   cancel: pair('Cancelling', 'रद्द करना', 'రద్దు చేయడం'),
   quality: pair('Work standard', 'काम का स्तर', 'పని ప్రమాణం'),
   witness: pair('Witness', 'गवाह', 'సాక్షి'),
+  favour_what: pair('The favour', 'एहसान', 'సహాయం'),
+  favour_when: pair('By when', 'कब तक', 'ఎప్పటిలోగా'),
   note: pair('Note', 'नोट', 'గమనిక'),
   ai: pair('Added point', 'जोड़ा गया बिंदु', 'జోడించిన అంశం'),
 };
@@ -37,7 +39,20 @@ const BASE = [
     id: 'amount', level: 'casual', type: 'number', key: 'amount',
     q: pair('I could not find an amount. How much was agreed, in rupees?', 'मुझे कोई रकम नहीं मिली। कितने रुपये तय हुए?', 'నాకు ఏ మొత్తమూ కనిపించలేదు. రూపాయల్లో ఎంత అనుకున్నారు?'),
     when: () => true,
-    done: (terms) => terms.some((t) => t.amount != null),
+    // A favour or a swap has no amount, so it is not asked for.
+    done: (terms) => terms.some((t) => t.amount != null || t.kind === 'favour'),
+  },
+  {
+    id: 'favour_what', level: 'casual', type: 'text', key: 'favour_what',
+    q: pair('What is the favour? A few words. You can skip this.', 'एहसान क्या है? कुछ शब्दों में बताइए। चाहें तो छोड़ सकते हैं।', 'ఆ సహాయం ఏమిటి? కొన్ని మాటల్లో చెప్పండి. కావాలంటే వదిలేయవచ్చు.'),
+    when: (c) => c.terms.some((t) => t.kind === 'favour' && t.sides.some((s) => !s.what)),
+    done: (terms) => hasClause(terms, 'favour_what') || !terms.some((t) => t.kind === 'favour' && t.sides.some((s) => !s.what)),
+  },
+  {
+    id: 'favour_when', level: 'standard', type: 'text', key: 'favour_when',
+    q: pair('By when will each of you do it?', 'आप दोनों यह कब तक करेंगे?', 'మీరిద్దరూ ఇది ఎప్పటిలోగా చేస్తారు?'),
+    when: (c) => c.terms.some((t) => t.kind === 'favour'),
+    done: (terms) => hasClause(terms, 'favour_when') || !terms.some((t) => t.kind === 'favour' && t.sides.some((s) => !s.dueOn)),
   },
   {
     id: 'direction', level: 'casual', type: 'choice', key: 'direction',

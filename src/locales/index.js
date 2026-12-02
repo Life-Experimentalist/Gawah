@@ -19,7 +19,7 @@ import mr from './mr.js';
 
 export const PACKS = [en, hiLatn, hi, te, es, fr, ta, bn, mr];
 
-/** Keys every pack must have. `direction`, `multipliers`, `numbers`, `ambiguous`, `blockers` are optional. */
+/** Keys every pack must have. `direction`, `favour`, `multipliers`, `numbers`, `ambiguous`, `blockers` are optional. */
 export const REQUIRED = {
   top: ['id', 'lang', 'name', 'scripts', 'status', 'days', 'words', 'weekdays', 'months', 'dayWord', 'past', 'future'],
   days: ['today', 'tomorrow', 'dayAfter'],
@@ -38,6 +38,12 @@ export function checkPack(p) {
   if (!Array.isArray(p.scripts) || !p.scripts.length) bad.push('scripts is empty');
   if (!['in use', 'draft'].includes(p.status)) bad.push("status must be 'in use' or 'draft'");
   if (!p.past?.length || !p.future?.length) bad.push('past and future need words');
+  if (p.favour) {
+    const f = p.favour;
+    if (!['SVO', 'SOV'].includes(f.order)) bad.push("favour.order must be 'SVO' or 'SOV'");
+    for (const k of ['iDo', 'youDo', 'money']) if (!Array.isArray(f[k]) || !f[k].length) bad.push(`favour.${k} is empty`);
+    if (!f.iouMe?.length && !f.iouYou?.length && !f.cue?.length) bad.push('favour needs iouMe, iouYou or cue words');
+  }
   if (p.direction) {
     const sets = DIRECTION_SETS.filter((s) => p.direction[s]?.length || p.direction.phrases?.[s]?.length);
     if (!sets.length) bad.push('direction has no patterns');
@@ -130,6 +136,7 @@ export function lexicon(packs) {
     blockers: cat((p) => p.blockers ?? []),
     tokens: {}, patterns: { lentStrong: [], borrowedStrong: [], lentSoft: [], borrowedSoft: [] },
     mult: {}, numbers: { small: [], mult: [], frac: [] },
+    favours: [], // one entry per pack that has favour words
   };
   for (const p of packs) {
     for (const [name, list] of Object.entries(p.direction?.tokens ?? {})) (lex.tokens[name] ??= []).push(...list);
@@ -137,6 +144,7 @@ export function lexicon(packs) {
       for (const t of p.direction?.[k] ?? []) lex.patterns[k].push({ template: t, pack: p.id });
       for (const ph of p.direction?.phrases?.[k] ?? []) lex.patterns[k].push({ phrase: ph, pack: p.id });
     }
+    if (p.favour) lex.favours.push({ pack: p.id, ...p.favour });
     for (const [k, list] of Object.entries(p.multipliers ?? {})) (lex.mult[k] ??= []).push(...list);
     for (const k of ['small', 'mult', 'frac']) lex.numbers[k].push(...(p.numbers?.[k] ?? []));
   }

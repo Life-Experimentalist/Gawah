@@ -65,6 +65,21 @@ export default {
       "{I}(?:'ll|\\s+{futB})\\s+{pay}",
     ],
   },
+  // Favours and swaps, with no money: "I owe you one", "I'll fix your bike if you drive me to the station".
+  // `iDo` and `youDo` are the words that start what the speaker (or the other person) will do. In a language where the verb
+  // comes last (order 'SOV'), they are the verb endings that finish it. A clause with a number or a money word is not a favour.
+  favour: {
+    order: 'SVO',
+    iouMe: ['i owe you one', 'i owe you a favour', 'i owe you a favor', 'i owe you big time', 'i owe you big', 'i owe you a lot', 'owe you one'],
+    iouYou: ['you owe me one', 'you owe me a favour', 'you owe me a favor', 'he owes me one', 'she owes me one', 'they owe me one', 'he owes me a favour', 'she owes me a favour', 'he owes me a favor', 'she owes me a favor'],
+    cue: ['favour', 'favor', 'favours', 'favors', 'help', 'a hand', 'as a favour', 'as a favor', 'no charge', 'free of charge', 'for free', 'for you', 'for me', 'in return', 'in exchange', 'swap', 'trade'],
+    iDo: ['i will', "i'll", 'i shall', 'i can', 'i am going to', "i'm going to", 'let me', 'i would', "i'd", 'if i'],
+    youDo: ['you will', "you'll", 'you shall', 'you can', 'you should', 'you must', 'you have to', 'you need to', 'you are going to', "you're going to", 'if you', "you'd", 'you would', 'want you to', 'need you to', 'ask you to'],
+    swap: ['in return', 'in exchange', 'in turn', 'in exchange for', 'in return for', 'and then', 'so that'],
+    join: ['and', 'but', 'then', 'while', 'so', 'or', 'if', 'when', 'also'],
+    subjects: ['i', 'you', 'we', 'he', 'she', 'they'],
+    money: ['pay', 'paid', 'paying', 'payment', 'money', 'cash', 'rupee', 'rupees', 'rs', 'loan', 'loans', 'repay', 'refund', 'cost', 'price', 'fee', 'fees', 'salary', 'wages', 'wage', 'interest', 'deposit', 'advance', 'upi', 'bank', 'credit', 'debt', 'dollar', 'dollars'],
+  },
   // "twice of what I paid", "one and a half times"
   multipliers: {
     oneAndHalf: ['one and a half', 'one and half'], twoAndHalf: ['two and a half', 'two and half'],

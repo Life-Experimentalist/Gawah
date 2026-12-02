@@ -30,6 +30,23 @@ export function dateText(iso, lang) {
   return `${Number(m[3])} ${(MONTHS[lang] ?? MONTHS.en)[Number(m[2]) - 1]} ${m[1]}`;
 }
 
+/** A favour or swap, with no money. The words each person said are quoted as they said them. */
+function favourText(t, lang) {
+  const w = (en, hi, te) => (lang === 'hi' ? hi : lang === 'te' ? te : en);
+  const by = (s) => (s.dueOn
+    ? (s.dueApprox ? w(`, about ${dateText(s.dueOn, lang)}`, `, लगभग ${dateText(s.dueOn, lang)} तक`, `, సుమారు ${dateText(s.dueOn, lang)} లోగా`)
+      : w(`, by ${dateText(s.dueOn, lang)}`, `, ${dateText(s.dueOn, lang)} तक`, `, ${dateText(s.dueOn, lang)} లోగా`)) : '');
+  const [a, b] = t.sides;
+  if (t.iou) {
+    return w(`${a.name} owes ${a.to} a favour, nothing paid`, `${a.name} पर ${a.to} का एक एहसान बाकी है, पैसे नहीं`, `${a.name} ${a.to}కి ఒక సహాయం చేయాల్సి ఉంది, డబ్బు లేదు`);
+  }
+  const say = (s, labelEn, labelHi, labelTe) => `${w(`${s.name} ${labelEn}`, `${s.name} ${labelHi}`, `${s.name} ${labelTe}`)} “${s.what}”${by(s)}`;
+  if (!b) {
+    return `${w(`${a.name} will do this for ${a.to}, nothing paid:`, `${a.name}, ${a.to} के लिए यह करेंगे, पैसे नहीं:`, `${a.name}, ${a.to} కోసం ఇది చేస్తారు, డబ్బు లేదు:`)} “${a.what}”${by(a)}`;
+  }
+  return `${w('Each does something for the other, nothing paid:', 'दोनों एक-दूसरे के लिए कुछ करेंगे, पैसे नहीं:', 'ఇద్దరూ ఒకరికొకరు ఏదో చేస్తారు, డబ్బు లేదు:')} ${say(a, 'will', 'करेंगे', 'చేస్తారు')}; ${say(b, 'will', 'करेंगे', 'చేస్తారు')}`;
+}
+
 /** `names` maps a person's id to their name, so a term can say who gave the money and who pays it back. */
 export function describeTerm(t, lang, sp = false, names = null) {
   const w = (en, hi, te) => (lang === 'hi' ? hi : lang === 'te' ? te : en);
@@ -51,6 +68,7 @@ export function describeTerm(t, lang, sp = false, names = null) {
     case 'credit': s = w(`Credit ${amt}`, `उधार ${amt}`, `అప్పు ${amt}`); break;
     case 'other': s = w(`Amount ${amt}`, `रकम ${amt}`, `మొత్తం ${amt}`); break;
     case 'clause': return clauseText(t, lang);
+    case 'favour': return favourText(t, lang);
     default: s = amt ?? '';
   }
   const c = names?.[t.creditor];

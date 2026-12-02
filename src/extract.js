@@ -6,8 +6,11 @@
 import { normalizeNumbers } from './numbers.js';
 import { dueOf, findWhens, withoutWhens } from './when.js';
 import { readDirection, readReference, without } from './infer.js';
+import { favourKey, readFavours } from './favour.js';
 
-export const KINDS = ['credit', 'daily_rate', 'advance', 'material', 'days_worked', 'deposit', 'wage', 'other'];
+export const KINDS = ['credit', 'daily_rate', 'advance', 'material', 'days_worked', 'deposit', 'wage', 'other', 'favour'];
+/** The kinds that are about money or work paid for. A model may suggest these; it never suggests a favour. */
+export const MONEY_KINDS = KINDS.filter((k) => k !== 'favour');
 
 const CURRENCY = new Set(['₹', 'rs', 'rupees', 'rupee', 'rupaye', 'rupay', 'rupaiye', 'रुपये', 'रुपए', 'रुपया', 'रु']);
 const TIME_UNITS = new Map([
@@ -88,6 +91,9 @@ export function extractTerms(text, { now = null, packs = null } = {}) {
   let raw = String(text ?? '');
   const refine = {};
   const lang = packs ? { packs } : {};
+  // Favours first: "I owe you one" must not be read as a debt, and the dates inside a favour belong to the favour.
+  const favours = readFavours(raw, { packs, whens: now ? findWhens(raw, now, lang) : [] });
+  raw = favours.masked;
   const direction = readDirection(raw, lang);
   if (direction) Object.assign(refine, { dir: direction.dir, strong: direction.strong });
   if (now) {
@@ -101,7 +107,7 @@ export function extractTerms(text, { now = null, packs = null } = {}) {
   const ref = readReference(raw, lang);
   if (ref) { refine.factor = ref.factor; raw = without(raw, ref); }
   const normalized = normalizeNumbers(raw, lang);
-  const terms = [];
+  const terms = [...favours.terms];
   const flags = [];
   const extra = [];
   let pendingDue = null;
@@ -178,5 +184,6 @@ export const isWake = (t) => WAKE.test(String(t));
 /** Which family a term belongs to when two people's claims are compared. */
 export function familyOf(term) {
   if (term.kind === 'clause') return `clause:${term.key}`;
+  if (term.kind === 'favour') return `favour:${favourKey(term)}`;
   return PRINCIPAL_KINDS.has(term.kind) && term.kind !== 'deposit' ? 'principal' : term.kind;
 }
