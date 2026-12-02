@@ -75,7 +75,7 @@ ${(d.escalations ?? []).map((e) => `<p class="sub">It went up from ${esc(e.from)
 ${rows(d.parties, (p) => `<div class="card" lang="${esc(p.lang)}"><p class="who">${esc(p.name)} · ${esc(langName(p.lang))}</p><p class="say">${esc(p.explain)}</p></div>`)}
 
 <h2>What was said</h2>
-${d.statements.length ? `<div class="card">${rows(d.statements, (s) => `<div style="padding:.4rem 0;border-bottom:1px solid var(--rule)"><p class="who">${esc(s.by)} · ${esc(when(s.at))} · ${esc(s.via)} · ${esc(langName(s.lang))}</p><p class="say" lang="${esc(s.lang)}">“${esc(s.text)}”</p>${(s.effect ?? []).length ? `<ul class="who">${s.effect.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${player(s.audio)}</div>`)}</div>` : '<p>Nothing was said.</p>'}
+${d.statements.length ? `<div class="card">${rows(d.statements, (s) => `<div style="padding:.4rem 0;border-bottom:1px solid var(--rule)"><p class="who">${esc(s.by)} · ${esc(when(s.at))} · ${esc(s.via)} · ${esc(langName(s.lang))}</p><p class="say" lang="${esc(s.lang)}">“${esc(s.text)}”</p>${s.read?.how === 'translation' ? `<p class="who">The terms were read from a machine translation into English${s.read.provider ? ` (${esc(s.read.provider)})` : ''}, not from the words above: “${esc(s.read.english)}”</p>` : ''}${(s.effect ?? []).length ? `<ul class="who">${s.effect.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${player(s.audio)}</div>`)}</div>` : '<p>Nothing was said.</p>'}
 
 <h2>Questions Gawah asked</h2>
 ${d.questions.length ? `<table><tr><th>Question</th><th>Result</th></tr>${rows(d.questions, (q) => `<tr><td>${esc(q.q)}</td><td>${esc(q.status)}</td></tr>`)}</table>` : '<p>None for this level.</p>'}

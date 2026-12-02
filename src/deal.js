@@ -11,7 +11,8 @@
 // an approval, or what is filed.
 
 import { createHash } from 'node:crypto';
-import { extractTerms, familyOf, parseCorrections } from './extract.js';
+import { familyOf, parseCorrections } from './extract.js';
+import { readStatement } from './reader.js';
 import { escalationFor, higher, reasonText } from './escalation.js';
 import { LEVELS, applyAnswer, blocking, buildChecklist, clauseText } from './checklist.js';
 import { briefData, briefHtml, briefMarkdown, lawyerCheck, strongWarning, ACK_LABEL } from './lawyer.js';
@@ -242,7 +243,15 @@ export class DealStore {
     // "30 nahi, 45": a correction changes the numbers already there. It is not a new term.
     const corrected = applyCorrections(d.terms, said);
     const isCorrection = JSON.stringify(corrected) !== JSON.stringify(d.terms);
-    const found = isCorrection ? { terms: [], flags: [], pendingDue: null, refine: null } : extractTerms(said, { now: this.now() });
+    // Rules read the words in the languages the people use. If no rule covers the language, a labelled machine translation
+    // into English is read instead (src/reader.js). Either way the original words are kept as they were said.
+    let found = { terms: [], flags: [], pendingDue: null, refine: null };
+    if (!isCorrection) {
+      const hints = [me.lang, ...d.parties.map((p) => p.lang), sttLang];
+      const r = await readStatement(said, { now: this.now(), hints, from: heard.lang, providers: this.providers });
+      found = r.found;
+      if (r.read) d.utterances.at(-1).read = r.read;
+    }
     d.terms = mergeTerms(corrected, found.terms, found.pendingDue, found.refine);
     this.#resolveDirections(d);
     d.utterances.at(-1).effect = effectLines(before, d.terms, this.#names(d));
@@ -364,7 +373,7 @@ export class DealStore {
       terms: d.terms.map(({ source, ...t }) => t),
       strictness: d.strictness,
       ...(d.escalations?.length ? { escalations: d.escalations.map((e) => ({ from: e.from, to: e.to, at: e.at, reasons: e.reasons.map((r) => r.id) })) } : {}),
-      statements: d.utterances.map((u) => ({ by: u.by, lang: u.lang, text: u.text, via: u.via, at: u.at, audio: u.clip })),
+      statements: d.utterances.map((u) => ({ by: u.by, lang: u.lang, text: u.text, via: u.via, at: u.at, audio: u.clip, ...(u.read?.how === 'translation' ? { readFrom: { english: u.read.english, provider: u.read.provider, how: 'machine translation' } } : {}) })),
       questions: d.checklist.map((i) => ({ id: i.id, status: i.status })),
       lawyer: d.lawyer.level === 'none' ? undefined : { level: d.lawyer.level, reasons: d.lawyer.reasons.map((r) => r.id), ...(d.lawyerAck ? { acknowledged: { by: d.lawyerAck.by, at: d.lawyerAck.at } } : {}) },
       evidence: d.clips.map((c) => ({ sha256: c.sha256, bytes: c.bytes, mime: c.mime, by: c.by, kind: c.kind })),
@@ -428,7 +437,7 @@ export class DealStore {
         rulesEn: d.terms.map((t) => describeTerm(t, 'en', false, names)),
         ai: d.ai.summary ? { mine: d.ai.summary[lang] ?? null, en: d.ai.summary.en ?? null, provider: d.ai.summary.provider } : null,
       },
-      statements: d.utterances.map((u) => ({ by: d.parties.find((p) => p.id === u.by)?.name, mine: u.by === personId, lang: u.lang, detected: Boolean(u.detected), mixed: Boolean(u.mixed), text: u.text, via: u.via, at: u.at, clip: u.clip ?? null, provider: u.provider ?? null })),
+      statements: d.utterances.map((u) => ({ by: d.parties.find((p) => p.id === u.by)?.name, mine: u.by === personId, lang: u.lang, detected: Boolean(u.detected), mixed: Boolean(u.mixed), text: u.text, via: u.via, at: u.at, clip: u.clip ?? null, provider: u.provider ?? null, read: u.read ?? null })),
       translation: d.translation ? { ...Object.fromEntries(LANGS.map((l) => [l, null])), ...Object.fromEntries(Object.entries(d.translation).filter(([k]) => k !== 'provider')), provider: d.translation.provider } : null,
       checklist: d.checklist.map(q),
       open: blocking(d.checklist).length,
@@ -524,7 +533,7 @@ export class DealStore {
       agreement: agreementOf(d, name).sentences,
       escalations: (d.escalations ?? []).map((e) => ({ at: e.at, from: e.from, to: e.to, because: e.reasons.map((r) => reasonText(r, 'en')) })),
       glossary: GLOSSARY,
-      statements: d.utterances.map((u) => ({ by: name(u.by), at: u.at, via: u.via, lang: u.lang, text: u.text, effect: u.effect ?? [], audio: u.clip ?? null })),
+      statements: d.utterances.map((u) => ({ by: name(u.by), at: u.at, via: u.via, lang: u.lang, text: u.text, effect: u.effect ?? [], audio: u.clip ?? null, read: u.read ?? null })),
       questions: d.checklist.map((i) => ({ q: pick(i.q, 'en'), status: questionResult(i, this.#names(d)) })),
       approvals: Object.entries(d.approvals).map(([id, a]) => ({ by: name(id), at: a.at, via: a.via, audio: a.clip ?? null })),
       consent: d.consent?.recording ? { by: name(d.consent.recording.by), at: d.consent.recording.at } : null,

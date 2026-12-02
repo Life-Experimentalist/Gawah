@@ -32,7 +32,7 @@ Tests must pass before any change is called done. Add a test with every behaviou
 
 ## Map
 
-`numbers.js` -> `extract.js` (with `when.js` for spoken dates, `moon.js` for full and new moons, `infer.js` for who gave the money and "twice what I paid") -> `checklist.js` (questions by strictness) -> `lawyer.js` (flags + brief) -> `deal.js` (draft, send, approve, amend, seal) -> `records.js` (hash chain, immutable) with `versioning.js`. `people.js` identities and links (the second one in a link is the host who showed their code, and picks the strictness). `escalation.js` raises how careful a deal is when more is at stake (never down). `agreement.js` writes the agreement in plain words for the evidence pack and the document. `document.js` and `zip.js` build the deal document and its bundle. `providers.js` speech and wording providers. `app.js` the Express API. `session.js`, `conflict.js`, `escalate.js`, `ledger.js` are the older conversational engine, still tested.
+`numbers.js` -> `extract.js` (with `when.js` for spoken dates, `moon.js` for full and new moons, `infer.js` for who gave the money and "twice what I paid"; all three read the words of each language from `locales/`, one data file per language, and `reader.js` falls back to a labelled machine translation into English for a language with no pack) -> `checklist.js` (questions by strictness) -> `lawyer.js` (flags + brief) -> `deal.js` (draft, send, approve, amend, seal) -> `records.js` (hash chain, immutable) with `versioning.js`. `people.js` identities and links (the second one in a link is the host who showed their code, and picks the strictness). `escalation.js` raises how careful a deal is when more is at stake (never down). `agreement.js` writes the agreement in plain words for the evidence pack and the document. `document.js` and `zip.js` build the deal document and its bundle. `providers.js` speech and wording providers. `app.js` the Express API. `session.js`, `conflict.js`, `escalate.js`, `ledger.js` are the older conversational engine, still tested.
 
 ## Storage, rooms, CI
 
@@ -43,6 +43,8 @@ Tests must pass before any change is called done. Add a test with every behaviou
 - Legal notes: `docs/COURT.md`, `docs/LEGAL_RESEARCH.md` (some points are reported, not verified), `docs/QUESTIONS.md` for counsel.
 
 ## Rules that must not break
+
+- No language words in `when.js`, `infer.js` or `reader.js`. A new language is a new file in `src/locales/` (copy `en.js`, see `docs/LANGUAGES.md`); `test/locales.test.js` fails if a pack is incomplete. A pack is `draft` until a native speaker has read it. A model may translate an unreadable statement into English, labelled, and never decides a date, number or direction.
 
 - Sealed records are immutable. Never add an update or delete to `RecordStore`; a change is a new record with `supersedes`.
 - Never commit API keys, `.env`, `.env.public`, `data/` or `public/offline/`.

@@ -43,6 +43,13 @@ function Statements({ d, ctx }) {
         {d.statements.map((s, i) => (
           <li key={i} className="ruled serif py-1 text-[19px]" lang={s.detected ? s.lang : undefined}>
             “{s.text}”
+            {s.read?.how === 'translation' && (
+              <div className="mt-1 rounded-md border border-dashed border-kumo-line bg-kumo-canvas px-3 py-2 font-[Mukta,sans-serif] text-[15px]" lang="en" data-read-from="translation">
+                <span className="block text-[13px] font-semibold text-kumo-subtle">{t('readFromMt', { provider: s.read.provider ? ` (${s.read.provider})` : '' })}</span>
+                “{s.read.english}”{s.read.numbers === 'from-words' && <span className="mt-1 block text-[13px] text-kumo-subtle">{t('numbersFromWords')}</span>}
+              </div>
+            )}
+            {s.read?.how === 'none' && <div className="mt-1 font-[Mukta,sans-serif] text-[14px] text-kumo-subtle" data-read-from="none">{t('readNone')}</div>}
             <div className="mt-1 flex flex-wrap items-center gap-1.5 font-[Mukta,sans-serif] text-base">
               <Badge variant="outline">{s.via === 'demo' ? t('demo') : s.via}</Badge>
               {s.provider && <Badge variant="outline">{s.provider}</Badge>}

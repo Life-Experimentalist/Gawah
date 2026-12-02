@@ -78,27 +78,29 @@ const PRINCIPAL_KINDS = new Set(['credit', 'wage', 'deposit', 'other']);
 
 /**
  * Read one spoken or typed statement.
+ * `packs` are the language packs to read it with (src/locales); by default they follow the letters in the text.
  * `now` (a Date) lets a phrase like "tomorrow" or "next full moon" become a real date; without it dates are left alone.
  * What the statement says about the deal as a whole (who gave the money, the date it is due, "twice what I gave")
  * comes back in `refine`, to be put on the right term by mergeTerms, because it may be said in a different sentence from the amount.
  * @returns {{terms: object[], pendingDue: number|null, flags: object[], normalized: string, refine: object|null}}
  */
-export function extractTerms(text, { now = null } = {}) {
+export function extractTerms(text, { now = null, packs = null } = {}) {
   let raw = String(text ?? '');
   const refine = {};
-  const direction = readDirection(raw);
+  const lang = packs ? { packs } : {};
+  const direction = readDirection(raw, lang);
   if (direction) Object.assign(refine, { dir: direction.dir, strong: direction.strong });
   if (now) {
-    const whens = findWhens(raw, now);
+    const whens = findWhens(raw, now, lang);
     const due = dueOf(whens);
     if (due) refine.due = { on: due.on, days: due.days, said: due.phrase, approx: Boolean(due.approx), ambiguous: Boolean(due.ambiguous), ...(due.moonAt ? { moonAt: due.moonAt } : {}) };
     const given = whens.find((w) => w.role === 'given');
     if (given) refine.givenOn = given.on;
     raw = withoutWhens(raw, whens);
   }
-  const ref = readReference(raw);
+  const ref = readReference(raw, lang);
   if (ref) { refine.factor = ref.factor; raw = without(raw, ref); }
-  const normalized = normalizeNumbers(raw);
+  const normalized = normalizeNumbers(raw, lang);
   const terms = [];
   const flags = [];
   const extra = [];

@@ -39,7 +39,7 @@ export function evidenceData(deal, { record = null } = {}) {
     consent: deal.consent?.recording ? { by: name(deal.consent.recording.by), at: deal.consent.recording.at } : null,
     record: record ? { id: record.id, version: record.semver, createdAt: record.createdAt, hash: record.hash, prevHash: record.prevHash } : null,
     recordings: deal.clips.map((c) => ({ kind: c.kind, by: name(c.by), at: c.at, bytes: c.bytes, mime: c.mime, sha256: c.sha256, file: `${c.sha256}.${c.mime.includes('webm') ? 'webm' : 'wav'}` })),
-    statements: deal.utterances.map((u) => ({ by: name(u.by), at: u.at, via: u.via, language: lang(u.lang), text: u.text, changedTheTerms: u.effect ?? [], audioSha256: u.clip ?? null })),
+    statements: deal.utterances.map((u) => ({ by: name(u.by), at: u.at, via: u.via, language: lang(u.lang), text: u.text, ...(u.read?.how === 'translation' ? { readFrom: { how: 'machine translation', english: u.read.english, provider: u.read.provider, numbers: u.read.numbers } } : {}), changedTheTerms: u.effect ?? [], audioSha256: u.clip ?? null })),
     approvals: Object.entries(deal.approvals).map(([id, a]) => ({ by: name(id), at: a.at, via: a.via, audioSha256: a.clip ?? null })),
     lawyer: deal.lawyer.level === 'none' ? null : {
       level: deal.lawyer.level,
@@ -70,7 +70,10 @@ export function evidenceMarkdown(d) {
     for (const x of e.effect ?? []) L.push(`  - ${x}`);
   }
   L.push('', '## 5. What was said, exactly', '');
-  for (const s of d.statements) L.push(`- ${s.at}: **${s.by}** (${s.language}, ${s.via}): "${s.text}"${s.audioSha256 ? ` [audio \`${s.audioSha256}\`]` : ''}`);
+  for (const s of d.statements) {
+    L.push(`- ${s.at}: **${s.by}** (${s.language}, ${s.via}): "${s.text}"${s.audioSha256 ? ` [audio \`${s.audioSha256}\`]` : ''}`);
+    if (s.readFrom) L.push(`  - The terms below were read from this machine translation into English${s.readFrom.provider ? ` (${s.readFrom.provider})` : ''}, not from the words above: "${s.readFrom.english}"${s.readFrom.numbers === 'from-words' ? ' The numbers were spoken as words, so the translation could not be checked against digits.' : ''}`);
+  }
   if (!d.statements.length) L.push('- Nothing was said.');
   L.push('', '## 6. Questions Gawah asked', '');
   if (d.questions.length) L.push(...d.questions.map((q) => `- ${q.question} **${q.result}.**`)); else L.push('- None at this level.');

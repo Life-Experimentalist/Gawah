@@ -175,6 +175,26 @@ export function teBase(word) {
   return word;
 }
 
+// A language pack may add number words of its own (`numbers: { small: [[value, ...words]], mult: [...], frac: [...] }`).
+// They are used only when that pack is among the packs reading the statement, so a word in one language
+// cannot turn into a number in another.
+const tableCache = new Map();
+function tablesFor(packs) {
+  const extra = (packs ?? []).filter((p) => p.numbers);
+  if (!extra.length) return { SMALL, MULT, FRAC };
+  const key = extra.map((p) => p.id).join('+');
+  if (!tableCache.has(key)) {
+    const t = { SMALL: new Map(SMALL), MULT: new Map(MULT), FRAC: new Map(FRAC) };
+    for (const p of extra) {
+      for (const [v, ...ws] of p.numbers.small ?? []) for (const w of ws) t.SMALL.set(w.toLowerCase(), v);
+      for (const [v, ...ws] of p.numbers.mult ?? []) for (const w of ws) t.MULT.set(w.toLowerCase(), v);
+      for (const [v, ...ws] of p.numbers.frac ?? []) for (const w of ws) t.FRAC.set(w.toLowerCase(), v);
+    }
+    tableCache.set(key, t);
+  }
+  return tableCache.get(key);
+}
+
 const TOKEN = /₹|[\p{L}\p{M}\p{N}]+(?:[.,][\p{N}]+)*/gu;
 
 function digitValue(raw) {
@@ -186,14 +206,15 @@ function digitValue(raw) {
   return null;
 }
 
-function smallValue(low) {
+function smallValue(low, T = { SMALL }) {
   const d = digitValue(low);
   if (d != null) return d;
-  return SMALL.has(low) ? SMALL.get(low) : null;
+  return T.SMALL.has(low) ? T.SMALL.get(low) : null;
 }
 
 /** Find number spans in text. Returns [{value, start, end}] in character offsets. */
-export function parseNumbers(text) {
+export function parseNumbers(text, { packs } = {}) {
+  const T = tablesFor(packs);
   const src = asciiDigits(String(text ?? ''));
   const toks = [...src.matchAll(TOKEN)].map((m) => ({
     start: m.index,
@@ -217,13 +238,13 @@ export function parseNumbers(text) {
 
   for (let i = 0; i < toks.length; i++) {
     const low = toks[i].low;
-    const small = smallValue(low);
-    const mult = MULT.get(low);
-    const frac = FRAC.get(low);
+    const small = smallValue(low, T);
+    const mult = T.MULT.get(low);
+    const frac = T.FRAC.get(low);
 
     if (small != null) {
       // "twenty five", "ఇరవై ఐదు": a tens word followed by a unit is one number. Hindi has a single word for each.
-      const joins = cur && cur.last === 'small' && cur.lastSmall >= 20 && cur.lastSmall % 10 === 0 && small >= 1 && small <= 9 && SMALL.has(low);
+      const joins = cur && cur.last === 'small' && cur.lastSmall >= 20 && cur.lastSmall % 10 === 0 && small >= 1 && small <= 9 && T.SMALL.has(low);
       if (cur && cur.last === 'small' && !joins) flush();
       if (!cur) cur = begin(i);
       cur.current += small;
@@ -231,7 +252,7 @@ export function parseNumbers(text) {
       cur.lastSmall = small;
       cur.used = true;
       cur.e = i;
-    } else if (frac != null && MULT.has(toks[i + 1]?.low)) {
+    } else if (frac != null && T.MULT.has(toks[i + 1]?.low)) {
       flush();
       cur = begin(i);
       cur.current = frac;
@@ -248,7 +269,7 @@ export function parseNumbers(text) {
       cur.last = 'mult';
       cur.used = true;
       cur.e = i;
-    } else if (low === 'and' && cur && cur.last === 'mult' && smallValue(toks[i + 1]?.low) != null) {
+    } else if (low === 'and' && cur && cur.last === 'mult' && smallValue(toks[i + 1]?.low, T) != null) {
       // "two hundred and fifty": the "and" joins the number. It is not a break between two numbers.
     } else {
       flush();
@@ -259,10 +280,10 @@ export function parseNumbers(text) {
 }
 
 /** Replace every number span with plain digits: "dedh sau rupaye" -> "150 rupaye". */
-export function normalizeNumbers(text) {
+export function normalizeNumbers(text, { packs } = {}) {
   const src = asciiDigits(String(text ?? ''));
   let out = src;
-  for (const sp of parseNumbers(src).reverse()) {
+  for (const sp of parseNumbers(src, { packs }).reverse()) {
     out = out.slice(0, sp.start) + String(sp.value) + out.slice(sp.end);
   }
   return out;
