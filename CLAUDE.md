@@ -1,6 +1,6 @@
 # CLAUDE.md: Gawah
 
-A witness for spoken deals: two phones, a QR scan, a spoken deal, an explanation in the other person's language, two approvals, a sealed ledger. Read `README.md` and `docs/ARCHITECTURE.md` first.
+A witness for spoken deals: two phones, a QR scan, a spoken deal, an explanation in the other person's language, two approvals, a sealed ledger. Read `README.md` and `docs/ARCHITECTURE.md` first. `docs/HANDOFF.md` has the current state, what is proven and not, and starter prompts for the next work.
 
 ## Prime directive: less AI
 

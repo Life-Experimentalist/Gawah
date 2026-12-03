@@ -220,7 +220,7 @@ export default function Landing() {
 
       <footer className="border-t border-[var(--rule)]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-baseline gap-x-8 gap-y-2 px-5 py-8 text-[0.95rem] text-[var(--ink-soft)] sm:px-8">
-          <span>Built by Krishna GSVV, Komal Kumar Adimulam and Teja C.</span>
+          <span>Built by Krishna GSVV, Komal Kumar Adimulam and Teja Chalamalasetty.</span>
           <a className="ml-auto" href={REPO}>Source on GitHub</a>
           <a href="/ledger">Ledger</a>
         </div>
