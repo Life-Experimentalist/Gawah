@@ -3,7 +3,33 @@
 // a person's deals. A deal needs the network; this only makes the app open and say so plainly.
 const CACHE = 'gawah-shell-v1';
 
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', (event) => {
+  // Install the document, its built JS/CSS and CSS fonts so the first offline launch has a shell.
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const response = await fetch('/app');
+    if (!response.ok) throw new Error('Could not cache app shell');
+    const html = await response.clone().text();
+    await cache.put('/app', response);
+    const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^\"]+)"/g)].map((m) => m[1]);
+    await Promise.all(assets.map(async (url) => {
+      const asset = await fetch(url);
+      if (!asset.ok) return;
+      const type = asset.headers.get('content-type') ?? '';
+      const body = type.includes('text/css') ? await asset.clone().text() : '';
+      await cache.put(url, asset);
+      if (type.includes('text/css')) {
+        const fonts = [...body.matchAll(/url\(["']?(\/assets\/[^)"']+)["']?\)/g)].map((m) => m[1]);
+        await Promise.all(fonts.map(async (font) => {
+          const fontResponse = await fetch(font);
+          if (fontResponse.ok) await cache.put(font, fontResponse);
+        }));
+      }
+    }));
+    await self.skipWaiting();
+  })());
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);

@@ -9,6 +9,7 @@ import { listen, liveTextAvailable, micAvailable, startRecording, toBase64 } fro
 import { speak } from './voice.js';
 import { Avatar, Card, Label, Screen, StatusBadge, Wave, useAction } from './ui.jsx';
 import { LivePanel } from './LivePanel.jsx';
+import { asciiDigits } from './digits.js';
 
 const pick = (lang, en, hi) => (lang === 'hi' ? hi : en);
 
@@ -21,11 +22,28 @@ async function playClip(deal, sha, me) {
 
 function ClipButton({ d, sha, ctx }) {
   const [on, setOn] = useState(false);
-  return (
-    <Button size="sm" variant="secondary" icon={on ? <Stop /> : <Play />} onClick={async () => { setOn(true); try { const a = await playClip(d, sha, ctx.me); a.onended = () => setOn(false); } catch { setOn(false); } }}>
-      {ctx.t('play')}
-    </Button>
-  );
+  const audio = useRef(null);
+  const request = useRef(0);
+  useEffect(() => () => { request.current++; audio.current?.pause(); }, []);
+  const toggle = async () => {
+    if (on) {
+      request.current++;
+      audio.current?.pause();
+      if (audio.current) audio.current.currentTime = 0;
+      audio.current = null;
+      setOn(false);
+      return;
+    }
+    const current = ++request.current;
+    setOn(true);
+    try {
+      const playing = await playClip(d, sha, ctx.me);
+      if (current !== request.current) { playing.pause(); return; }
+      audio.current = playing;
+      playing.onended = () => { audio.current = null; setOn(false); };
+    } catch { if (current === request.current) setOn(false); }
+  };
+  return <Button size="sm" variant="secondary" icon={on ? <Stop /> : <Play />} onClick={toggle}>{ctx.t(on ? 'stop' : 'play')}</Button>;
 }
 
 /** The words, in the language they were said and in the others the viewer needs. */
@@ -238,7 +256,7 @@ function Question({ item, d, ctx, run, highlight }) {
               <div className="flex flex-wrap gap-1.5">{item.choices.map((c) => <Button key={c.id} size="sm" variant="secondary" loading={busy} data-choice={c.id} onClick={() => send({ choice: c.id, text })}>{c.label}</Button>)}</div>
             </>
           )}
-          {item.type === 'number' && <div className="flex gap-2"><Input aria-label={item.q} inputMode="numeric" size="sm" className="flex-1" value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d]/g, ''))} /><Button size="sm" variant="primary" loading={busy} disabled={!value} onClick={() => send({ value: Number(value) })}>{t('answer')}</Button></div>}
+          {item.type === 'number' && <div className="flex gap-2"><Input aria-label={item.q} inputMode="numeric" size="sm" className="flex-1" value={value} onChange={(e) => setValue(asciiDigits(e.target.value))} /><Button size="sm" variant="primary" loading={busy} disabled={!value} onClick={() => send({ value: Number(value) })}>{t('answer')}</Button></div>}
           {item.type === 'text' && <div className="flex gap-2"><Input aria-label={item.q} size="sm" className="flex-1" value={text} onChange={(e) => setText(e.target.value)} /><Button size="sm" variant="primary" loading={busy} disabled={!text.trim()} onClick={() => send({ text })}>{t('answer')}</Button></div>}
           <Button size="sm" variant="ghost" icon={<SkipForward />} disabled={busy} onClick={() => send({ skip: true })}>{t('skip')}</Button>
         </div>
