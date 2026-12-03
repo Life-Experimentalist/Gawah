@@ -185,4 +185,4 @@ Gawah records audio only after everyone in the deal has agreed on screen. The re
 
 ## Team
 
-Krishna GSVV, Komal Kumar Adimulam and Teja C.
+Krishna GSVV, Komal Kumar Adimulam and Teja Chalamalasetty.
