@@ -162,7 +162,7 @@ function Contact({ ctx, id, reg }) {
   const [err, setErr] = useState('');
   useEffect(() => {
     let live = true;
-    const tick = () => call('GET', `/api/contacts/${id}`, null, me).then((d) => live && setData(d)).catch((e) => live && setErr(e.message));
+    const tick = () => call('GET', `/api/contacts/${id}`, null, me).then((d) => { if (live) { setData(d); setErr(''); } }).catch((e) => live && setErr(e.message));
     tick();
     const timer = setInterval(tick, 1500);
     return () => { live = false; clearInterval(timer); };
