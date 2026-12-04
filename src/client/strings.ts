@@ -116,6 +116,8 @@ const en = {
   loading: 'Opening',
   retry: 'Try again',
   missing: 'There is nothing at this address.',
+  steps: { say: 'Say it', check: 'Check it', answer: 'Their yes', sealed: 'Sealed' } as Record<'say' | 'check' | 'answer' | 'sealed', string>,
+  stepCount: (n: number, total: number) => `Step ${n} of ${total}`,
 };
 
 export type Strings = typeof en;
@@ -229,6 +231,8 @@ const hi: Strings = {
   loading: 'खुल रहा है',
   retry: 'फिर कोशिश करें',
   missing: 'इस पते पर कुछ नहीं है।',
+  steps: { say: 'बोलिए', check: 'जाँचिए', answer: 'उनकी हाँ', sealed: 'सील' },
+  stepCount: (n, total) => `चरण ${n} / ${total}`,
 };
 
 const te: Strings = {
@@ -337,6 +341,8 @@ const te: Strings = {
   loading: 'తెరుస్తోంది',
   retry: 'మళ్ళీ ప్రయత్నించండి',
   missing: 'ఈ చిరునామాలో ఏమీ లేదు.',
+  steps: { say: 'చెప్పండి', check: 'చూడండి', answer: 'వారి సరే', sealed: 'సీల్' },
+  stepCount: (n, total) => `దశ ${n} / ${total}`,
 };
 
 const ALL: Record<string, Strings> = { en, hi, te };

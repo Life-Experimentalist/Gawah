@@ -79,3 +79,15 @@ export function guideFor(deal: DealView, t: Strings): string {
   if (deal.changeRequest?.by === 'b') return t.next.changed(b);
   return stage === 'earlier' ? t.next.revise : t.next.say;
 }
+
+/** Where the deal is on the way from first words to the seal, for the step track. */
+export type Step = 'say' | 'check' | 'answer' | 'sealed';
+export const STEPS: Step[] = ['say', 'check', 'answer', 'sealed'];
+
+export function stepOf(deal: DealView): Step | null {
+  if (deal.status === 'withdrawn') return null;
+  if (deal.status === 'sealed') return 'sealed';
+  if (deal.status === 'sent') return 'answer';
+  const stage = offerFor(deal).shown?.stage;
+  return stage === 'proposed' || stage === 'saved' ? 'check' : 'say';
+}

@@ -2,17 +2,18 @@
 // what offerFor() allows; the next thing to do is always said at the top.
 
 import { Button } from '@cloudflare/kumo/components/button';
+import { Loader } from '@cloudflare/kumo/components/loader';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Check, PaperPlaneTilt, ShareNetwork } from '@phosphor-icons/react';
+import { Check, Copy, Microphone, PaperPlaneTilt, Scales, ShareNetwork } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type Session } from '../api.ts';
 import { browserAudio } from '../live/browser.ts';
 import { strings, type Strings } from '../strings.ts';
-import { guideFor, offerFor, type Offer, type Shown } from '../view.ts';
+import { STEPS, guideFor, offerFor, stepOf, type Offer, type Shown } from '../view.ts';
 import type { DealView, Issue, LawyerAdvice, Reply, Terms } from '../../core/types.ts';
 import { Elapsed } from './Elapsed.tsx';
 import { Record, Said, Work } from './Proof.tsx';
-import { Shell, useConfig } from './Shell.tsx';
+import { Note, Shell, useConfig } from './Shell.tsx';
 import { Slip, nameOf } from './Slip.tsx';
 import { Talk } from './Talk.tsx';
 import { useDeal, type DealHandle, type Failure } from './useDeal.ts';
@@ -30,34 +31,48 @@ function sampleTerms(): Terms {
   };
 }
 
+/** The four steps, sewn along the bottom of the cover. */
+function Track({ deal, t }: { deal: DealView; t: Strings }) {
+  const step = stepOf(deal);
+  if (!step) return null;
+  const at = STEPS.indexOf(step);
+  return (
+    <ol className="track" aria-label={t.stepCount(at + 1, STEPS.length)}>
+      {STEPS.map((s, i) => {
+        const state = i < at || step === 'sealed' ? 'done' : i === at ? 'now' : 'next';
+        return <li key={s} data-at={state} aria-current={i === at ? 'step' : undefined}>{t.steps[s]}</li>;
+      })}
+    </ol>
+  );
+}
+
 function Notice({ notice, t }: { notice: Failure; t: Strings }) {
   const extra = notice as Failure & { issues?: Issue[]; heard?: string; ask?: string };
   if (notice.code === 'needs_work' && extra.issues?.length) {
     return (
-      <div className="note stack tight" role="alert">
-        <strong>{t.needs}</strong>
+      <Note title={t.needs} alert>
         {extra.issues.map((issue, i) => (
           <p key={i}>
             {issue.ask} <span className="quiet">{issue.why}</span>
           </p>
         ))}
-      </div>
+      </Note>
     );
   }
   return (
-    <div className="note bad stack tight" role="alert">
-      {notice.code === 'refused' ? <strong>{t.declined}</strong> : null}
+    <Note tone="bad" title={notice.code === 'refused' ? t.declined : undefined} alert>
       {extra.heard ? <p className="quiet">{t.heard}: “{extra.heard}”</p> : null}
       <p>{extra.ask || notice.message}</p>
-    </div>
+    </Note>
   );
 }
 
 function Consent({ handle, t, onAgree }: { handle: DealHandle; t: Strings; onAgree(): void }) {
   return (
-    <section className="card stack">
+    <section className="consent">
+      <span className="consent-icon" aria-hidden><Microphone size={28} weight="fill" /></span>
       <p>{t.consentBody}</p>
-      <Button variant="primary" size="lg" className="wide" icon={<Check weight="bold" />} loading={handle.busySince !== null} onClick={onAgree}>
+      <Button variant="primary" size="lg" className="wide" icon={<Check size={22} weight="bold" />} loading={handle.busySince !== null} onClick={onAgree}>
         {t.agree}
       </Button>
     </section>
@@ -73,9 +88,10 @@ function Lawyer({ deal, lawyer, handle, ack, onAck, needsAck, t }: {
   needsAck: boolean;
   t: Strings;
 }) {
+  const strong = lawyer.level === 'strong';
   return (
-    <section className={lawyer.level === 'strong' ? 'note bad stack' : 'note stack'}>
-      <strong>{lawyer.level === 'strong' ? t.lawyerStrong : t.lawyerSuggest}</strong>
+    <section className={strong ? 'advice strong' : 'advice'}>
+      <p className="advice-title"><Scales size={24} weight="bold" aria-hidden />{strong ? t.lawyerStrong : t.lawyerSuggest}</p>
       <ul className="plain-words">
         {lawyer.reasons.map((reason, i) => <li key={i}>{reason}</li>)}
       </ul>
@@ -86,14 +102,12 @@ function Lawyer({ deal, lawyer, handle, ack, onAck, needsAck, t }: {
         </label>
       ) : null}
       {deal.brief ? (
-        <details>
+        <details className="brief">
           <summary>{t.brief}</summary>
           <p className="pre">{deal.brief.markdown}</p>
         </details>
       ) : (
-        <div>
-          <Button variant="secondary" size="lg" disabled={handle.busySince !== null} onClick={() => handle.act('lawyer_brief')}>{t.writeBrief}</Button>
-        </div>
+        <Button variant="secondary" size="lg" className="wide" disabled={handle.busySince !== null} onClick={() => handle.act('lawyer_brief')}>{t.writeBrief}</Button>
       )}
     </section>
   );
@@ -104,28 +118,29 @@ function Invite({ deal, t }: { deal: DealView; t: Strings }) {
   const link = `${location.origin}/join/${deal.inviteCode}`;
   const canShare = typeof navigator.share === 'function';
   return (
-    <section className="card stack">
-      <p className="small break">{link}</p>
-      <div className="row">
-        {canShare ? (
-          <Button
-            variant="primary"
-            size="lg"
-            icon={<ShareNetwork weight="bold" />}
-            // Closing the share sheet rejects; there is nothing to report.
-            onClick={() => navigator.share({ text: t.inviteText(deal.parties.a.name), url: link }).catch(() => {})}
-          >
-            {t.share}
-          </Button>
-        ) : null}
+    <section className="invite">
+      <p className="invite-link">{link}</p>
+      {canShare ? (
         <Button
-          variant={canShare ? 'secondary' : 'primary'}
+          variant="primary"
           size="lg"
-          onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => setCopied(false))}
+          className="wide"
+          icon={<ShareNetwork size={22} weight="bold" />}
+          // Closing the share sheet rejects; there is nothing to report.
+          onClick={() => navigator.share({ text: t.inviteText(deal.parties.a.name), url: link }).catch(() => {})}
         >
-          {copied ? t.copied : t.copyLink}
+          {t.share}
         </Button>
-      </div>
+      ) : null}
+      <Button
+        variant={canShare ? 'secondary' : 'primary'}
+        size="lg"
+        className="wide"
+        icon={copied ? <Check size={22} weight="bold" /> : <Copy size={22} weight="bold" />}
+        onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => setCopied(false))}
+      >
+        {copied ? t.copied : t.copyLink}
+      </Button>
     </section>
   );
 }
@@ -144,14 +159,14 @@ function WrittenForm({ label, submit, busy, onSend, onCancel, t }: {
     if (text.trim()) onSend(text.trim());
   }
   return (
-    <form className="card stack" onSubmit={send}>
+    <form className="stack sheet" onSubmit={send}>
       <label className="field">
         {label}
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1000} required autoFocus />
       </label>
       <div className="row">
-        <Button type="submit" variant="primary" size="lg" loading={busy}>{submit}</Button>
-        <Button type="button" variant="ghost" size="lg" onClick={onCancel}>{t.cancel}</Button>
+        <Button type="submit" variant="primary" size="lg" className="big" loading={busy}>{submit}</Button>
+        <Button type="button" variant="ghost" size="lg" className="big" onClick={onCancel}>{t.cancel}</Button>
       </div>
     </form>
   );
@@ -205,19 +220,19 @@ function Actions({ deal, offer, handle, ack, t }: { deal: DealView; offer: Offer
   return (
     <div className="stack">
       {offer.confirmDraft ? (
-        <Button variant="primary" size="lg" className="wide" icon={<Check weight="bold" />} loading={busy} disabled={blocked}
+        <Button variant="primary" size="lg" className="wide main-action" icon={<Check size={24} weight="bold" />} loading={busy} disabled={blocked}
           onClick={() => answer({ via: 'tap', lawyerAcknowledged: ack }, 'tap')}>
           {other ? t.yesAndSend(other.name) : t.yesMine}
         </Button>
       ) : null}
       {offer.approve ? (
-        <Button variant="primary" size="lg" className="wide" icon={<Check weight="bold" />} loading={busy} disabled={blocked}
+        <Button variant="primary" size="lg" className="wide main-action" icon={<Check size={24} weight="bold" />} loading={busy} disabled={blocked}
           onClick={() => answer({ via: 'tap', lawyerAcknowledged: ack }, 'tap')}>
           {t.approve}
         </Button>
       ) : null}
       {offer.send ? (
-        <Button variant="primary" size="lg" className="wide" icon={<PaperPlaneTilt weight="bold" />} loading={busy} onClick={() => handle.act('send_to_other')}>
+        <Button variant="primary" size="lg" className="wide main-action" icon={<PaperPlaneTilt size={24} weight="bold" />} loading={busy} onClick={() => handle.act('send_to_other')}>
           {t.sendTo(nameOf(deal, 'b', t))}
         </Button>
       ) : null}
@@ -230,12 +245,10 @@ function Actions({ deal, offer, handle, ack, t }: { deal: DealView; offer: Offer
         <WrittenForm label={t.yourAnswer} submit={t.sendAnswer} busy={busy} t={t} onCancel={() => setOpen(null)}
           onSend={(text) => answer({ via: 'type', text }, 'type')} />
       ) : null}
-      {!open && (offer.askChange || answering) ? (
-        <div className="row">
-          {offer.askChange ? <Button variant="secondary" size="lg" disabled={busy} onClick={() => setOpen('change')}>{t.askChange}</Button> : null}
-          {answering ? <button type="button" className="link" onClick={() => setOpen('answer')}>{t.typeAnswer}</button> : null}
-        </div>
+      {!open && offer.askChange ? (
+        <Button variant="secondary" size="lg" className="wide" disabled={busy} onClick={() => setOpen('change')}>{t.askChange}</Button>
       ) : null}
+      {!open && answering ? <button type="button" className="link" onClick={() => setOpen('answer')}>{t.typeAnswer}</button> : null}
     </div>
   );
 }
@@ -268,11 +281,11 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
     return (
       <Shell t={t} back who={session.person.name}>
         {loadError ? (
-          <div className="note bad stack tight" role="alert">
+          <Note tone="bad" alert>
             <p>{loadError.status === 404 || loadError.status === 403 ? t.missing : loadError.message}</p>
             <button type="button" className="link" onClick={handle.refresh}>{t.retry}</button>
-          </div>
-        ) : <p className="quiet">{t.loading}</p>}
+          </Note>
+        ) : <p className="busy" role="status"><Loader size="sm" />{t.loading}</p>}
       </Shell>
     );
   }
@@ -284,6 +297,7 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
   const other = deal.me === 'a' ? deal.parties.b : deal.parties.a;
   const change = deal.changeRequest;
   const canTalk = offer.talk && gemini;
+  const sealed = deal.status === 'sealed';
 
   async function agree() {
     // Audio has to be opened by the tap itself, before anything is awaited.
@@ -293,31 +307,55 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
     else if (audio) voice.start(audio);
   }
 
+  // On a wide screen the proof sits beside the deal; on a phone it follows it. Changing or taking
+  // the deal back is never the next step, so it comes last of all.
+  const proof = (
+    <>
+      {sealed ? <Record deal={deal} t={t} /> : null}
+      <Said deal={deal} t={t} />
+      {deal.consent[deal.me] ? <Work deal={deal} activity={handle.activity} t={t} /> : null}
+      <Later key={deal.status} offer={offer} handle={handle} t={t} />
+    </>
+  );
+
   return (
-    <Shell t={t} back who={session.person.name}>
-      <h1 className="h">{other ? t.dealWith(other.name) : t.untitled}</h1>
-      <p className="guide" aria-live="polite">{guideFor(deal, t)}</p>
-      {loadError ? <p className="note bad" role="alert">{loadError.message}</p> : null}
+    <Shell
+      t={t}
+      back
+      who={session.person.name}
+      band={<Track deal={deal} t={t} />}
+      aside={proof}
+      // A call that is running stays on screen even after the deal seals.
+      dock={canTalk || voice.live || voice.problem || voice.captions.length ? <Talk voice={voice} canStart={canTalk} t={t} /> : null}
+    >
+      <header className="stack tight">
+        <p className="context">{other ? t.dealWith(other.name) : t.untitled}</p>
+        <h1 className="guide" aria-live="polite">{guideFor(deal, t)}</h1>
+        {offer.waiting ? <p className="waiting" aria-hidden><span className="dots"><i /><i /><i /></span></p> : null}
+      </header>
+      {loadError ? <Note tone="bad" alert><p>{loadError.message}</p></Note> : null}
 
       {offer.needsConsent ? <Consent handle={handle} t={t} onAgree={agree} /> : null}
 
       {change && deal.status === 'drafting' ? (
-        <div className="note stack tight">
-          <strong>{t.changeAsked(nameOf(deal, change.by, t))}</strong>
+        <Note title={t.changeAsked(nameOf(deal, change.by, t))}>
           <p>{change.note}</p>
-        </div>
+        </Note>
       ) : null}
 
       {notice ? <Notice notice={notice} t={t} /> : null}
-      {busySince !== null ? <p className="quiet" role="status"><Elapsed since={busySince} t={t} /></p> : null}
+      {busySince !== null ? <p className="busy" role="status"><Loader size="sm" /><Elapsed since={busySince} t={t} /></p> : null}
+
+      {/* Sharing the link is the next step, so it comes before the deal it carries. */}
+      {deal.me === 'a' && deal.status === 'sent' && deal.inviteCode && offer.waiting === 'join' ? <Invite deal={deal} t={t} /> : null}
 
       {shown ? <Slip deal={deal} shown={shown} t={t} sealing={sealing} /> : null}
 
       {shown?.assessment.sameAsDealId ? (
-        <div className="note stack tight">
+        <Note tone="calm">
           <p>{t.sameAs}</p>
           <Link to="/d/$id" params={{ id: shown.assessment.sameAsDealId }} className="link">{t.openEarlier}</Link>
-        </div>
+        </Note>
       ) : null}
 
       {shown && lawyer && lawyer.level !== 'none' && !offer.needsConsent ? (
@@ -325,27 +363,16 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
           needsAck={lawyer.level === 'strong' && (offer.confirmDraft || offer.approve)} />
       ) : null}
 
-      {deal.me === 'a' && deal.status === 'sent' && deal.inviteCode ? <Invite deal={deal} t={t} /> : null}
-
       <Actions key={`${deal.status}-${hash}`} deal={deal} offer={offer} handle={handle} ack={ack} t={t} />
 
       {config?.ai === 'fake' && deal.me === 'a' && deal.status === 'drafting' && !offer.needsConsent && (!shown || shown.stage === 'earlier') ? (
-        <section className="card stack">
+        <section className="stack tight">
           <Button variant="secondary" size="lg" className="wide" loading={busySince !== null} onClick={() => handle.act('save_draft', { terms: sampleTerms() })}>
             {t.sample}
           </Button>
           <p className="quiet small">{t.sampleNote}</p>
         </section>
       ) : null}
-
-      {deal.status === 'sealed' ? <Record deal={deal} t={t} /> : null}
-      <Said deal={deal} t={t} />
-      {deal.consent[deal.me] ? <Work deal={deal} activity={handle.activity} t={t} /> : null}
-      <Later key={deal.status} offer={offer} handle={handle} t={t} />
-      <p className="foot">{t.notContract}</p>
-
-      {/* A call that is running stays on screen even after the deal seals. */}
-      {canTalk || voice.live || voice.problem || voice.captions.length ? <Talk voice={voice} canStart={canTalk} t={t} /> : null}
     </Shell>
   );
 }

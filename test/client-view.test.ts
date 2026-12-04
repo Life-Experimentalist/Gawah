@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { strings } from '../src/client/strings.ts';
-import { guideFor, offerFor } from '../src/client/view.ts';
+import { guideFor, offerFor, stepOf } from '../src/client/view.ts';
 import { dispatch } from '../src/core/actions.ts';
 import { openDeal } from '../src/core/service.ts';
 import { pair, udhaar } from './helpers.ts';
@@ -66,4 +66,28 @@ test('the top line names the next step for each person', async () => {
   assert.equal(await guide(w.meera), t.next.answer);
   await act(w.meera, 'request_change', { note: '60 days' });
   assert.equal(await guide(w.ramesh), t.next.changed(w.meera.name));
+});
+
+test('the step track follows the deal from first words to the seal', async () => {
+  const w = await pair();
+  const step = async (who: typeof w.ramesh) => stepOf(await openDeal(w.deps, who, w.dealId));
+  const act = (who: typeof w.ramesh, name: string, args: object) =>
+    dispatch(w.deps, who, name, { deal_id: w.dealId, ...args }, { via: 'tap' });
+
+  assert.deepEqual([await step(w.ramesh), await step(w.meera)], ['say', 'say']);
+  const checked = await act(w.ramesh, 'save_draft', { terms: udhaar });
+  assert.equal(await step(w.ramesh), 'check');
+  await act(w.ramesh, 'save_draft', { terms: udhaar, terms_hash: checked.ok && checked.terms_hash, reply: { via: 'tap' } });
+  assert.equal(await step(w.ramesh), 'check');
+  await act(w.ramesh, 'send_to_other', {});
+  assert.deepEqual([await step(w.ramesh), await step(w.meera)], ['answer', 'answer']);
+  await act(w.meera, 'request_change', { note: '60 days' });
+  assert.equal(await step(w.ramesh), 'say');
+  const again = await act(w.ramesh, 'save_draft', { terms: udhaar });
+  await act(w.ramesh, 'save_draft', { terms: udhaar, terms_hash: again.ok && again.terms_hash, reply: { via: 'tap' } });
+  await act(w.ramesh, 'send_to_other', {});
+  await act(w.meera, 'record_approval', { terms_hash: again.ok && again.terms_hash, reply: { via: 'tap' } });
+  assert.equal(await step(w.meera), 'sealed');
+  const view = await openDeal(w.deps, w.meera, w.dealId);
+  assert.equal(stepOf({ ...view, status: 'withdrawn' }), null);
 });
