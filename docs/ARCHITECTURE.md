@@ -55,9 +55,18 @@ No request depends on memory left by an earlier one, so instances can scale to z
 | `src/ai` | Prompts, schemas, Gemini client, Live setup and tokens, labelled fake |
 | `src/adapters` | `memory` (tests, laptop) and `google` (Firestore, Cloud Storage) |
 | `src/server` | Config, wiring, HTTP handlers as `Request -> Response`, auth, MCP |
-| `src/routes`, `src/components`, `src/client` | Pages, UI, browser audio and Live session |
+| `src/routes`, `src/client` | Pages, UI (`client/ui`), browser audio and the Live session (`client/live`) |
+| `eval`, `scripts/eval.ts` | Cases run against real Gemini by hand |
 
 Moving to another host means a new adapter folder and a build preset. `src/core` does not change.
+
+## Models and settings
+
+The Judge and Writer default to `gemini-3.8-flash`, with `gemini-3.6-flash` and
+`gemini-3.5-flash` as backups: an overloaded model is rested for a minute, and a key that is out
+of quota is swapped for the next. The voice agent is `gemini-3.8-live`. Which AI and store are
+used, and every other setting, comes from the environment (`.env.example`). With nothing set, a
+laptop run uses a memory store and a scripted stand-in that the page labels as fake.
 
 ## Actions
 
@@ -74,6 +83,7 @@ The browser (relaying the voice agent, or a button) and MCP clients use the same
 | `withdraw` | initiator, before the other approves | Ends the deal |
 | `lawyer_brief` | either person | Writer produces a brief from the record |
 | `start_amendment` | either person, after sealing | New deal that supersedes the sealed one |
+| `add_statement` | either person, from the phone | Stores what that person said or typed, with the clip, before it is judged |
 | `log_step` | either person | Reply time and token use measured on the phone |
 
 Consent to record is given only by the person with a tap (`POST /api/deals/:id/consent`).
@@ -110,8 +120,11 @@ estimated from the measured tokens. Nothing on screen is a target or a made-up n
 
 - People: `Authorization: Bearer <id>.<key>`. The server keeps only a hash of the key.
 - `ACCESS_CODE` gates sign-up. In production, sign-up is refused if it is not set.
-- `/mcp` accepts a person's token (acts as that person) or an operator credential
-  (`MCP_TOKEN`, or a Google OAuth token for an allowed email), which can only read and audit.
+- `/mcp` accepts a person's token, a Google OAuth token for an allowed email mapped to a person
+  (both act as that person), or an operator credential (`MCP_TOKEN`, or an allowed email with no
+  person) which can only check the ledger.
+- MCP can never approve for a person: `record_approval` is not offered, and `save_draft` over MCP
+  only checks a draft.
 - Gemini keys stay on the server. The phone gets a one-use Live token.
 
 ## Status
