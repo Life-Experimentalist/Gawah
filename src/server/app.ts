@@ -1,8 +1,11 @@
 // Wires the core to this host's adapters.
 
-import { createMemoryStore } from '../adapters/memory.ts';
+import { createGoogleStore, createMetadataToken } from '../adapters/google/index.ts';
+import { createMemoryStore, type Store } from '../adapters/memory.ts';
 import { createFakeAi, createFakeLiveTokens } from '../ai/fake.ts';
-import type { Deps } from '../core/ports.ts';
+import { createGeminiAi } from '../ai/gemini.ts';
+import { createGeminiLiveTokens } from '../ai/tokens.ts';
+import type { Ai, Deps, LiveTokens } from '../core/ports.ts';
 import { readConfig, type Config } from './config.ts';
 
 export interface App {
@@ -17,18 +20,26 @@ function randomHex(bytes: number): string {
 
 export const newId = (prefix: string): string => `${prefix}_${randomHex(prefix === 'k' ? 32 : 16)}`;
 
+function createAiParts({ ai, gemini, google }: Config, fetcher: typeof fetch): { ai: Ai; live: LiveTokens } {
+  if (ai === 'fake') return { ai: createFakeAi(), live: createFakeLiveTokens() };
+  const { keys, backend, model, liveModel, voice, location } = gemini;
+  const vertex = backend === 'vertex'
+    ? { project: google.project, location, getAccessToken: createMetadataToken({ fetch: fetcher }) }
+    : {};
+  return {
+    ai: createGeminiAi({ keys, backend, model, ...vertex, fetch: fetcher }),
+    // Live sessions are minted with a Gemini API key whichever backend the Judge uses.
+    live: createGeminiLiveTokens({ keys, model: liveModel, voice, fetch: fetcher }),
+  };
+}
+
+function createStore({ store, google }: Config, fetcher: typeof fetch): Store {
+  return store === 'memory' ? createMemoryStore() : createGoogleStore({ ...google, fetch: fetcher });
+}
+
 export function createApp(env: Record<string, string | undefined>, fetcher: typeof fetch = fetch): App {
   const config = readConfig(env);
-  if (config.ai !== 'fake' || config.store !== 'memory') {
-    throw new Error('The Gemini and Google Cloud adapters are not wired in yet. Use AI_PROVIDER=fake and STORE=memory');
-  }
-  const deps: Deps = {
-    ...createMemoryStore(),
-    ai: createFakeAi(),
-    live: createFakeLiveTokens(),
-    now: () => new Date(),
-    newId,
-  };
+  const deps: Deps = { ...createStore(config, fetcher), ...createAiParts(config, fetcher), now: () => new Date(), newId };
   return { config, deps, fetch: fetcher };
 }
 

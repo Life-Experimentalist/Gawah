@@ -1,9 +1,15 @@
 // Everything the server reads from the environment, in one place.
 
+import { readGeminiKeys } from '../ai/keys.ts';
+
 export interface Config {
   production: boolean;
   ai: 'gemini' | 'fake';
   store: 'memory' | 'google';
+  /** Only read when ai is "gemini". Undefined means the adapter's default. */
+  gemini: { keys: string[]; backend: 'developer' | 'vertex'; model?: string; liveModel?: string; voice?: string; location?: string };
+  /** Only read when store is "google" or the Judge runs on Vertex. */
+  google: { project: string; bucket: string; database?: string; emulatorHost?: string };
   /** Asked for at sign-up. In production, sign-up is closed without it. */
   accessCode: string;
   /** A static operator credential for MCP. It can audit the ledger and nothing else. */
@@ -32,10 +38,26 @@ function accounts(list: string): Record<string, string> {
 export function readConfig(env: Env): Config {
   // Cloud Run sets K_SERVICE.
   const production = env.NODE_ENV === 'production' || Boolean(env.K_SERVICE);
+  const ai = choice(env, 'AI_PROVIDER', ['gemini', 'fake'], production ? 'gemini' : 'fake');
+  const set = (name: string) => env[name]?.trim() || undefined;
   return {
     production,
-    ai: choice(env, 'AI_PROVIDER', ['gemini', 'fake'], production ? 'gemini' : 'fake'),
+    ai,
     store: choice(env, 'STORE', ['memory', 'google'], production ? 'google' : 'memory'),
+    gemini: {
+      keys: ai === 'gemini' ? readGeminiKeys(env) : [],
+      backend: choice(env, 'GEMINI_BACKEND', ['developer', 'vertex'], 'developer'),
+      model: set('GEMINI_MODEL'),
+      liveModel: set('GEMINI_LIVE_MODEL'),
+      voice: set('GEMINI_LIVE_VOICE'),
+      location: set('GOOGLE_CLOUD_LOCATION'),
+    },
+    google: {
+      project: set('GOOGLE_CLOUD_PROJECT') ?? '',
+      bucket: set('AUDIO_BUCKET') ?? '',
+      database: set('FIRESTORE_DATABASE'),
+      emulatorHost: set('FIRESTORE_EMULATOR_HOST'),
+    },
     accessCode: env.ACCESS_CODE?.trim() ?? '',
     mcpToken: env.MCP_TOKEN?.trim() ?? '',
     mcpClientId: env.MCP_GOOGLE_CLIENT_ID?.trim() ?? '',

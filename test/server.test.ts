@@ -157,3 +157,14 @@ test('a Google token works only for our client and a listed account', async () =
   info = { ...info, aud: 'someone-else' };
   assert.equal((await rpc(app, 'ya29.token', 'ping')).status, 401);
 });
+
+test('real adapters are chosen from the environment, and missing settings stop the start', () => {
+  assert.throws(() => createApp({ AI_PROVIDER: 'gemini' }), /key/i);
+  assert.throws(() => createApp({ STORE: 'google' }), /project/i);
+  const app = createApp({
+    AI_PROVIDER: 'gemini', GEMINI_API_KEYS: 'k1, k2', STORE: 'google', GOOGLE_CLOUD_PROJECT: 'demo', AUDIO_BUCKET: 'demo-audio',
+  });
+  assert.deepEqual([app.config.ai, app.config.store, app.config.gemini.keys], ['gemini', 'google', ['k1', 'k2']]);
+  // The stand-in never reads keys, even when they are present.
+  assert.deepEqual(createApp({ GEMINI_API_KEYS: 'k1' }).config.gemini.keys, []);
+});

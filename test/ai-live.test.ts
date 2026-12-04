@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { buildLiveSetup, liveDeclarations } from '../src/ai/live.ts';
+import { createGeminiLiveTokens, DEFAULT_LIVE_MODEL, LIVE_SOCKET_URL } from '../src/ai/tokens.ts';
+import { AiUnavailable } from '../src/core/ports.ts';
+import type { Deal } from '../src/core/types.ts';
+
+const KEY_1 = 'live-key-one';
+const KEY_2 = 'live-key-two';
+
+const deal: Deal = {
+  id: 'd_1', createdAt: '2026-12-04T09:00:00.000Z', updatedAt: '2026-12-04T09:00:00.000Z', inviteCode: 'INVITE99',
+  parties: { a: { id: 'p_a', name: 'Ramesh', lang: 'hi' }, b: { id: 'p_b', name: 'Meera', lang: 'te' } },
+  status: 'sent', consent: {}, statements: [], clips: [], version: 1, approvals: {},
+  terms: { title: 'Stock', kind: 'goods on credit', payments: [{ from: 'b', to: 'a', rupees: 18000, what: 'stock' }], obligations: [], conditions: [] },
+  termsHash: 'abc123',
+};
+
+test('each side gets its own tools, all blocking, and never writes the id or the reply', () => {
+  const names = (side: 'a' | 'b') => liveDeclarations(side).map((d) => d.name);
+  assert.ok(names('a').includes('save_draft') && !names('a').includes('record_approval'));
+  assert.ok(names('b').includes('record_approval') && !names('b').includes('save_draft'));
+  for (const side of ['a', 'b'] as const) {
+    for (const declaration of liveDeclarations(side)) {
+      assert.equal(declaration.behavior, 'BLOCKING');
+      const parameters = declaration.parameters as { properties: Record<string, unknown> } | undefined;
+      if (!parameters) continue;
+      const keys = Object.keys(parameters.properties);
+      assert.ok(keys.length > 0, `${declaration.name} has an empty object schema`);
+      assert.ok(!keys.includes('deal_id') && !keys.includes('reply'));
+    }
+  }
+});
+
+test('the setup message asks for audio, transcripts, compression and resumption, and carries the deal', () => {
+  const { setup } = buildLiveSetup({ deal, side: 'b', model: 'some-live', voice: 'Kore', today: '2026-12-04' }) as { setup: any };
+  assert.equal(setup.model, 'models/some-live');
+  assert.deepEqual(setup.generationConfig.responseModalities, ['AUDIO']);
+  assert.equal(setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, 'Kore');
+  assert.deepEqual([setup.inputAudioTranscription, setup.outputAudioTranscription, setup.sessionResumption], [{}, {}, {}]);
+  assert.ok(setup.contextWindowCompression.slidingWindow);
+  assert.ok(setup.realtimeInputConfig.automaticActivityDetection);
+  const instruction = setup.systemInstruction.parts[0].text;
+  for (const piece of ['18000', 'abc123', 'Meera', '2026-12-04']) assert.ok(instruction.includes(piece), piece);
+  assert.ok(!instruction.includes('INVITE99'), 'the invite code is not given to the voice agent');
+});
+
+type Scripted = { status: number; body: unknown } | Error;
+
+function mock(...replies: Scripted[]) {
+  const calls: { url: string; headers: Record<string, string>; body: any }[] = [];
+  const send = (async (url: string, init: RequestInit) => {
+    calls.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(init.body as string) });
+    const next = replies[Math.min(calls.length, replies.length) - 1]!;
+    if (next instanceof Error) throw next;
+    return new Response(JSON.stringify(next.body), { status: next.status });
+  }) as typeof fetch;
+  return { send, calls };
+}
+
+const now = () => new Date('2026-12-04T10:00:00.000Z');
+
+test('a token is one use, short lived, and locks the model, the instruction and the tools', async () => {
+  const { send, calls } = mock({ status: 200, body: { name: 'auth_tokens/xyz' } });
+  const session = await createGeminiLiveTokens({ keys: [KEY_1], fetch: send, now }).mint({ deal, side: 'b' });
+  const { url, headers, body } = calls[0]!;
+  assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/auth_tokens');
+  assert.equal(headers['x-goog-api-key'], KEY_1);
+  assert.equal(body.uses, 1);
+  assert.equal(body.expireTime, '2026-12-04T10:15:00.000Z');
+  assert.equal(body.newSessionExpireTime, '2026-12-04T10:02:00.000Z');
+  assert.equal(body.bidiGenerateContentSetup.model, `models/${DEFAULT_LIVE_MODEL}`);
+  assert.equal('sessionResumption' in body.bidiGenerateContentSetup, false);
+  const mask = body.fieldMask.split(',');
+  for (const field of ['model', 'systemInstruction.parts', 'tools', 'generationConfig.responseModalities', 'inputAudioTranscription']) {
+    assert.ok(mask.includes(field), field);
+  }
+  assert.ok(!mask.some((field: string) => field.startsWith('sessionResumption')));
+
+  assert.deepEqual(
+    [session.provider, session.token, session.url, session.model, session.expiresAt],
+    ['gemini', 'auth_tokens/xyz', LIVE_SOCKET_URL, DEFAULT_LIVE_MODEL, '2026-12-04T10:15:00.000Z'],
+  );
+  assert.deepEqual((session.setup as any).setup.sessionResumption, {});
+  assert.ok(!JSON.stringify(session).includes(KEY_1));
+});
+
+test('a busy key moves to the next one', async () => {
+  const { send, calls } = mock({ status: 429, body: {} }, { status: 200, body: { name: 'auth_tokens/two' } });
+  const session = await createGeminiLiveTokens({ keys: [KEY_1, KEY_2], fetch: send, now }).mint({ deal, side: 'a' });
+  assert.equal(session.token, 'auth_tokens/two');
+  assert.deepEqual(calls.map((c) => c.headers['x-goog-api-key']), [KEY_1, KEY_2]);
+});
+
+test('when a locked token cannot be made, it fails and never asks for an unlocked one', async () => {
+  const failures: [string, Scripted, number][] = [
+    ['the lock is rejected', { status: 400, body: { error: { status: 'INVALID_ARGUMENT', message: `field mask ${KEY_1}` } } }, 1],
+    ['no token in the answer', { status: 200, body: {} }, 1],
+    ['every key is busy', { status: 503, body: {} }, 2],
+    ['the network is down', new TypeError('fetch failed'), 1],
+  ];
+  for (const [name, answer, expected] of failures) {
+    const { send, calls } = mock(answer);
+    await assert.rejects(createGeminiLiveTokens({ keys: [KEY_1, KEY_2], fetch: send, now }).mint({ deal, side: 'a' }), (error: Error) => {
+      assert.ok(error instanceof AiUnavailable, name);
+      assert.ok(!error.message.includes(KEY_1), name);
+      return true;
+    });
+    assert.equal(calls.length, expected, name);
+    for (const call of calls) assert.ok(call.body.bidiGenerateContentSetup && call.body.fieldMask, name);
+  }
+  assert.throws(() => createGeminiLiveTokens({ keys: [] }), /API key/);
+});

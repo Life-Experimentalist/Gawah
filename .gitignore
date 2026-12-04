@@ -10,3 +10,4 @@ data/
 *.keys
 keys.txt
 *.log
+.claude/
