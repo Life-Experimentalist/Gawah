@@ -9,7 +9,7 @@ import type {
 } from '../core/ports.ts';
 import type { JsonSchema } from '../core/tools.ts';
 import type { DraftVerdict, ModelUse, PersonRef, ReplyVerdict, Statement, Summary } from '../core/types.ts';
-import { check, sha256 } from '../core/util.ts';
+import { check, indiaTime, sha256 } from '../core/util.ts';
 import { describeStatus, describeThrown, postJson, scrub } from './http.ts';
 import { BRIEF_SYSTEM, JUDGE_DRAFT_SYSTEM, JUDGE_REPLY_SYSTEM, SUMMARY_SYSTEM } from './prompts.ts';
 import { toGeminiSchema } from './schema.ts';
@@ -139,7 +139,7 @@ async function clipParts(audio: AudioInput[], statements: Statement[]): Promise<
     const hash = await sha256(clip.bytes);
     const statement = statements.find((s) => s.clip === hash);
     const what = statement
-      ? `the recording of statement "${statement.id}" (side ${statement.by}, ${statement.at})`
+      ? `the recording of statement "${statement.id}" (side ${statement.by}, ${indiaTime(statement.at)})`
       : 'a recording that is not attached to a statement (it may be an answer to a read-back)';
     parts.push({ text: `Audio clip ${index + 1} of ${audio.length}: ${what}.` }, audioPart(clip));
   }
@@ -265,7 +265,7 @@ export function createGeminiAi(options: GeminiAiOptions): Ai {
             today: input.today,
             parties: people(input.parties),
             terms: input.terms,
-            statements: input.statements.map(({ id, by, at, via, text }) => ({ id, by, at, via, text })),
+            statements: input.statements.map(({ id, by, at, via, text }) => ({ id, by, at: indiaTime(at), via, text })),
             earlier: input.earlier,
           }),
           ...clips,
@@ -352,7 +352,7 @@ export function createGeminiAi(options: GeminiAiOptions): Ai {
             parties: people(input.parties),
             lawyer: input.lawyer,
             terms: input.terms,
-            statements: input.statements.map((s) => ({ by: s.by, at: s.at, via: s.via, text: s.text, hasAudio: Boolean(s.clip) })),
+            statements: input.statements.map((s) => ({ by: s.by, at: indiaTime(s.at), via: s.via, text: s.text, hasAudio: Boolean(s.clip) })),
           }),
         ],
         // Not check(): a section that quotes everything said can be longer than an action argument.

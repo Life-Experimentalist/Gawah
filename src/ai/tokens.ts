@@ -6,6 +6,7 @@ import { AiUnavailable } from '../core/ports.ts';
 import type { LiveRequest, LiveTokens } from '../core/ports.ts';
 import { describeStatus, describeThrown, postJson } from './http.ts';
 import { buildLiveSetup } from './live.ts';
+import { indiaDate } from '../core/util.ts';
 
 export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
 export const DEFAULT_LIVE_VOICE = 'Kore';
@@ -50,7 +51,7 @@ export function createGeminiLiveTokens(options: GeminiLiveTokensOptions): LiveTo
   return {
     async mint({ deal, side }: LiveRequest) {
       const at = now();
-      const message = buildLiveSetup({ deal, side, model, voice, today: at.toISOString().slice(0, 10) });
+      const message = buildLiveSetup({ deal, side, model, voice, today: indiaDate(at) });
       // The resumption handle is only known to the phone, so that one field is left open.
       const { sessionResumption: _phoneSets, ...locked } = message.setup as Record<string, unknown>;
       const expiresAt = new Date(at.getTime() + SESSION_MS).toISOString();

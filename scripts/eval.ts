@@ -14,7 +14,7 @@ import { EVAL_EXTRACT_SYSTEM } from '../src/ai/prompts.ts';
 import type { Ai, AiResult } from '../src/core/ports.ts';
 import { TERMS_SCHEMA } from '../src/core/tools.ts';
 import type { DraftVerdict, Issue, LawyerLevel, ModelUse, ReplyDecision, Strictness, Terms } from '../src/core/types.ts';
-import { check } from '../src/core/util.ts';
+import { check, indiaDate } from '../src/core/util.ts';
 
 export interface EvalCase {
   id: string;
@@ -261,7 +261,7 @@ async function main(): Promise<void> {
       read: (answer) => check(TERMS_SCHEMA, answer, 'answer') as Terms,
     })),
     log: (line) => console.log(line),
-    today: new Date().toISOString().slice(0, 10),
+    today: indiaDate(new Date()),
   });
   console.log(`\n${report(tally).join('\n')}`);
   if (!tally.scores.size) process.exitCode = 1;

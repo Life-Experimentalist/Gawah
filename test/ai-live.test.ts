@@ -119,3 +119,12 @@ test('when a locked token cannot be made, it fails and never asks for an unlocke
   }
   assert.throws(() => createGeminiLiveTokens({ keys: [] }), /API key/);
 });
+
+test('the voice agent is given the date and the statement times as they are in India', async () => {
+  const late: Deal = { ...deal, statements: [{ id: 's1', by: 'a', at: '2026-12-04T19:00:00.000Z', via: 'type', text: 'udhaar diya' }] };
+  const { send, calls } = mock({ status: 200, body: { name: 'auth_tokens/one' } });
+  await createGeminiLiveTokens({ keys: [KEY_1], fetch: send, now: () => new Date('2026-12-04T19:00:00.000Z') }).mint({ deal: late, side: 'a' });
+  const instruction = calls[0]!.body.bidiGenerateContentSetup.systemInstruction.parts[0].text;
+  assert.ok(instruction.includes('"today":"2026-12-05"') || instruction.includes('"today": "2026-12-05"'));
+  assert.ok(instruction.includes('2026-12-05T00:30:00.000+05:30'));
+});

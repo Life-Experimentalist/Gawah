@@ -239,3 +239,10 @@ test('someone who joins after the deal was sent gets it in their own language', 
   const log = await dealActivity(w.deps, meera, started.id);
   assert.deepEqual(log.filter((e) => e.action === 'summary').map((e) => e.ok).sort(), [false, true]);
 });
+
+test('after midnight in India the Judge is given the new date, not the date in UTC', async () => {
+  const w = await pair();
+  w.deps.now = () => new Date('2026-12-04T19:00:00.000Z');
+  okay(await act(w, w.ramesh, 'save_draft', { terms: udhaar }));
+  assert.equal((w.calls.find((c) => c.task === 'judge-draft')!.input as AssessInput).today, '2026-12-05');
+});

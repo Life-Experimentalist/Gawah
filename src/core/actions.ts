@@ -9,7 +9,7 @@ import { actionNamed } from './tools.ts';
 import type {
   ActionResult, ActivityEntry, Approval, Deal, ErrorCode, LawyerAdvice, ModelUse, PersonRef, Reply, Side, Summary, Terms,
 } from './types.ts';
-import { check, checkTerms, Invalid, termsHash } from './util.ts';
+import { check, checkTerms, indiaDate, Invalid, termsHash } from './util.ts';
 
 export type Via = 'agent' | 'tap' | 'type' | 'mcp';
 
@@ -148,7 +148,7 @@ const handlers: Record<string, (run: Run) => Promise<Done>> = {
     if (!run.args.terms_hash) {
       const { value, use } = await run.deps.ai.assess({
         terms, parties: run.deal.parties, statements: run.deal.statements, audio: await audioOf(run.deps, run.deal, 'a'),
-        earlier: await earlierDeals(run.deps, run.deal), today: run.deps.now().toISOString().slice(0, 10),
+        earlier: await earlierDeals(run.deps, run.deal), today: indiaDate(run.deps.now()),
       });
       run.models.push(use);
       if (!value.allowed) return no('refused', value.refusal || 'Gawah cannot record this', {}, true);

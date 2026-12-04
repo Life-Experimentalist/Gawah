@@ -11,6 +11,7 @@
 import type { Ai, AiResult, AssessInput, BriefInput, CheckReplyInput, LiveRequest, LiveTokens, SummariseInput } from '../core/ports.ts';
 import type { DraftVerdict, ModelUse, ReplyVerdict, Summary, Terms, PersonRef } from '../core/types.ts';
 import { buildLiveSetup } from './live.ts';
+import { indiaDate } from '../core/util.ts';
 
 /** The only texts the fake accepts as a yes (case and a trailing "." or "!" are ignored). */
 export const FAKE_YES = ['yes', 'haan', 'avunu', 'ok'];
@@ -89,7 +90,7 @@ export function createFakeLiveTokens(options: FakeLiveOptions = {}): LiveTokens 
       return {
         provider: 'fake', token: '', url: '', model: 'fake-live',
         expiresAt: new Date(at.getTime() + 15 * 60_000).toISOString(),
-        setup: buildLiveSetup({ ...request, model: 'fake-live', voice: 'Kore', today: at.toISOString().slice(0, 10) }),
+        setup: buildLiveSetup({ ...request, model: 'fake-live', voice: 'Kore', today: indiaDate(at) }),
       };
     },
   };

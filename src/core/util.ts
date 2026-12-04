@@ -79,4 +79,11 @@ export function checkTerms(terms: Terms): Terms {
   return terms;
 }
 
+const INDIA_OFFSET_MS = 330 * 60_000;
+
+/** The clock in India, where the deals are spoken: UTC+5:30 all year. The AI is given dates this way. */
+export const indiaTime = (at: string | Date): string =>
+  new Date(new Date(at).getTime() + INDIA_OFFSET_MS).toISOString().replace('Z', '+05:30');
+export const indiaDate = (at: string | Date): string => indiaTime(at).slice(0, 10);
+
 export const termsHash = (terms: Terms): Promise<string> => sha256(canonical(terms));
