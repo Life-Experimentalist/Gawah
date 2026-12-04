@@ -181,6 +181,8 @@ export interface Deal {
   approvals: Partial<Record<Side, Approval>>;
   summaries?: Record<Lang, Summary>;
   changeRequest?: { by: Side; note: string; at: string };
+  /** When the current version went to the other person. */
+  sentAt?: string;
   brief?: Brief;
   /** The sealed deal this one replaces. */
   amends?: { dealId: string; hash: string };

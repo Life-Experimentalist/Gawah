@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { dispatch, type Via } from '../src/core/actions.ts';
+import { verifyChain } from '../src/core/ledger.ts';
+import { AiUnavailable } from '../src/core/ports.ts';
+import { addClip, createDeal, createPerson, dealActivity, openDeal, readClip } from '../src/core/service.ts';
+import type { ActionResult, PersonRef } from '../src/core/types.ts';
+import { goodDraft, pair, udhaar, wav, yes } from './helpers.ts';
+
+type Pair = Awaited<ReturnType<typeof pair>>;
+
+const act = (w: Pair, who: PersonRef, name: string, args: Record<string, unknown> = {}, via: Via = 'agent') =>
+  dispatch(w.deps, who, name, { deal_id: w.dealId, ...args }, { via });
+
+const okay = (result: ActionResult) => {
+  assert.equal(result.ok, true, JSON.stringify(result));
+  return result as Record<string, any>;
+};
+const code = (result: ActionResult) => (result.ok ? 'ok' : result.code);
+
+/** Draft, read back, and Ramesh's spoken yes. Returns the terms hash. */
+async function drafted(w: Pair, terms = udhaar) {
+  const check = okay(await act(w, w.ramesh, 'save_draft', { terms }));
+  const clip = await w.clip(w.ramesh, `yes ${check.terms_hash}`);
+  okay(await act(w, w.ramesh, 'save_draft', {
+    terms, terms_hash: check.terms_hash, reply: { via: 'voice', clip: clip.sha256, transcript: 'haan', readback: 'read' },
+  }));
+  return check.terms_hash as string;
+}
+
+async function sealed(w: Pair) {
+  const hash = await drafted(w);
+  okay(await act(w, w.ramesh, 'send_to_other'));
+  const clip = await w.clip(w.meera, 'avunu');
+  return okay(await act(w, w.meera, 'record_approval', { terms_hash: hash, reply: { via: 'voice', clip: clip.sha256, readback: 'read' } }));
+}
+
+test('a draft is checked, read back, approved, sent, approved and sealed', async () => {
+  const w = await pair();
+  okay(await act(w, w.ramesh, 'add_statement', { text: '18000 ka maal, 45 din mein', via: 'voice' }));
+  const result = await sealed(w);
+  assert.equal(result.stage, 'sealed');
+  assert.equal(result.record.seq, 1);
+
+  const deal = await w.deal();
+  assert.equal(deal.status, 'sealed');
+  assert.equal(deal.version, 1);
+  assert.deepEqual(Object.keys(deal.summaries!).sort(), ['hi', 'te']);
+
+  const records = await w.deps.ledger.all();
+  assert.deepEqual(await verifyChain(records), { ok: true, count: 1 });
+  assert.equal(records[0].body.terms.payments[0].rupees, 18000);
+  assert.equal(records[0].body.approvals.b.heard, yes.heard);
+
+  const log = await dealActivity(w.deps, w.meera, w.dealId);
+  assert.ok(log.some((e) => e.action === 'record_approval' && e.human && e.models.length === 1));
+  assert.ok(log.some((e) => e.action === 'seal' && !e.human));
+});
+
+test('a changed record breaks the chain', async () => {
+  const w = await pair();
+  await sealed(w);
+  const records = await w.deps.ledger.all();
+  records[0].body.terms.payments[0].rupees = 1;
+  assert.equal((await verifyChain(records)).ok, false);
+});
+
+test('what the Judge questions is not saved', async () => {
+  const w = await pair();
+  w.script.draft = { ...goodDraft, issues: [{ kind: 'missing', field: 'payments.0.dueDate', why: 'no date was said', ask: 'Kab tak?' }] };
+  const result = await act(w, w.ramesh, 'save_draft', { terms: udhaar });
+  assert.equal(code(result), 'needs_work');
+  assert.equal((result as any).issues[0].ask, 'Kab tak?');
+  assert.equal((await w.deal()).proposed, undefined);
+});
+
+test('a refused deal is not saved and the reason is returned', async () => {
+  const w = await pair();
+  w.script.draft = { ...goodDraft, allowed: false, refusal: 'Yeh record nahi ho sakta' };
+  const result = await act(w, w.ramesh, 'save_draft', { terms: udhaar });
+  assert.equal(code(result), 'refused');
+  assert.equal((await w.deal()).terms, undefined);
+});
+
+test('nothing is saved when the Judge cannot answer', async () => {
+  const w = await pair();
+  w.script.fail = new AiUnavailable('down');
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { terms: udhaar })), 'ai_unavailable');
+  assert.equal((await w.deal()).proposed, undefined);
+});
+
+test('only a clear yes saves a version', async () => {
+  const w = await pair();
+  const check = okay(await act(w, w.ramesh, 'save_draft', { terms: udhaar }));
+  const clip = await w.clip(w.ramesh, 'hmm');
+  w.script.reply = { ...yes, decision: 'unclear', ask: 'Haan ya na?' };
+  const reply = { via: 'voice', clip: clip.sha256, readback: 'read' };
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { terms: udhaar, terms_hash: check.terms_hash, reply })), 'not_a_yes');
+  w.script.reply = { ...yes, readbackComplete: false };
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { terms: udhaar, terms_hash: check.terms_hash, reply })), 'not_a_yes');
+  assert.equal((await w.deal()).version, 0);
+});
+
+test('terms changed after the check are stale', async () => {
+  const w = await pair();
+  const check = okay(await act(w, w.ramesh, 'save_draft', { terms: udhaar }));
+  const changed = { ...udhaar, payments: [{ ...udhaar.payments[0], rupees: 28000 }] };
+  const result = await act(w, w.ramesh, 'save_draft', { terms: changed, terms_hash: check.terms_hash, reply: { via: 'tap' } }, 'tap');
+  assert.equal(code(result), 'stale_terms');
+});
+
+test('a model cannot claim a tap, and old audio cannot answer a new read-back', async () => {
+  const w = await pair();
+  const early = await w.clip(w.ramesh, 'haan');
+  const check = okay(await act(w, w.ramesh, 'save_draft', { terms: udhaar }));
+  const base = { terms: udhaar, terms_hash: check.terms_hash };
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'tap' } }, 'agent')), 'invalid');
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'tap' } }, 'mcp')), 'invalid');
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'voice', clip: early.sha256 } })), 'invalid');
+  okay(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'tap' } }, 'tap'));
+});
+
+test('strong lawyer advice must be acknowledged', async () => {
+  const w = await pair();
+  w.script.draft = { ...goodDraft, strictness: 'important', lawyer: { level: 'strong', reasons: ['land'] } };
+  const check = okay(await act(w, w.ramesh, 'save_draft', { terms: udhaar }));
+  const base = { terms: udhaar, terms_hash: check.terms_hash };
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'tap' } }, 'tap')), 'lawyer_not_acknowledged');
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'type', text: 'haan' } }, 'type')), 'lawyer_not_acknowledged');
+  okay(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'tap', lawyerAcknowledged: true } }, 'tap'));
+});
+
+test('a change request hands the deal back and clears approvals', async () => {
+  const w = await pair();
+  const hash = await drafted(w);
+  okay(await act(w, w.ramesh, 'send_to_other'));
+  okay(await act(w, w.meera, 'request_change', { note: '60 din chahiye' }));
+  const deal = await w.deal();
+  assert.equal(deal.status, 'drafting');
+  assert.deepEqual(deal.approvals, {});
+  assert.equal(deal.changeRequest!.by, 'b');
+  assert.equal(code(await act(w, w.meera, 'record_approval', { terms_hash: hash, reply: { via: 'tap' } }, 'tap')), 'wrong_state');
+});
+
+test('each side can only do its own part', async () => {
+  const w = await pair();
+  const hash = await drafted(w);
+  assert.equal(code(await act(w, w.meera, 'save_draft', { terms: udhaar })), 'forbidden');
+  assert.equal(code(await act(w, w.meera, 'send_to_other')), 'forbidden');
+  okay(await act(w, w.ramesh, 'send_to_other'));
+  assert.equal(code(await act(w, w.ramesh, 'record_approval', { terms_hash: hash, reply: { via: 'tap' } }, 'tap')), 'forbidden');
+});
+
+test('a stranger sees nothing of a deal', async () => {
+  const w = await pair();
+  const stranger = (await createPerson(w.deps, 'Someone', 'en')).person;
+  const clip = await w.clip(w.ramesh, 'private');
+  assert.equal(code(await act(w, stranger, 'get_deal')), 'not_found');
+  await assert.rejects(openDeal(w.deps, stranger, w.dealId), { code: 'not_found' });
+  await assert.rejects(readClip(w.deps, stranger, w.dealId, clip.sha256), { code: 'not_found' });
+});
+
+test('nothing is recorded before consent', async () => {
+  const w = await pair();
+  const fresh = await createDeal(w.deps, w.ramesh);
+  await assert.rejects(addClip(w.deps, w.ramesh, fresh.id, wav('x'), 'audio/wav'), { code: 'no_consent' });
+  const result = await dispatch(w.deps, w.ramesh, 'add_statement', { deal_id: fresh.id, text: 'hello', via: 'type' }, { via: 'type' });
+  assert.equal(code(result), 'no_consent');
+});
+
+test('a sealed deal cannot be changed, only amended', async () => {
+  const w = await pair();
+  await sealed(w);
+  assert.equal(code(await act(w, w.ramesh, 'withdraw')), 'wrong_state');
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { terms: udhaar })), 'wrong_state');
+  assert.equal(code(await act(w, w.meera, 'request_change', { note: 'x' })), 'wrong_state');
+  const amendment = okay(await act(w, w.meera, 'start_amendment'));
+  const next = (await w.deps.deals.get(amendment.deal_id))!.value;
+  assert.equal(next.amends!.dealId, w.dealId);
+  assert.equal(next.parties.b!.id, w.ramesh.id);
+});
+
+test('a seal that failed half way is finished on the next read', async () => {
+  const w = await pair();
+  const hash = await drafted(w);
+  okay(await act(w, w.ramesh, 'send_to_other'));
+  const append = w.deps.ledger.append;
+  w.deps.ledger.append = async () => { throw new Error('store down'); };
+  await assert.rejects(act(w, w.meera, 'record_approval', { terms_hash: hash, reply: { via: 'tap' } }, 'tap'), /store down/);
+  w.deps.ledger.append = append;
+  const view = await openDeal(w.deps, w.ramesh, w.dealId);
+  assert.equal(view.sealed!.seq, 1);
+});
+
+test('arguments that do not fit the schema are rejected before anything runs', async () => {
+  const w = await pair();
+  const bad = { ...udhaar, payments: [{ ...udhaar.payments[0], rupees: 18000.5 }] };
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { terms: bad })), 'invalid');
+  assert.equal(code(await act(w, w.ramesh, 'nonsense')), 'invalid');
+  assert.equal(w.calls.length, 0);
+});
