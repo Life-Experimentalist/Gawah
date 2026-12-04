@@ -63,14 +63,16 @@ export interface Usage {
 
 export function usageOf(activity: ActivityEntry[]): Usage {
   const uses = activity.flatMap((entry) => entry.models.map((use) => ({ use, at: entry.at })));
+  // A scripted stand-in is not a model call, so it adds nothing to the counts.
+  const real = uses.filter(({ use }) => !use.fake);
   const costs = uses.map(({ use, at }) => costOf(use, at));
   const replies = activity.flatMap((entry) => (entry.replyMs === undefined ? [] : [entry.replyMs])).sort((a, b) => a - b);
   const human = activity.filter((entry) => entry.human).length;
-  const sum = (pick: (use: ModelUse) => number) => uses.reduce((total, { use }) => total + pick(use), 0);
+  const sum = (pick: (use: ModelUse) => number) => real.reduce((total, { use }) => total + pick(use), 0);
   return {
     human,
     automatic: activity.length - human,
-    modelCalls: uses.length,
+    modelCalls: real.length,
     inputTokens: sum((use) => use.inputTokens),
     outputTokens: sum((use) => use.outputTokens),
     usd: costs.length && costs.every((c) => c !== null) ? costs.reduce<number>((total, c) => total + c!, 0) : null,

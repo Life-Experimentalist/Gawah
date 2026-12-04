@@ -29,3 +29,8 @@ test('steps and reply times are totalled', () => {
   const usage = usageOf([entry([], { human: true }), entry([], { replyMs: 900 }), entry([], { replyMs: 400 }), entry([], { replyMs: 700 })]);
   assert.deepEqual([usage.human, usage.automatic, usage.replyMs, usage.modelCalls], [1, 3, 700, 0]);
 });
+
+test('a scripted stand-in is not counted as a model call', () => {
+  const usage = usageOf([entry([use('gemini-3.8-flash'), use('fake', true)])]);
+  assert.deepEqual([usage.modelCalls, usage.inputTokens, usage.outputTokens], [1, 1_000_000, 1_000_000]);
+});
