@@ -1,10 +1,28 @@
 // Language first, in its own script, then a name. Nothing is recorded here.
 
 import { Button } from '@cloudflare/kumo/components/button';
+import { SealCheck } from '@phosphor-icons/react';
 import { useState, type FormEvent } from 'react';
 import { api, writeSession, type Session } from '../api.ts';
-import { LANGUAGES, strings } from '../strings.ts';
-import { useConfig } from './Shell.tsx';
+import { LANGUAGES, strings, type Strings } from '../strings.ts';
+import { Note, useConfig } from './Shell.tsx';
+
+/** The idea in one picture: two people, two languages, one seal. Then the title and the pitch. */
+export function Welcome({ t, title }: { t: Strings; title: string }) {
+  return (
+    <div className="welcome">
+      <div className="welcome-art" aria-hidden>
+        <span className="bubble" lang="hi">हाँ</span>
+        <span className="seal-mini"><SealCheck size={30} weight="fill" /></span>
+        <span className="bubble" lang="te">అవును</span>
+      </div>
+      <div className="heading">
+        <h1 className="h">{title}</h1>
+        <p className="lede">{t.pitch}</p>
+      </div>
+    </div>
+  );
+}
 
 export function preferredLang(): string {
   const wanted = globalThis.navigator?.language?.slice(0, 2);
@@ -39,10 +57,10 @@ export function SignUp({ lang, onLang, submitLabel, onDone }: {
     }
   }
 
-  if (config && !config.signUpOpen) return <p className="note">{t.signUpClosed}</p>;
+  if (config && !config.signUpOpen) return <Note><p>{t.signUpClosed}</p></Note>;
 
   return (
-    <form className="stack" onSubmit={submit}>
+    <form className="stack sheet" onSubmit={submit}>
       <fieldset className="langs">
         <legend>{t.chooseLang}</legend>
         {LANGUAGES.map((l) => (
@@ -61,7 +79,7 @@ export function SignUp({ lang, onLang, submitLabel, onDone }: {
           <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" required />
         </label>
       ) : null}
-      {error ? <p className="note bad" role="alert">{error}</p> : null}
+      {error ? <Note tone="bad" alert><p>{error}</p></Note> : null}
       <Button type="submit" variant="primary" size="lg" className="wide" loading={busy}>
         {submitLabel ?? t.begin}
       </Button>

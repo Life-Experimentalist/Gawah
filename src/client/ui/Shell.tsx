@@ -1,7 +1,7 @@
-// The frame every screen shares: the red cover, the honest label when no model is connected, and
-// the note that Hindi and Telugu interface text has not been reviewed.
+// The frame every screen shares: the red cover of the book, the honest label when no model is
+// connected, and the note that Hindi and Telugu interface text has not been reviewed.
 
-import { ArrowLeft } from '@phosphor-icons/react';
+import { ArrowLeft, Flask, Info, WarningCircle } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, type ServerConfig } from '../api.ts';
@@ -24,24 +24,72 @@ export function useConfig(): { config: ServerConfig | null; error: string } {
   return { config, error };
 }
 
-export function Shell({ t, back, who, children }: { t: Strings; back?: boolean; who?: string; children: ReactNode }) {
+/** A message on the page: a problem, or something Gawah needs. Text first, the icon only marks it. */
+export function Note({ tone = 'warn', title, children, alert }: {
+  tone?: 'warn' | 'bad' | 'calm';
+  title?: ReactNode;
+  children?: ReactNode;
+  alert?: boolean;
+}) {
+  const Icon = tone === 'calm' ? Info : WarningCircle;
+  return (
+    <div className={tone === 'warn' ? 'notice' : `notice ${tone}`} role={alert ? 'alert' : undefined}>
+      <Icon size={22} weight="fill" aria-hidden />
+      {title ? <strong>{title}</strong> : null}
+      {children}
+    </div>
+  );
+}
+
+export function Shell({ t, back, who, band, aside, dock, narrow, children }: {
+  t: Strings;
+  back?: boolean;
+  who?: string;
+  /** Drawn on the cover, under the wordmark row: the step track on a deal. */
+  band?: ReactNode;
+  /** Proof that sits beside the main column on a wide screen and below it on a phone. */
+  aside?: ReactNode;
+  /** The voice dock, held to the bottom edge. */
+  dock?: ReactNode;
+  narrow?: boolean;
+  children: ReactNode;
+}) {
   const { config, error } = useConfig();
   return (
-    <main className="app">
-      <header className="top">
-        {back ? (
-          <Link to="/" className="back">
-            <ArrowLeft size={22} weight="bold" aria-hidden /> {t.back}
-          </Link>
-        ) : (
-          <Wordmark />
-        )}
-        {who ? <span className="who">{who}</span> : null}
+    <div className="app">
+      <header className="cover">
+        <div className="cover-in">
+          {back ? (
+            <Link to="/" className="back">
+              <ArrowLeft size={22} weight="bold" aria-hidden /> {t.back}
+            </Link>
+          ) : (
+            <Link to="/" aria-label="Gawah"><Wordmark /></Link>
+          )}
+          {who ? (
+            <span className="who">
+              <span className="initial" aria-hidden>{[...who][0]?.toUpperCase()}</span>
+              <span>{who}</span>
+            </span>
+          ) : null}
+        </div>
+        {config?.ai === 'fake' ? (
+          <p className="stand-in"><Flask size={16} weight="fill" aria-hidden />{t.noModel}</p>
+        ) : null}
+        {band}
       </header>
-      {error ? <p className="note bad" role="alert">{error}</p> : null}
-      {config?.ai === 'fake' ? <p className="note">{t.noModel}</p> : null}
-      {children}
-      {t.unreviewed ? <p className="foot">{t.unreviewed}</p> : null}
-    </main>
+      <main className={aside ? 'page two' : 'page'}>
+        <div className={narrow ? 'main narrow' : 'main'}>
+          {error ? <Note tone="bad" alert><p>{error}</p></Note> : null}
+          {children}
+        </div>
+        {aside ? <aside className="side">{aside}</aside> : null}
+      </main>
+      {dock}
+      <footer className="foot">
+        <p>{t.notContract}</p>
+        {t.unreviewed ? <p>{t.unreviewed}</p> : null}
+      </footer>
+    </div>
   );
 }

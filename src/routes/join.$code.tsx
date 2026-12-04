@@ -1,12 +1,13 @@
 // The invite link. Someone new picks a language and a name, then lands on the deal.
 
 import { Button } from '@cloudflare/kumo/components/button';
+import { Loader } from '@cloudflare/kumo/components/loader';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { api, readSession, type Session } from '../client/api.ts';
 import { strings } from '../client/strings.ts';
-import { Shell } from '../client/ui/Shell.tsx';
-import { SignUp, preferredLang } from '../client/ui/SignUp.tsx';
+import { Note, Shell } from '../client/ui/Shell.tsx';
+import { SignUp, Welcome, preferredLang } from '../client/ui/SignUp.tsx';
 
 export const Route = createFileRoute('/join/$code')({ ssr: false, component: Join });
 
@@ -41,24 +42,20 @@ function Join() {
   }
 
   return (
-    <Shell t={t} who={session?.person.name}>
-      {invite ? <h1 className="h">{t.invitedBy(invite.from.name)}</h1> : null}
-      {error ? <p className="note bad" role="alert">{error}</p> : null}
-      {!invite ? (error ? null : <p className="quiet">{t.loading}</p>) : (
+    <Shell t={t} who={session?.person.name} narrow>
+      {error ? <Note tone="bad" alert><p>{error}</p></Note> : null}
+      {!invite ? (error ? null : <p className="busy" role="status"><Loader size="sm" />{t.loading}</p>) : (
         <>
-          {invite.taken ? <p className="note">{t.inviteTaken}</p> : null}
+          <Welcome t={t} title={t.invitedBy(invite.from.name)} />
+          {invite.taken ? <Note><p>{t.inviteTaken}</p></Note> : null}
           {session ? (
             // Whoever already joined gets back in with the same link.
             <Button variant="primary" size="lg" className="wide" loading={busy} onClick={() => open()}>{t.openDeal}</Button>
           ) : invite.taken ? null : (
-            <>
-              <p>{t.pitch}</p>
-              <SignUp lang={lang} onLang={setLang} submitLabel={t.openDeal} onDone={open} />
-            </>
+            <SignUp lang={lang} onLang={setLang} submitLabel={t.openDeal} onDone={open} />
           )}
         </>
       )}
-      <p className="foot">{t.notContract}</p>
     </Shell>
   );
 }
