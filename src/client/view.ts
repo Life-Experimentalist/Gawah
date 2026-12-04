@@ -2,6 +2,7 @@
 // The page never judges what a person said; each button here is one action on the server.
 
 import type { Assessment, DealView, Terms } from '../core/types.ts';
+import type { Strings } from './strings.ts';
 
 export interface Shown {
   terms: Terms;
@@ -58,4 +59,23 @@ export function offerFor(deal: DealView): Offer {
       : !a && deal.status === 'drafting' ? 'a'
       : null,
   };
+}
+
+/** The one line at the top of the deal: what this person does next. */
+export function guideFor(deal: DealView, t: Strings): string {
+  const offer = offerFor(deal);
+  const a = deal.parties.a.name;
+  const b = deal.parties.b?.name ?? t.otherPerson;
+  if (offer.needsConsent) return t.consentTitle;
+  if (deal.status === 'sealed') return t.next.sealed;
+  if (deal.status === 'withdrawn') return t.next.withdrawn;
+  if (offer.waiting === 'join') return t.next.share;
+  if (offer.waiting === 'b') return t.next.waitFor(b);
+  if (offer.waiting === 'a') return t.next.waitDraft(a);
+  if (deal.status === 'sent') return t.next.answer;
+  const stage = offer.shown?.stage;
+  if (stage === 'proposed') return t.next.check;
+  if (stage === 'saved') return t.next.send(b);
+  if (deal.changeRequest?.by === 'b') return t.next.changed(b);
+  return stage === 'earlier' ? t.next.revise : t.next.say;
 }

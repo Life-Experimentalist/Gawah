@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { offerFor } from '../src/client/view.ts';
+import { strings } from '../src/client/strings.ts';
+import { guideFor, offerFor } from '../src/client/view.ts';
 import { dispatch } from '../src/core/actions.ts';
 import { openDeal } from '../src/core/service.ts';
 import { pair, udhaar } from './helpers.ts';
@@ -45,4 +46,24 @@ test('nothing but consent is offered before consent', async () => {
   const view = await openDeal(w.deps, w.meera, w.dealId);
   const offer = offerFor({ ...view, consent: {}, status: 'sent' });
   assert.deepEqual([offer.needsConsent, offer.talk, offer.approve, offer.askChange], [true, false, false, false]);
+});
+
+test('the top line names the next step for each person', async () => {
+  const w = await pair();
+  const t = strings('en');
+  const guide = async (who: typeof w.ramesh) => guideFor(await openDeal(w.deps, who, w.dealId), t);
+  const act = (who: typeof w.ramesh, name: string, args: object) =>
+    dispatch(w.deps, who, name, { deal_id: w.dealId, ...args }, { via: 'tap' });
+
+  assert.equal(await guide(w.ramesh), t.next.say);
+  assert.equal(await guide(w.meera), t.next.waitDraft(w.ramesh.name));
+  const checked = await act(w.ramesh, 'save_draft', { terms: udhaar });
+  assert.equal(await guide(w.ramesh), t.next.check);
+  await act(w.ramesh, 'save_draft', { terms: udhaar, terms_hash: checked.ok && checked.terms_hash, reply: { via: 'tap' } });
+  assert.equal(await guide(w.ramesh), t.next.send(w.meera.name));
+  await act(w.ramesh, 'send_to_other', {});
+  assert.equal(await guide(w.ramesh), t.next.waitFor(w.meera.name));
+  assert.equal(await guide(w.meera), t.next.answer);
+  await act(w.meera, 'request_change', { note: '60 days' });
+  assert.equal(await guide(w.ramesh), t.next.changed(w.meera.name));
 });

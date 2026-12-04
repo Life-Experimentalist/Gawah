@@ -1,10 +1,571 @@
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
+/* The look: a witness at a shop counter. Account-book red, violet rubber stamps, and haldi
+   yellow only while Gawah is listening. Loaded after Kumo's sheet. */
+
+html[data-theme='kumo'] {
+  --color-kumo-brand: #a71d31;
+  --color-kumo-brand-hover: #8c1729;
+
+  --ink: #182033;
+  --quiet: #566079;
+  --page: #f4f6fa;
+  --paper: #ffffff;
+  --line: #dce1ea;
+  --cloth: #a71d31;
+  --cloth-deep: #7d1224;
+  --haldi: #f4b41a;
+  --stamp: #4a3aa8;
+  --font: 'Anek Latin', 'Anek Devanagari', 'Anek Telugu', 'Nirmala UI', system-ui, sans-serif;
 }
 
-main {
-  max-width: 40rem;
+html[data-theme='kumo'] body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.app {
+  box-sizing: border-box;
+  max-width: 32rem;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: 0 1rem calc(2rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* :where keeps these resets weaker than any class below. */
+:where(.app) :where(h1, h2, h3, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.app) :where(ul, ol) {
+  list-style: none;
+}
+
+.app :focus-visible {
+  outline: 3px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+/* Header */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 -1rem;
+  padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0.75rem;
+  background: var(--cloth);
+  color: #fff;
+  border-bottom: 4px double rgba(255, 255, 255, 0.55);
+}
+
+.top a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.wordmark {
+  height: 2.6rem;
+  max-width: 100%;
+}
+
+.wordmark .deva {
+  fill: var(--haldi);
+  font-family: 'Anek Devanagari', 'Nirmala UI', sans-serif;
+  font-weight: 800;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.who {
+  font-size: 0.95rem;
+}
+
+.foot {
+  margin-top: auto;
+  padding-top: 1rem;
+  color: var(--quiet);
+  font-size: 0.85rem;
+}
+
+/* Words */
+
+.h {
+  font-size: 1.9rem;
+  font-weight: 720;
+  font-stretch: 112%;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.guide {
+  font-size: 1.45rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.sub {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.quiet {
+  color: var(--quiet);
+  font-size: 0.95rem;
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.break {
+  overflow-wrap: anywhere;
+}
+
+/* Blocks */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tight {
+  gap: 0.35rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.note {
+  border-left: 5px solid var(--haldi);
+  background: #fff8e6;
+  border-radius: 0.25rem 0.75rem 0.75rem 0.25rem;
+  padding: 0.75rem 1rem;
+}
+
+.note.bad {
+  border-left-color: var(--cloth);
+  background: #fdeef0;
+}
+
+.note.plain {
+  border-left-color: var(--stamp);
+  background: #f0eefb;
+}
+
+/* Buttons: one main action, full width, thumb sized. */
+
+.wide {
+  width: 100%;
+  justify-content: center;
+  min-height: 3.25rem;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.link {
+  align-self: flex-start;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--stamp);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.link.danger {
+  color: var(--cloth);
+}
+
+/* Fields */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.field input,
+.field textarea,
+.say input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #b9c1d1;
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.langs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.langs legend {
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+}
+
+.langs button {
+  min-height: 3.25rem;
+  border: 1px solid #b9c1d1;
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.langs button[aria-pressed='true'] {
+  border-color: var(--cloth);
+  background: var(--cloth);
+  color: #fff;
+  font-weight: 650;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  font-weight: 600;
+}
+
+.check input {
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: 0.15rem;
+  accent-color: var(--cloth);
+}
+
+/* Deal list: ledger lines */
+
+.ledger {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.ledger > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.15rem 1rem;
+  padding: 0.85rem 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.entry:hover {
+  background: #fafbfe;
+}
+
+.entry strong {
+  font-weight: 650;
+}
+
+.amount {
+  font-weight: 760;
+  font-stretch: 118%;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  background: #e9edf5;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.tag.sent {
+  background: #fff0c7;
+}
+
+.tag.sealed {
+  background: var(--stamp);
+  color: #fff;
+}
+
+/* The slip: one page of the account book */
+
+.slip {
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--cloth);
+  border-radius: 0.25rem 0.25rem 0.75rem 0.75rem;
+  box-shadow: 0 14px 30px -22px rgba(24, 32, 51, 0.45);
+}
+
+.slip > header,
+.slip > section {
+  padding: 0.9rem 1rem;
+}
+
+.slip > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.slip-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.lines > li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.7rem 0;
+}
+
+/* "the other person" starts a line or a stamp until the second person has joined. */
+.lines strong::first-letter,
+.stamp span:first-child::first-letter {
+  text-transform: uppercase;
+}
+
+.lines > li + li {
+  border-top: 1px dashed var(--line);
+}
+
+.lines .amount {
+  font-size: 2.1rem;
+  line-height: 1.15;
+}
+
+.plain-words li + li {
+  margin-top: 0.35rem;
+}
+
+.stamps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.stamp {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 7.25rem;
+  height: 7.25rem;
+  padding: 0.5rem;
+  border: 2px dashed #b9c1d1;
+  border-radius: 50%;
+  color: var(--quiet);
+  font-size: 0.9rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.stamp.on {
+  border: 4px double var(--stamp);
+  color: var(--stamp);
+  font-weight: 700;
+  transform: rotate(-9deg);
+}
+
+.stamps li:last-child .stamp.on {
+  transform: rotate(7deg);
+}
+
+/* The one moment of motion: the stamps land when the record seals. */
+.slip.sealing .stamp.on {
+  animation: land 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.slip.sealing .stamps li:last-child .stamp.on {
+  animation-delay: 0.25s;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+
+/* Voice */
+
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 -1rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -12px 24px -20px rgba(24, 32, 51, 0.5);
+}
+
+.captions {
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+
+.captions .me {
+  color: var(--quiet);
+}
+
+.mic-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.mic {
+  --level: 0;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 4px double #fff;
+  border-radius: 50%;
+  background: var(--cloth);
+  color: #fff;
+  outline: 2px solid var(--cloth);
+  cursor: pointer;
+}
+
+.mic:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.mic[data-state='listening'] {
+  background: var(--haldi);
+  color: var(--ink);
+  outline-color: var(--haldi);
+  box-shadow: 0 0 0 calc(2px + var(--level) * 16px) rgba(244, 180, 26, 0.35);
+}
+
+.mic[data-state='speaking'],
+.mic[data-state='checking'] {
+  background: var(--stamp);
+  outline-color: var(--stamp);
+}
+
+.say {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.say input {
+  flex: 1;
+}
+
+.timer {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--stamp);
+}
+
+/* Proof */
+
+details > summary {
+  min-height: 2.5rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.75rem;
+}
+
+.stats strong {
+  display: block;
+  font-size: 1.4rem;
+  font-weight: 750;
+  font-stretch: 115%;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats span {
+  color: var(--quiet);
+  font-size: 0.85rem;
+}
+
+.log > li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.log .failed {
+  color: var(--cloth);
+}
+
+.pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
