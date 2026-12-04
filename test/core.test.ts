@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { dispatch, type Via } from '../src/core/actions.ts';
 import { verifyChain } from '../src/core/ledger.ts';
 import { AiUnavailable } from '../src/core/ports.ts';
-import { addClip, createDeal, createPerson, dealActivity, openDeal, readClip } from '../src/core/service.ts';
+import { addClip, createDeal, createPerson, dealActivity, giveConsent, joinDeal, openDeal, readClip } from '../src/core/service.ts';
 import type { ActionResult, PersonRef } from '../src/core/types.ts';
-import { goodDraft, pair, udhaar, wav, yes } from './helpers.ts';
+import { goodDraft, pair, testWorld, udhaar, wav, yes } from './helpers.ts';
 
 type Pair = Awaited<ReturnType<typeof pair>>;
 
@@ -199,4 +199,26 @@ test('arguments that do not fit the schema are rejected before anything runs', a
   assert.equal(code(await act(w, w.ramesh, 'save_draft', { terms: bad })), 'invalid');
   assert.equal(code(await act(w, w.ramesh, 'nonsense')), 'invalid');
   assert.equal(w.calls.length, 0);
+});
+
+test('someone who joins after the deal was sent gets it in their own language', async () => {
+  const w = testWorld();
+  const ramesh = (await createPerson(w.deps, 'Ramesh', 'hi')).person;
+  const meera = (await createPerson(w.deps, 'Meera', 'te')).person;
+  const started = await createDeal(w.deps, ramesh);
+  await giveConsent(w.deps, ramesh, started.id);
+  const on = (name: string, args: Record<string, unknown>) => dispatch(w.deps, ramesh, name, { deal_id: started.id, ...args }, { via: 'tap' });
+  const check = okay(await on('save_draft', { terms: udhaar }));
+  okay(await on('save_draft', { terms: udhaar, terms_hash: check.terms_hash, reply: { via: 'tap' } }));
+  okay(await on('send_to_other', {}));
+
+  // The Writer being away does not stop anyone joining, and the next step tries again.
+  w.script.fail = new AiUnavailable('down');
+  const joined = await joinDeal(w.deps, meera, started.inviteCode);
+  assert.equal(joined.summaries!.te, undefined);
+  delete w.script.fail;
+  const agreed = await giveConsent(w.deps, meera, started.id);
+  assert.deepEqual(Object.keys(agreed.summaries!).sort(), ['hi', 'te']);
+  const log = await dealActivity(w.deps, meera, started.id);
+  assert.deepEqual(log.filter((e) => e.action === 'summary').map((e) => e.ok).sort(), [false, true]);
 });

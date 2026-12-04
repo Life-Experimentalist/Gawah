@@ -1,7 +1,7 @@
 // Things a person does directly: sign up, start or join a deal, consent, audio, reading.
 // None of these are offered to a model.
 
-import type { Deps } from './ports.ts';
+import { AiUnavailable, type Deps } from './ports.ts';
 import { appendRecord, verifyChain } from './ledger.ts';
 import type { Clip, Deal, DealView, ModelUse, ActivityEntry, Person, PersonRef, SealedRecord, Side, Statement } from './types.ts';
 import { Invalid, sha256 } from './util.ts';
@@ -119,17 +119,39 @@ export async function createDeal(deps: Deps, me: PersonRef, withPersonId?: strin
   return deal;
 }
 
+/**
+ * Someone who joins by invite after the deal was sent has no summary in their language yet.
+ * Writing it changes no term, so a Writer that is away only delays it: consent and approval try again.
+ */
+async function summarised(deps: Deps, deal: Deal, side: Side): Promise<Deal> {
+  const lang = deal.parties[side]!.lang;
+  if (deal.status !== 'sent' || deal.summaries?.[lang]) return deal;
+  const note = { action: 'summary', actor: 'gawah', side, via: 'server', human: false } as const;
+  try {
+    const { value, use } = await deps.ai.summarise({ terms: deal.terms!, parties: deal.parties, langs: [lang] });
+    const next = await mutate(deps, deal.id, (d) => {
+      if (d.status === 'sent' && d.termsHash === deal.termsHash) d.summaries = { ...d.summaries, [lang]: value[0]! };
+    });
+    await logActivity(deps, deal.id, { ...note, ok: true, summary: `Wrote the deal in ${next.parties[side]!.name}'s language`, models: [use] });
+    return next;
+  } catch (error) {
+    if (!(error instanceof AiUnavailable)) throw error;
+    await logActivity(deps, deal.id, { ...note, ok: false, code: 'ai_unavailable', summary: 'Could not write the deal in their language yet' });
+    return deal;
+  }
+}
+
 export async function joinDeal(deps: Deps, me: PersonRef, code: string): Promise<Deal> {
   const found = await deps.deals.findByInvite(code);
   if (!found) throw new Fault('not_found', 'This invite is not valid');
   if (found.parties.a.id === me.id) throw new Fault('wrong_state', 'This is your own invite. Send it to the other person');
-  if (found.parties.b?.id === me.id) return found;
+  if (found.parties.b?.id === me.id) return summarised(deps, found, 'b');
   const deal = await mutate(deps, found.id, (d) => {
     if (d.parties.b && d.parties.b.id !== me.id) throw new Fault('forbidden', 'Someone else already joined this deal');
     d.parties.b = refOf(me);
   });
   await logActivity(deps, deal.id, { action: 'join', actor: 'person', side: 'b', via: 'tap', ok: true, summary: `${me.name} joined`, human: true });
-  return deal;
+  return summarised(deps, deal, 'b');
 }
 
 export async function giveConsent(deps: Deps, me: PersonRef, dealId: string): Promise<Deal> {
@@ -138,7 +160,7 @@ export async function giveConsent(deps: Deps, me: PersonRef, dealId: string): Pr
   if (value.consent[side]) return value;
   const deal = await mutate(deps, dealId, (d) => { d.consent[side] ??= deps.now().toISOString(); });
   await logActivity(deps, dealId, { action: 'consent', actor: 'person', side, via: 'tap', ok: true, summary: `${me.name} agreed to be recorded`, human: true });
-  return deal;
+  return summarised(deps, deal, side);
 }
 
 export async function addClip(deps: Deps, me: PersonRef, dealId: string, bytes: Uint8Array, mime: string): Promise<Clip> {
