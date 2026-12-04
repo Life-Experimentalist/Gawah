@@ -95,6 +95,11 @@ test('the eval counts false alarms, caught changes, skipped and unanswered cases
   assert.equal(tally.skipped, 1);
   assert.equal(tally.noAnswer, 1);
   assert.ok(lines.some((line) => line.startsWith('FAIL mismatch')));
+  // A line per finished case, passed or not, so a slow run shows where it is.
+  assert.deepEqual(
+    lines.filter((line) => line.startsWith('done ')).map((line) => line.replace(/, \d+ s\)$/, ')')),
+    ['done right (1/5)', 'done mismatch (2/5)', 'done broken (3/5)', 'done gap (4/5)', 'done reply (5/5)'],
+  );
   assert.ok(report(tally).some((line) => line.includes('No audio')));
   assert.ok(report(tally).some((line) => line.startsWith('answered by stub: ')));
 });

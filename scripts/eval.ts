@@ -181,13 +181,15 @@ export async function runEval(cases: EvalCase[], deps: EvalDeps): Promise<Tally>
     }
   }
 
-  for (const item of cases) {
+  for (const [index, item] of cases.entries()) {
+    const started = Date.now();
     try {
       await (item.expect.decision ? replyCase(item) : sayCase(item));
     } catch (error) {
       tally.noAnswer += 1;
       log(`NO ANSWER ${item.id}: ${(error as Error).message}`);
     }
+    log(`done ${item.id} (${index + 1}/${cases.length}, ${Math.round((Date.now() - started) / 1000)} s)`);
   }
   return tally;
 }
