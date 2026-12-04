@@ -71,6 +71,7 @@ test('the eval counts false alarms, caught changes, skipped and unanswered cases
     { id: 'right', say: 'a', expect: { rupees: [500] } },
     { id: 'mismatch', say: 'a', expect: { rupees: [700] } },
     { id: 'broken', say: 'boom', expect: { rupees: [500] } },
+    { id: 'gap', say: 'a', expect: { rupees: [500], asks: true } },
     { id: 'reply', readback: true, reply: 'haan', expect: { decision: 'yes' } },
   ];
   const lines: string[] = [];
@@ -84,15 +85,18 @@ test('the eval counts false alarms, caught changes, skipped and unanswered cases
     },
   });
   const score = (metric: string) => tally.scores.get(metric);
-  assert.deepEqual(score('extraction (eval stand-in): amounts'), { pass: 1, total: 2 });
+  assert.deepEqual(score('extraction (eval stand-in): amounts'), { pass: 2, total: 3 });
   assert.deepEqual(score('judge, right terms: no question at all'), { pass: 1, total: 1 });
-  assert.deepEqual(score('judge, changed amount: caught as not said'), { pass: 1, total: 1 });
+  // The Judge asked nothing about a talk that left something out.
+  assert.deepEqual(score('judge: unsaid detail asked about'), { pass: 0, total: 1 });
+  assert.deepEqual(score('judge, changed amount: caught as not said'), { pass: 2, total: 2 });
   assert.deepEqual(score('reply: decision'), { pass: 1, total: 1 });
   assert.deepEqual(score('reply: altered read-back noticed'), { pass: 1, total: 1 });
   assert.equal(tally.skipped, 1);
   assert.equal(tally.noAnswer, 1);
   assert.ok(lines.some((line) => line.startsWith('FAIL mismatch')));
   assert.ok(report(tally).some((line) => line.includes('No audio')));
+  assert.ok(report(tally).some((line) => line.startsWith('answered by stub: ')));
 });
 
 test('the eval can walk every case in eval/cases.json', async () => {

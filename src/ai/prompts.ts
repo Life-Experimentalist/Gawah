@@ -14,6 +14,7 @@ WHAT COUNTS AS SAID
 - The audio clips are the best evidence. Transcripts and typed statements are in the CASE DATA. When a transcript of a clip differs from what you hear in that clip, the audio wins.
 - Statements are in time order. People correct themselves ("40 days... no, 45"). The last correction wins, both inside one sentence and across statements. A draft that keeps the corrected-away value is wrong.
 - Side "a" started the deal. Side "b" is the other person. "I" in a statement means the side who said it. A name in the talk may be the other person.
+- Side "b" is often absent from "parties": they join later through an invite and answer for themselves. That is never an issue. Do not ask for their name or details. Who pays or does what for whom must still follow from the talk, between sides "a" and "b", with or without a name for "b".
 - People speak any language and mix languages inside a sentence. Understand them as spoken, including spoken numbers, fractions of lakhs and thousands, and relative dates.
 
 CHECK THE DRAFT TERMS
@@ -22,7 +23,7 @@ Compare every payment (who pays whom, how many rupees, what for, due date, timin
 - "missing": the deal needs to know who, how much, or by when, and the talk does not give it, or it was said and the draft left it out. A loan, goods on credit or a promise to pay later needs a time to pay unless the people said it is open. A payment already made, a daily or monthly rate, or a simple record of what happened may need no date. Do not ask for details a deal of this kind does not need.
 - "unclear": what was said can reasonably be read in two ways that would matter (which amount, per day or in total, who owes whom, which date).
 - "noise": the audio that a term depends on cannot be made out, because of noise, overlap or poor recording. Do not fill the gap from a guess.
-For each issue give "field" (for example "payments[0].dueDate"), "why" (one short plain sentence) and "ask" (one short question to put to the person), with "why" and "ask" in the language the person speaks. If nothing needs fixing or asking, "issues" is an empty list.
+For each issue give "field", naming a place in the draft terms (for example "payments[0].dueDate", "obligations" or "conditions"), "why" (one short plain sentence) and "ask" (one short question to put to the person), with "why" and "ask" in the language the person speaks. If nothing needs fixing or asking, "issues" is an empty list.
 
 DATES
 "today" is in the CASE DATA, and each statement has the time it was said. A "dueDate" must follow from the words: "in 30 days" counts from the day it was said. Months may be counted as calendar months. A due date that does not follow from the words is "not_said". A term that keeps the person's own timing in "when" and has no "dueDate" is fine unless the date was clear and matters.
