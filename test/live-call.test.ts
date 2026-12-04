@@ -630,3 +630,30 @@ test('against the real dispatcher: two spoken calls take a deal from draft to se
   assert.ok(deal.statements.every((s) => s.clip));
   assert.ok((await deps.activity.list(dealId)).some((entry) => entry.models.some((m) => m.task === 'live' && m.inputTokens === 100)));
 });
+
+test('while a tool call is being worked on the agent is sent silence, so noise cannot cancel it', async () => {
+  let finish = (_result: ActionResult) => {};
+  const w = await connected({
+    act: (name) => (name === 'get_deal' ? new Promise<ActionResult>((resolve) => { finish = resolve; }) : Promise.resolve({ ok: true } as ActionResult)),
+  });
+  const lastFrame = () => pcmFromBytes(fromBase64(w.socket.sent.filter((m) => m.realtimeInput?.audio).at(-1)!.realtimeInput.audio.data));
+  w.socket.say(toolCall('c1', 'get_deal'));
+  await w.advance(100);
+  w.mic(40, 0.2);
+  assert.ok(lastFrame().every((sample) => sample === 0), 'silence while the call is open');
+  assert.equal(w.seen.levels.at(-1), 0);
+  finish({ ok: true } as ActionResult);
+  await w.advance(100);
+  w.mic(40, 0.2);
+  assert.ok(lastFrame().some((sample) => sample !== 0), 'heard again once it is answered');
+});
+
+test('a tool call the service cancelled no longer holds the microphone back', async () => {
+  const w = await connected({ act: (name) => (name === 'get_deal' ? new Promise<ActionResult>(() => {}) : Promise.resolve({ ok: true } as ActionResult)) });
+  w.socket.say(toolCall('c1', 'get_deal'));
+  await w.advance(100);
+  w.socket.say({ toolCallCancellation: { ids: ['c1'] } });
+  w.mic(40, 0.2);
+  const frames = w.socket.sent.filter((m) => m.realtimeInput?.audio);
+  assert.ok(pcmFromBytes(fromBase64(frames.at(-1)!.realtimeInput.audio.data)).some((sample) => sample !== 0));
+});

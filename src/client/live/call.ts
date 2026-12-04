@@ -75,6 +75,8 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
   let working = 0;
   let toolTail: Promise<void> = Promise.resolve();
   const cancelled = new Set<string>();
+  /** Tool calls the agent has made that are not finished here yet. */
+  const open = new Set<string>();
   let typedWaiting: string[] = [];
   let started: { resolve(): void; reject(error: Error): void } | undefined;
 
@@ -105,12 +107,21 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
     }
     const pcm = toPcm16(resample(samples));
     if (!pcm.length) return;
+    // While the agent waits for a check, any speech or noise would cancel it and start it again.
+    if ([...open].some((id) => !cancelled.has(id))) {
+      events.level(0);
+      if (ready) sendAudio(new Int16Array(pcm.length));
+      return;
+    }
     events.level(Math.min(1, loudness(pcm) * 5));
     if (!ready) return;
     // Loud frames during playback are mostly echo, so they do not move the reply timer.
     if (turns.frame(pcm) && !playing) spokeAt = clock.now();
-    send({ realtimeInput: { audio: { data: toBase64(pcmBytes(pcm)), mimeType: `audio/pcm;rate=${MIC_RATE}` } } });
+    sendAudio(pcm);
   }
+
+  const sendAudio = (pcm: Int16Array): void =>
+    send({ realtimeInput: { audio: { data: toBase64(pcmBytes(pcm)), mimeType: `audio/pcm;rate=${MIC_RATE}` } } });
 
   function idle(): void {
     playing = false;
@@ -180,6 +191,7 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
     const born = generation;
     const wanted = () => !closed && born === generation && !cancelled.has(id);
     working += 1;
+    open.add(id);
     toolTail = toolTail.then(async () => {
       if (!wanted()) return;
       const result = await relay.call(name, args ?? {}, wanted);
@@ -191,6 +203,7 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
       events.tool(name, result);
     }).catch((error: unknown) => events.problem(why(error))).finally(() => {
       working -= 1;
+      open.delete(id);
       show();
       leaveIfAsked();
     });
@@ -286,6 +299,7 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
     responding = answered = interrupted = heardAnswer = owed = leaving = false;
     spokeAt = undefined;
     cancelled.clear();
+    open.clear();
     turns.end();
     endCaption();
     void reconnect();
