@@ -6,11 +6,11 @@ import { routeTree } from './routeTree.gen.ts'
 // connection until the app has loaded. No words: the person's language is not known yet.
 function Opening() {
   return (
-    <main className="app" aria-busy="true">
-      <header className="top">
+    <div className="app" aria-busy="true">
+      <div className="opening">
         <Wordmark />
-      </header>
-    </main>
+      </div>
+    </div>
   )
 }
 
