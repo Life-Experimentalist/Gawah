@@ -1,39 +1,39 @@
 {
   "name": "gawah",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Gawah: a voice witness for spoken agreements. Rules first, AI only where speech needs it.",
-  "homepage": "https://gawah.vkrishna04.me",
+  "description": "Gawah: a voice witness for spoken deals, built on Google Gemini and Google Cloud.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Life-Experimentalist/Gawah.git"
   },
-  "bugs": {
-    "url": "https://github.com/Life-Experimentalist/Gawah/issues"
-  },
-  "keywords": [
-    "voice",
-    "hindi",
-    "india",
-    "spoken-agreement",
-    "witness",
-    "ledger",
-    "hash-chain",
-    "express",
-    "react"
-  ],
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "test": "node --test \"test/**/*.test.js\"",
-    "seed": "node scripts/seed.js",
-    "eval": "node scripts/eval.js"
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node .output/server/index.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "eval": "node scripts/eval.ts"
   },
   "engines": {
     "node": ">=24"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "@cloudflare/kumo": "2.19.1",
+    "@phosphor-icons/react": "2.1.10",
+    "@tanstack/react-router": "1.170.46",
+    "@tanstack/react-start": "1.170.0",
+    "nitro": "3.0.261103-rc",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
   }
 }
