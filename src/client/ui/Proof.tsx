@@ -107,7 +107,8 @@ export function Work({ deal, activity, t }: { deal: DealView; activity: Activity
                   {[
                     timeText(entry.at, lang),
                     entry.via,
-                    seconds(entry.ms),
+                    // A tap with no model call takes no time worth printing.
+                    ...(entry.ms >= 100 ? [seconds(entry.ms)] : []),
                     ...entry.models.filter((m) => !m.fake).map((m) => `${m.model.replace(/^models\//, '')} ${m.inputTokens}+${m.outputTokens}`),
                   ].join(', ')}
                 </p>
