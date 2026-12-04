@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { offerFor } from '../src/client/view.ts';
+import { dispatch } from '../src/core/actions.ts';
+import { openDeal } from '../src/core/service.ts';
+import { pair, udhaar } from './helpers.ts';
+
+test('the page offers one next step at a time, from draft to sealed', async () => {
+  const w = await pair();
+  const offer = async (who: typeof w.ramesh) => offerFor(await openDeal(w.deps, who, w.dealId));
+  const act = (who: typeof w.ramesh, name: string, args: object) =>
+    dispatch(w.deps, who, name, { deal_id: w.dealId, ...args }, { via: 'tap' });
+
+  assert.equal((await offer(w.ramesh)).shown, null);
+  const checked = await act(w.ramesh, 'save_draft', { terms: udhaar });
+  const proposed = await offer(w.ramesh);
+  assert.equal(proposed.shown?.stage, 'proposed');
+  assert.deepEqual([proposed.confirmDraft, proposed.send, proposed.approve], [true, false, false]);
+  const other = await offer(w.meera);
+  assert.deepEqual([other.shown, other.waiting, other.talk, other.approve], [null, 'a', false, false]);
+
+  await act(w.ramesh, 'save_draft', { terms: udhaar, terms_hash: checked.ok && checked.terms_hash, reply: { via: 'tap' } });
+  const saved = await offer(w.ramesh);
+  assert.deepEqual([saved.shown?.stage, saved.confirmDraft, saved.send], ['saved', false, true]);
+
+  await act(w.ramesh, 'send_to_other', {});
+  assert.deepEqual([(await offer(w.ramesh)).waiting, (await offer(w.ramesh)).send], ['b', false]);
+  const asked = await offer(w.meera);
+  assert.deepEqual([asked.shown?.stage, asked.approve, asked.askChange, asked.talk], ['sent', true, true, true]);
+
+  await act(w.meera, 'request_change', { note: '60 days' });
+  const back = await offer(w.ramesh);
+  assert.deepEqual([back.shown?.stage, back.send, back.askChange], ['earlier', false, true]);
+
+  const again = await act(w.ramesh, 'save_draft', { terms: udhaar });
+  await act(w.ramesh, 'save_draft', { terms: udhaar, terms_hash: again.ok && again.terms_hash, reply: { via: 'tap' } });
+  await act(w.ramesh, 'send_to_other', {});
+  await act(w.meera, 'record_approval', { terms_hash: again.ok && again.terms_hash, reply: { via: 'tap' } });
+  const done = await offer(w.meera);
+  assert.deepEqual([done.shown?.stage, done.amend, done.approve, done.talk, done.withdraw], ['sealed', true, false, false, false]);
+});
+
+test('nothing but consent is offered before consent', async () => {
+  const w = await pair();
+  const view = await openDeal(w.deps, w.meera, w.dealId);
+  const offer = offerFor({ ...view, consent: {}, status: 'sent' });
+  assert.deepEqual([offer.needsConsent, offer.talk, offer.approve, offer.askChange], [true, false, false, false]);
+});

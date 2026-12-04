@@ -1,0 +1,61 @@
+// What the deal page shows and which buttons it offers, worked out from the server's deal alone.
+// The page never judges what a person said; each button here is one action on the server.
+
+import type { Assessment, DealView, Terms } from '../core/types.ts';
+
+export interface Shown {
+  terms: Terms;
+  assessment: Assessment;
+  /** proposed: checked, waiting for A's yes. saved: A said yes, not sent. sent: with B. */
+  stage: 'proposed' | 'saved' | 'sent' | 'sealed' | 'earlier';
+}
+
+export interface Offer {
+  needsConsent: boolean;
+  shown: Shown | null;
+  talk: boolean;
+  confirmDraft: boolean;
+  send: boolean;
+  approve: boolean;
+  askChange: boolean;
+  withdraw: boolean;
+  amend: boolean;
+  waiting: 'join' | 'a' | 'b' | null;
+}
+
+function shownOf(deal: DealView): Shown | null {
+  const saved = deal.terms && deal.assessment ? { terms: deal.terms, assessment: deal.assessment } : null;
+  if (deal.status === 'sealed') return saved && { ...saved, stage: 'sealed' };
+  if (deal.status === 'sent') return saved && { ...saved, stage: 'sent' };
+  const approved = Boolean(saved && deal.approvals.a?.termsHash === deal.termsHash);
+  const fresh = deal.proposed && !(approved && deal.proposed.assessment.termsHash === deal.termsHash);
+  // A draft that is not yet approved belongs to the person drafting it.
+  if (deal.me === 'a' && fresh) return { ...deal.proposed!, stage: 'proposed' };
+  return saved && { ...saved, stage: approved ? 'saved' : 'earlier' };
+}
+
+export function offerFor(deal: DealView): Offer {
+  const open = deal.status === 'drafting' || deal.status === 'sent';
+  const needsConsent = open && !deal.consent[deal.me];
+  const shown = shownOf(deal);
+  const a = deal.me === 'a';
+  const ready = !needsConsent;
+  const stage = shown?.stage;
+  return {
+    needsConsent,
+    shown,
+    talk: ready && (a ? open : deal.status === 'sent'),
+    confirmDraft: ready && a && stage === 'proposed',
+    send: ready && a && deal.status === 'drafting' && stage === 'saved',
+    approve: ready && !a && deal.status === 'sent',
+    askChange: ready && (a ? deal.status === 'drafting' && Boolean(shown) : deal.status === 'sent'),
+    withdraw: a && open,
+    amend: deal.status === 'sealed',
+    waiting:
+      !open ? null
+      : a && !deal.parties.b && deal.status === 'sent' ? 'join'
+      : a && deal.status === 'sent' ? 'b'
+      : !a && deal.status === 'drafting' ? 'a'
+      : null,
+  };
+}
