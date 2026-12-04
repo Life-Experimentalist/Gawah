@@ -45,6 +45,14 @@ test('the setup message asks for audio, transcripts, compression and resumption,
   assert.ok(!instruction.includes('INVITE99'), 'the invite code is not given to the voice agent');
 });
 
+test('the voice agent is told to date clear timing, to say back what it caught and to ask about a repeat', () => {
+  const { setup } = buildLiveSetup({ deal: { ...deal, status: 'drafting' }, side: 'a', model: 'some-live', voice: 'Kore', today: '2026-12-04' }) as { setup: any };
+  const instruction = setup.systemInstruction.parts[0].text;
+  assert.match(instruction, /set "dueDate" too/);
+  assert.match(instruction, /say back the part you did catch/);
+  assert.match(instruction, /new deal or the same one/);
+});
+
 type Scripted = { status: number; body: unknown } | Error;
 
 function mock(...replies: Scripted[]) {
