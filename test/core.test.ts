@@ -115,7 +115,8 @@ test('a model cannot claim a tap, and old audio cannot answer a new read-back', 
   const check = okay(await act(w, w.ramesh, 'save_draft', { terms: udhaar }));
   const base = { terms: udhaar, terms_hash: check.terms_hash };
   assert.equal(code(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'tap' } }, 'agent')), 'invalid');
-  assert.equal(code(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'tap' } }, 'mcp')), 'invalid');
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'tap' } }, 'mcp')), 'forbidden');
+  assert.equal(code(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'type', text: 'haan' } }, 'mcp')), 'forbidden');
   assert.equal(code(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'voice', clip: early.sha256 } })), 'invalid');
   okay(await act(w, w.ramesh, 'save_draft', { ...base, reply: { via: 'tap' } }, 'tap'));
 });

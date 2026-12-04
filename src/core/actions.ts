@@ -69,6 +69,8 @@ async function verifyReply(run: Run, terms: Terms, hash: string, lawyer: LawyerA
   const { deps, side, deal } = run;
   const reply = run.args.reply as Reply | undefined;
   if (!reply) return { failed: no('invalid', 'No answer yet. Wait for the person to answer the read-back, then call again') };
+  // A remote client is not the person, whatever it sends.
+  if (run.via === 'mcp') return { failed: no('forbidden', 'An answer has to come from the person on their own phone') };
   const approval: Approval = { side, at: deps.now().toISOString(), via: reply.via, termsHash: hash, heard: '', lawyerAcknowledged: false };
 
   if (reply.via === 'tap') {

@@ -95,7 +95,8 @@ export async function createPerson(deps: Deps, name: string, lang: string): Prom
 
 export async function authenticate(deps: Deps, token: string): Promise<PersonRef | null> {
   const dot = token.indexOf('.');
-  if (dot < 1) return null;
+  // Ids become storage keys, so nothing odd is looked up.
+  if (dot < 1 || !/^[\w-]{1,80}$/.test(token.slice(0, dot))) return null;
   const person = await deps.people.get(token.slice(0, dot));
   return person && person.keyHash === (await sha256(token.slice(dot + 1))) ? refOf(person) : null;
 }

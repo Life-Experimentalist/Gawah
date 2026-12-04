@@ -105,7 +105,7 @@ export const ACTIONS: ActionDef[] = [
     name: 'record_approval',
     description: 'Record the answer of the person who received the deal. Read every term to them first, then call this after they answer, with the terms_hash of the deal.',
     parameters: obj({ deal_id: dealId, terms_hash: termsHash, reply: replySchema }, ['deal_id', 'terms_hash']),
-    agent: ['b'], mcp: true, readOnly: false,
+    agent: ['b'], mcp: false, readOnly: false,
   },
   {
     name: 'request_change',
