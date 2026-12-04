@@ -86,6 +86,14 @@ test('assess sends the key in a header, structured output, audio inline, and cou
   assert.ok(!JSON.stringify(parts[0]).includes('p_a'), 'internal ids of people are not sent');
 });
 
+test('the thinking level is sent only when one is set', async () => {
+  for (const thinkingLevel of [undefined, 'low'] as const) {
+    const { send, calls } = mock(said(draft));
+    await createGeminiAi({ keys: [KEY_1], fetch: send, thinkingLevel }).assess(assessInput);
+    assert.deepEqual(calls[0]!.body.generationConfig.thinkingConfig, thinkingLevel && { thinkingLevel });
+  }
+});
+
 test('429 and 503 move to the next key', async () => {
   for (const status of [429, 503]) {
     const { send, calls } = mock({ status, body: {} }, said(draft));

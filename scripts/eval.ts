@@ -236,10 +236,13 @@ async function main(): Promise<void> {
   }
   const model = process.env.GEMINI_MODEL || undefined;
   const options = { keys, model, timeoutMs: 60_000 };
-  const real = createGeminiAi(options);
+  // GEMINI_THINKING=low compares the Judge and Writer at another thinking level. The extraction
+  // stand-in is left alone, so only the part under test changes.
+  const thinkingLevel = (process.env.GEMINI_THINKING || undefined) as 'low' | 'medium' | 'high' | undefined;
+  const real = createGeminiAi({ ...options, thinkingLevel });
   const ask = createGeminiAsk(options);
   const cases = JSON.parse(readFileSync(new URL('../eval/cases.json', import.meta.url), 'utf8')) as EvalCase[];
-  console.log(`Running ${cases.length} cases on ${model ?? DEFAULT_JUDGE_MODEL}${model ? '' : ', with backups'}.`);
+  console.log(`Running ${cases.length} cases on ${model ?? DEFAULT_JUDGE_MODEL}${model ? '' : ', with backups'}${thinkingLevel ? `, thinking ${thinkingLevel}` : ''}.`);
   const tally = await runEval(cases, {
     ai: {
       assess: (input) => patient(() => real.assess(input)),

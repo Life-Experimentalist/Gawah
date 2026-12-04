@@ -35,6 +35,8 @@ export interface GeminiAiOptions {
   getAccessToken?: () => Promise<string>;
   /** Per attempt. */
   timeoutMs?: number;
+  /** How long the model reasons before answering. Unset leaves the model's own default. */
+  thinkingLevel?: 'low' | 'medium' | 'high';
   fetch?: typeof fetch;
 }
 
@@ -207,6 +209,7 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
         responseMimeType: 'application/json',
         responseSchema: toGeminiSchema(schema),
         ...(temperature === undefined ? {} : { temperature }),
+        ...(options.thinkingLevel ? { thinkingConfig: { thinkingLevel: options.thinkingLevel } } : {}),
       },
       // What people said is not kept in the API project's request logs. Vertex has no such field.
       ...(backend === 'developer' ? { store: false } : {}),
