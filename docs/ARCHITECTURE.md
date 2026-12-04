@@ -1,66 +1,120 @@
 # Architecture
 
-![architecture](diagrams/architecture.png)
+Gawah is a witness for spoken deals. One person says a deal, the other hears it in their own
+language, both approve it by voice, and the words, voices and terms are sealed together.
+It is a witness, not a legal contract.
 
-![flow](diagrams/flow.png)
+## Who does what
 
-Sources: `diagrams/*.dot` (Graphviz). Re-render with `dot -Tpng -Gdpi=150 flow.dot -o flow.png`.
+The AI does the understanding. It converses, works out the terms, decides what to ask,
+how careful to be, whether a lawyer should be suggested and whether a request must be refused.
+There are no language rules or keyword lists in the code.
 
-## People and phones
+A single model should not both propose a deal and vouch for it, so there are two:
 
-A phone creates its own identity: `POST /api/people` returns an id and a random key. The id is public and goes in the QR code (`/j/<id>`); the key stays in the phone's storage. Every other call sends `Authorization: Bearer <id>.<key>`; the server keeps only a hash of the key (`src/people.js`). Scanning calls `POST /api/connect`, which links the two people. A deal can only be started with someone you are linked to. This stops one phone acting as another; it is not an identity check.
-
-## A deal
-
-`src/deal.js` holds the state: `draft` -> (A sends) `sent` -> (B approves) `filed`, with `sent` -> `draft` when B asks for a change, and `cancelled`.
-
-1. A starts a deal with a strictness (`casual`, `standard`, `important`) and consent to be recorded. Without consent nothing starts.
-2. A speaks or types. Audio is stored under `data/audio/<sha256>.wav` and its hash is attached to the statement. If only audio arrives, the server transcribes it with Wispr or Gemini. A model can add a translation and a summary, labelled with the provider.
-3. Rules read the sentence (`src/extract.js`). A later statement replaces earlier terms of the same kind, "30 nahi, 45" corrects a number, and a numeral the rules cannot place becomes a question instead of a guess.
-4. `src/checklist.js` lists the questions the strictness calls for. Each is answered, or skipped on purpose; a skip is stored and shown to B. An optional model can suggest extra questions on an important deal.
-5. `src/lawyer.js` returns `none`, `recommend` or `required` with reasons. `required` blocks sending. The brief (`/api/deals/:id/brief`) is built from the deal alone.
-6. A sends; that is A's approval. B approves or asks for a change (which reopens the draft with a note).
-7. When both have approved, the deal is appended to the ledger (see below) with both people's ids, the terms, strictness, every statement with its audio hash, the questions and skips, the lawyer check and the approvals.
-
-`src/messages.js` writes what B is told, in fixed English, Hindi and Telugu (other languages go through `src/localise.js`: the model translates the English text, the page labels it, and a number check falls back to English); amounts are spoken as words (`speakWords` in `src/numbers.js`). A test (`test/demo-script.test.js`) keeps the demo's recorded clips in step with that wording.
-
-## The ledger
-
-Records are append-only: each holds the hash of the one before and a SHA-256 of its own canonical JSON. `RecordStore` has `append` and reads only (a test fails if an edit or delete is added) and `PUT`/`PATCH`/`DELETE` return `405`. `GET /api/records/verify` reports the first broken id.
-
-An amendment is a new deal with `amends: <record id>`: it starts from the sealed terms, must change something, needs both approvals again, and is sealed with `supersedes`, `chainId`, `version`, `semver`, `bump` and `changes`. Only the newest version of a deal can be superseded. `src/versioning.js` holds the rules (MAJOR: an amount, days or quantity changed or a term removed; MINOR: a term added; PATCH: only a due date moved) and the legal labels (Original, Amendment N); both are stored and `VERSIONING` or `?scheme=` only picks the display.
-
-## Where a model fits
-
-| Layer | Who does it | If it is missing |
+| Part | Model | Job |
 |---|---|---|
-| Speech to text | Wispr, then Gemini (server); offline Whisper or the browser (phone) | the person types, or the browser recogniser is used |
-| Translation, summary, extra questions | Claude, then Gemini | none shown; rules still decide |
-| Voice for B | Gemini voice, Kokoro offline, or the phone's own voice | the explanation is shown as text |
-| Terms, questions, lawyer, approvals, sealing | rules and code | n/a |
+| Voice agent | Gemini Live (native audio) | Listens, asks, reads back, speaks in each person's language, calls actions |
+| Judge | Gemini (structured output, temperature 0) | Checks a draft against what was said, and checks that a reply is a clear yes, from the stored audio |
+| Writer | Gemini | Per-language summaries and the lawyer brief |
 
-`src/providers.js` takes an injected `fetch`, so every provider is tested against a mock. Gemini keys rotate on 401, 403, 429, 500 and 503. A provider error never blocks a deal. On a `DEMO_ONLY` copy providers are off unless `PROVIDERS_IN_DEMO=true`, so a public page cannot spend keys.
+A model check can still be wrong. The safety net is the spoken read-back and the two approvals.
 
-## The page
+The code only guards integrity, and no model can switch these off:
 
-`web/` is React, Cloudflare's Kumo components, Tailwind v4 and Vite; the build output is committed in `public/`.
+1. Nothing is recorded for a person before that person agrees to recording.
+2. Only the two people in a deal can read it or play its audio.
+3. A deal is sealed only when both people approved the same terms (matched by hash).
+4. Sealed records are never updated or deleted. They form a SHA-256 hash chain. A correction is a new deal that points at the old one.
+5. Money is whole rupees, and the shape of every action is validated.
+6. If the Judge is unreachable or answers badly, nothing is saved (fail closed). Tap approval still works, because a tap needs no interpretation.
 
-- `/app` is one phone (`PhoneApp.jsx`). `?dev=<name>` namespaces its storage, so two frames in one browser behave as two phones.
-- `/` is the stage (`Stage.jsx`): two frames of `/app` side by side. It taps through each phone by message (`useAction` in `ui.jsx`) while the server does the real work. Stories come from `web/src/script.json`; spoken lines are Piper clips in `public/demo-audio/`, sent as statements with `via: "demo"`, which the server accepts only on a deal created with `demo: true`. Deal text such as the English line and the AI summary is stored as `demo script`.
-- `/ledger` lists records, versions, the chain check and balances.
+## Shape
 
-## Storage and live rooms
+```
+Phone (TanStack Start page, Kumo)
+  │  audio both ways, directly, with a one-use token
+  ├───────────────► Gemini Live
+  │  function calls and clips
+  ▼
+Cloud Run (the same TanStack Start server, stateless)
+  /api/*  and  /mcp   ──► one action dispatcher
+        ├─ Judge and Writer (Gemini)
+        ├─ Firestore: people, deals, activity, sealed ledger
+        ├─ Cloud Storage: audio clips
+        └─ Notifier (polling today, Firebase Cloud Messaging later)
+```
 
-`src/storage.js` is a small synchronous interface (`read`, `write`, `append`, `list`, `remove`). `fsStorage` keeps files under `data/`; `sqlStorage` keeps the same names in a Durable Object's SQLite (a `parts` table, 1 MB chunks). `RecordStore` stays append-only on both. The public demo is read-only. A live room is a separate Durable Object picked by the `x-gawah-room` header, allowed only if the room name is in the `LIVE_ROOMS` secret. It wipes itself after `ROOM_TTL_DAYS` (default 7) and refuses writes past `ROOM_MAX_MB`. Rooms are for recording a real conversation between people who know about it; they are not accounts.
+No request depends on memory left by an earlier one, so instances can scale to zero.
 
-## Other clients
+## Code layout
 
-The page is also an installable web app (`web/public/manifest.webmanifest`, `sw.js`). `docs/interop/openapi.yaml` describes the HTTP API and `docs/interop/evidence.schema.json` the evidence JSON. See `docs/PLATFORMS.md` for phone-app and basic-phone options and what is not built.
+| Path | Holds |
+|---|---|
+| `src/core` | Types, ports, actions, ledger. No vendor code |
+| `src/ai` | Prompts, schemas, Gemini client, Live setup and tokens, labelled fake |
+| `src/adapters` | `memory` (tests, laptop) and `google` (Firestore, Cloud Storage) |
+| `src/server` | Config, wiring, HTTP handlers as `Request -> Response`, auth, MCP |
+| `src/routes`, `src/components`, `src/client` | Pages, UI, browser audio and Live session |
 
-## Packaging
+Moving to another host means a new adapter folder and a build preset. `src/core` does not change.
 
-`Dockerfile` (node:26-alpine, non-root, healthcheck on `/healthz`) and `docker-compose.yml` start everything with `docker compose up`; every setting has a default, so no `.env` and no key is needed. Data lives in the `/data` volume.
+## Actions
 
-## The older conversational engine
+Every change to a deal goes through `dispatch(principal, name, args)` in `src/core/actions.ts`.
+The browser (relaying the voice agent, or a button) and MCP clients use the same function.
 
-`session.js`, `conflict.js`, `escalate.js`, `ledger.js` and `/api/sessions` implement a wake-phrase conversation with a spoken read-back. It is kept, tested and shares the ledger, but has no screen.
+| Action | Who | Effect |
+|---|---|---|
+| `get_deal` | either person | Current deal, as that person may see it |
+| `save_draft` | initiator | Two steps, below. A change asked by the other person comes back to the initiator |
+| `send_to_other` | the approver of the current draft | Writes summaries in both languages, notifies the other person |
+| `record_approval` | the other person | Verifies the yes; seals when both have approved |
+| `request_change` | either person, before sealing | Clears approvals and hands the deal back |
+| `withdraw` | initiator, before the other approves | Ends the deal |
+| `lawyer_brief` | either person | Writer produces a brief from the record |
+| `start_amendment` | either person, after sealing | New deal that supersedes the sealed one |
+| `log_step` | either person | Reply time and token use measured on the phone |
+
+Consent to record is given only by the person with a tap (`POST /api/deals/:id/consent`).
+It is deliberately not an action a model can call.
+
+### `save_draft`
+
+1. `{ deal_id, terms }`: the Judge reads the terms against the stored statements and audio.
+   - Something not allowed: `refused`, with the reason. Nothing is saved.
+   - Something missing, unclear or not said: `needs_work`, with what to ask.
+   - Otherwise: `read_back`, with `terms_hash`, how careful the deal is, any lawyer advice, and whether it looks like an earlier deal.
+2. `{ deal_id, terms, terms_hash, reply }` after the read-back: the reply is a voice clip, typed text or a tap.
+   A voice or typed reply goes to the Judge. Only a clear yes saves a new version with that person's approval.
+
+Results are `{ ok: true, ... }` or `{ ok: false, code, message, ... }`, so the voice agent can
+read the reason and carry on. Codes: `needs_work`, `refused`, `not_a_yes`, `stale_terms`,
+`lawyer_not_acknowledged`, `no_consent`, `wrong_state`, `invalid`, `forbidden`, `not_found`,
+`ai_unavailable`, `conflict`.
+
+## States
+
+`drafting` → (`save_draft` yes) approved by one → (`send_to_other`) `sent` →
+(`record_approval` yes) `sealed`. `request_change` goes back to `drafting`. `withdraw` goes to
+`withdrawn`.
+
+## Activity log and measurements
+
+The server writes an entry for every action, with how long it took, whether a person or the
+agent did it, and which model was used. The phone adds the voice reply time and token use with
+`log_step`. The deal page shows the log, where a person stepped in, and the model cost
+estimated from the measured tokens. Nothing on screen is a target or a made-up number.
+
+## Access
+
+- People: `Authorization: Bearer <id>.<key>`. The server keeps only a hash of the key.
+- `ACCESS_CODE` gates sign-up. In production, sign-up is refused if it is not set.
+- `/mcp` accepts a person's token (acts as that person) or an operator credential
+  (`MCP_TOKEN`, or a Google OAuth token for an allowed email), which can only read and audit.
+- Gemini keys stay on the server. The phone gets a one-use Live token.
+
+## Status
+
+See `README.md` for what has been run against real Google services and what has only been
+tested against mocks.

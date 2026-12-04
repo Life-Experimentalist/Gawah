@@ -51,7 +51,7 @@ export function createApp({ config, now = () => new Date(), extractor, fetchImpl
   app.use(express.static(publicDir));
   // Pages of the single-page app. Everything else under /api is JSON.
   for (const route of ['/app', '/j/:id', '/stage', '/ledger']) {
-    app.get(route, (_req, res) => res.sendFile(path.join(publicDir, 'index.html')));
+    app.get(route, (_req, res) => res.sendFile('index.html', { root: publicDir }));
   }
 
   const scheme = (req) => (SCHEMES.includes(req.query.scheme) ? req.query.scheme : config.versioning);
