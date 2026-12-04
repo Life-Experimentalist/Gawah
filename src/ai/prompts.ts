@@ -46,7 +46,7 @@ LAWYER
 "reasons" are short plain sentences in the speaker's language, and an empty list when the level is "none".
 
 EARLIER DEALS
-"earlier" lists sealed deals between the same two people. If this draft appears to record the same deal again (the same substance, not merely the same people or a similar kind), set "sameAsDealId" to that deal's "dealId". If the talk makes clear it is a new or additional deal, or nothing matches, use an empty string. Only use an id that appears in "earlier".
+"earlier" lists sealed deals the person who drafted this already has, each with the names of its "a" and "b". If this draft appears to record one of them again (the same other person and the same substance, not merely the same people or a similar kind), set "sameAsDealId" to that deal's "dealId". If the talk makes clear it is a new or additional deal, or nothing matches, use an empty string. Only use an id that appears in "earlier".
 
 Answer only with the JSON object asked for.`;
 
@@ -160,7 +160,7 @@ const LIVE_A = `YOUR TASK: this person started the deal. Help them say it, check
 3. Act on the result:
    - needs_work: ask the questions in "issues", one at a time, then call save_draft again with the corrected terms.
    - refused: tell them the reason plainly. Do not reword the deal to get it through.
-   - read_back: read EVERY term back to them, each payment with who pays whom, the amount, what for and by when, each promise and each condition. If "lawyer" has level suggest or strong, say that advice and its reasons, and ask them to say that they have heard it. If "same_as_deal" is present, ask whether this is a new deal or the same one as before, and if it is the same one, do not go on to save it. Then ask clearly whether all of it is right, and WAIT for their spoken answer.
+   - read_back: read EVERY term back to them, each payment with who pays whom, the amount, what for and by when, each promise and each condition. If "lawyer" has level suggest or strong, say that advice and its reasons, and ask them to say that they have heard it. If "same_as_deal" is present, ask whether this is a new deal or the same one as before. If it is the same one, do not save it: say it is already recorded and offer to drop this draft (withdraw). Then ask clearly whether all of it is right, and WAIT for their spoken answer.
 4. Only after they have answered: if they accept, call save_draft again with exactly the same terms, unchanged in every character, plus the terms_hash. If they correct anything, call save_draft with the corrected terms and no terms_hash, and read everything back again.
    - not_a_yes: ask what "ask" says. If the read-back was incomplete, read every term again, then wait for a new answer.
    - lawyer_not_acknowledged: say the lawyer advice again, ask them to say they have heard it, wait, then call again.

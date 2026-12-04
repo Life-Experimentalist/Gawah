@@ -43,13 +43,13 @@ const onlySide = (run: Run, side: Side, what: string): void =>
 
 const consented = (run: Run): void => need(run.deal.consent[run.side], 'no_consent', `${run.me.name} has not agreed to be recorded yet`);
 
+/** Sealed deals this draft could be repeating. Until the other person joins, any of the drafter's. */
 async function earlierDeals(deps: Deps, deal: Deal): Promise<EarlierDeal[]> {
   const other = deal.parties.b?.id;
-  if (!other) return [];
   return (await deps.deals.listFor(deal.parties.a.id))
-    .filter((d) => d.id !== deal.id && d.status === 'sealed' && d.terms && (d.parties.a.id === other || d.parties.b?.id === other))
+    .filter((d) => d.id !== deal.id && d.status === 'sealed' && d.terms && (!other || d.parties.a.id === other || d.parties.b?.id === other))
     .slice(-5)
-    .map((d) => ({ dealId: d.id, at: d.createdAt, terms: d.terms! }));
+    .map((d) => ({ dealId: d.id, at: d.createdAt, parties: { a: d.parties.a.name, b: d.parties.b!.name }, terms: d.terms! }));
 }
 
 /** The newest audio of one side, within what one model request can carry. */

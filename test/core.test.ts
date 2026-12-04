@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dispatch, type Via } from '../src/core/actions.ts';
 import { verifyChain } from '../src/core/ledger.ts';
-import { AiUnavailable } from '../src/core/ports.ts';
+import { AiUnavailable, type AssessInput } from '../src/core/ports.ts';
 import { addClip, createDeal, createPerson, dealActivity, giveConsent, joinDeal, openDeal, readClip } from '../src/core/service.ts';
 import type { ActionResult, PersonRef } from '../src/core/types.ts';
 import { goodDraft, pair, testWorld, udhaar, wav, yes } from './helpers.ts';
@@ -63,6 +63,23 @@ test('a changed record breaks the chain', async () => {
   const records = await w.deps.ledger.all();
   records[0].body.terms.payments[0].rupees = 1;
   assert.equal((await verifyChain(records)).ok, false);
+});
+
+test('a repeat can be spotted before the other person joins, and only the drafter gets the pointer', async () => {
+  const w = await pair();
+  await sealed(w);
+  const again = await createDeal(w.deps, w.ramesh);
+  await giveConsent(w.deps, w.ramesh, again.id);
+  w.script.draft = { ...goodDraft, sameAsDealId: w.dealId };
+  const check = okay(await dispatch(w.deps, w.ramesh, 'save_draft', { deal_id: again.id, terms: udhaar }, { via: 'agent' }));
+  assert.equal(check.same_as_deal, w.dealId);
+  const asked = w.calls.filter((c) => c.task === 'judge-draft').at(-1)!.input as AssessInput;
+  assert.deepEqual(asked.earlier.map((d) => [d.dealId, d.parties]), [[w.dealId, { a: 'Ramesh', b: 'Meera' }]]);
+
+  const sita = (await createPerson(w.deps, 'Sita', 'hi')).person;
+  await joinDeal(w.deps, sita, again.inviteCode!);
+  assert.equal((await openDeal(w.deps, sita, again.id)).proposed!.assessment.sameAsDealId, '');
+  assert.equal((await openDeal(w.deps, w.ramesh, again.id)).proposed!.assessment.sameAsDealId, w.dealId);
 });
 
 test('what the Judge questions is not saved', async () => {

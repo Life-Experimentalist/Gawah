@@ -61,6 +61,8 @@ export interface AiResult<T> {
 export interface EarlierDeal {
   dealId: string;
   at: string;
+  /** Names, so that "a" and "b" in these terms can be read. */
+  parties: { a: string; b: string };
   terms: Terms;
 }
 

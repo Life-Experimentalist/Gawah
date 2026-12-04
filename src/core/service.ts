@@ -31,7 +31,13 @@ export function sideOf(deal: Deal, personId: string): Side {
 
 export function viewFor(deal: Deal, side: Side): DealView {
   const { inviteCode, ...rest } = deal;
-  return { ...rest, me: side, inviteCode: side === 'a' && !deal.parties.b ? inviteCode : undefined };
+  const view: DealView = { ...rest, me: side, inviteCode: side === 'a' && !deal.parties.b ? inviteCode : undefined };
+  if (side === 'b') {
+    // The pointer to an earlier deal is for the person who drafted. The other one may not be in it.
+    if (view.assessment) view.assessment = { ...view.assessment, sameAsDealId: '' };
+    if (view.proposed) view.proposed = { ...view.proposed, assessment: { ...view.proposed.assessment, sameAsDealId: '' } };
+  }
+  return view;
 }
 
 export interface Note {
