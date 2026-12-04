@@ -1,0 +1,7 @@
+# What "gcloud run deploy --source ." must never upload.
+.gcloudignore
+.git
+.github
+#!include:.gitignore
+_handoff/
+gha-creds-*.json

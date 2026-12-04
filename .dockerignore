@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+node_modules
+.output
+.tanstack
+_handoff
+.secrets
+data
+**/.env*
+**/.dev.vars
+**/*.keys
+**/keys.txt
+**/*.log
+gha-creds-*.json
