@@ -21,7 +21,7 @@ jobs:
       matrix:
         node: [24, 26]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
@@ -33,7 +33,7 @@ jobs:
     name: Build the page
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 26
@@ -48,7 +48,7 @@ jobs:
     name: Dependency audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 26
@@ -61,7 +61,7 @@ jobs:
     name: Worker bundles
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 26
@@ -86,7 +86,7 @@ jobs:
       - name: Skip when no Cloudflare secret is set
         if: env.CLOUDFLARE_API_TOKEN == ''
         run: echo "CLOUDFLARE_API_TOKEN is not set in this repository, so nothing was deployed."
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: env.CLOUDFLARE_API_TOKEN != ''
       - uses: actions/setup-node@v5
         if: env.CLOUDFLARE_API_TOKEN != ''
