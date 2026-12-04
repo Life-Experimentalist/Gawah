@@ -198,7 +198,8 @@ html[data-theme='kumo'] body {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  color: rgba(255, 255, 255, 0.62);
+  /* 0.7 keeps the steps still to come above 4.5:1 on the cover red. */
+  color: rgba(255, 255, 255, 0.7);
   font-size: 0.78rem;
   font-weight: 600;
   line-height: 1.2;
@@ -1270,6 +1271,15 @@ html[data-theme='kumo'] body {
 .said .meta {
   color: var(--pencil);
   font-size: 0.88rem;
+}
+
+/* "the other person" starts the line here, so it needs a capital. */
+.said .party-name {
+  display: inline-block;
+}
+
+.said .party-name::first-letter {
+  text-transform: uppercase;
 }
 
 /* The activity log: counts across the top as ledger columns, then each step. */

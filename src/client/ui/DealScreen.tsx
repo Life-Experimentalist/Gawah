@@ -279,7 +279,7 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
 
   if (!deal) {
     return (
-      <Shell t={t} back who={session.person.name}>
+      <Shell t={t} back who={session.person.name} narrow>
         {loadError ? (
           <Note tone="bad" alert>
             <p>{loadError.status === 404 || loadError.status === 403 ? t.missing : loadError.message}</p>
@@ -309,14 +309,16 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
 
   // On a wide screen the proof sits beside the deal; on a phone it follows it. Changing or taking
   // the deal back is never the next step, so it comes last of all.
-  const proof = (
+  const hasProof = sealed || deal.statements.length > 0 || deal.consent[deal.me];
+  const later = <Later key={deal.status} offer={offer} handle={handle} t={t} />;
+  const proof = hasProof ? (
     <>
       {sealed ? <Record deal={deal} t={t} /> : null}
       <Said deal={deal} t={t} />
       {deal.consent[deal.me] ? <Work deal={deal} activity={handle.activity} t={t} /> : null}
-      <Later key={deal.status} offer={offer} handle={handle} t={t} />
+      {later}
     </>
-  );
+  ) : undefined;
 
   return (
     <Shell
@@ -325,6 +327,7 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
       who={session.person.name}
       band={<Track deal={deal} t={t} />}
       aside={proof}
+      narrow={!proof}
       // A call that is running stays on screen even after the deal seals.
       dock={canTalk || voice.live || voice.problem || voice.captions.length ? <Talk voice={voice} canStart={canTalk} t={t} /> : null}
     >
@@ -373,6 +376,8 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
           <p className="quiet small">{t.sampleNote}</p>
         </section>
       ) : null}
+
+      {hasProof ? null : later}
     </Shell>
   );
 }
