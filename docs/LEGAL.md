@@ -44,7 +44,7 @@ database and the bucket. The MCP operator credential can only check the hash cha
 Gemini can mishear, mistranslate, miss a term, or misjudge what needs a lawyer or must be
 refused. The safeguards are a second model call that checks the first, a spoken read-back and two
 separate approvals. They lower the risk and do not remove it. What has been measured so far is
-listed in the [README](../README.md#measured), and it was measured on typed text.
+listed in the [README](../README.md#measured), and it was measured on typed text and a little synthesised speech, never on a human voice.
 
 The Hindi and Telugu interface text has not been reviewed by a native reviewer.
 
