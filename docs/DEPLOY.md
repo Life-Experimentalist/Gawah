@@ -10,6 +10,23 @@ built with Docker. Only the built server output has been run on its own, on a la
 Run the commands in Cloud Shell, or any bash shell with `gcloud` signed in as an owner of the
 project.
 
+## The short way
+
+`scripts/cloud-run.sh` does steps 1 to 7 and can be run again to redeploy. It has only been
+tried against a stand-in for `gcloud`. In [Cloud Shell](https://shell.cloud.google.com), upload
+your Gemini keys file (one key per line) with the upload button, then:
+
+```bash
+git clone https://github.com/Life-Experimentalist/Gawah.git
+cd Gawah
+bash scripts/cloud-run.sh your-project-id ~/gemini-keys.txt
+rm ~/gemini-keys.txt
+```
+
+It asks for the access code, and prints the address when it is done. Put `AGENT_PLATFORM=1`
+in front of `bash` to run the Judge and Writer on Agent Platform (see step 4). If a step fails,
+fix what `gcloud` names and run it again.
+
 ## 1. Names
 
 ```bash
