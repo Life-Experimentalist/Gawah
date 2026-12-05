@@ -69,9 +69,9 @@ GEMINI_KEYS_FILE=/path/outside/the/repo/keys.txt npm run eval
 |---|---|
 | Tests, typecheck | Pass on a laptop |
 | Production build from a clean copy, installed from the lockfile, only its output run | Serves the page, `/healthz` answers with the deploy settings (made-up project), sign-up stays closed without an access code, MCP refuses a call without a token. On Windows, not in the container |
-| Whole flow in a browser | Walked through with the scripted stand-in, at phone and desktop widths |
-| Judge and Writer on real Gemini | Run on typed text, and once on synthesised speech (below) |
-| Gemini Live voice agent | Run with typed input through the app's own server and voice client. Not yet with a real microphone |
+| Whole flow in a browser | Walked through with the scripted stand-in, at phone and desktop widths, and on real Gemini with synthesised speech (below) |
+| Judge and Writer on real Gemini | Run on typed text and on synthesised speech (below) |
+| Gemini Live voice agent | Run to a sealed record twice, on synthesised speech fed through a fake microphone with generated noise. No human voice, no real microphone, no phone |
 | Firestore and Cloud Storage adapters | Tested against mocks only |
 | Cloud Run deploy, Dockerfile, GitHub workflows | Written, not run. The deploy script was tried only against a stand-in for `gcloud` |
 | Gemini Enterprise registration | Not done. The MCP server is tested locally |
@@ -110,9 +110,44 @@ with a deliberately wrong transcript the Judge went by the audio. It allowed the
 caught a doubled amount, read a spoken yes as yes, and read a spoken request for 60 days as a
 change. Each call took 15 to 21 seconds.
 
-**Gemini Live** (typed lines instead of speech): the session was listening 3 to 4.4 seconds after
-opening, and the agent called `save_draft` about 1 second after the line. The Judge's check that
-followed took 15 to 19 seconds, which is the slowest part of the flow today.
+**The whole flow by voice** (5 December; production build on a laptop, `gemini-3.8-live` as the
+voice agent, `gemini-3.6-flash` as Judge and Writer, in-memory storage; Hinglish, Hindi and Telugu
+lines synthesised with Gemini TTS over generated shop noise; test data). Bugs found on the way were
+fixed between runs.
+
+- A deal was spoken, corrected mid-sentence from 40 days to 45, read back, approved, sent, changed
+  to 60 days by the other person, approved by both by voice and sealed. When talked over, the agent
+  stopped in 0.3 seconds (one observation). 14 seconds of loud noise alone got no reply and stored
+  nothing.
+- From the end of a spoken line to the first sound back, over 21 replies: median 9.6 seconds, from
+  1.0 (a change request, which needs no check) to 48.0. Most of it is the server step and its model
+  checks (3.7 to 33.5 seconds), which is why one reply took 37. The 48 second one followed a dropped
+  Live connection that failed to resume twice.
+- The first sealed deal took 22 model calls, 101,490 input and 16,191 output tokens, about
+  US$0.19 at the [list prices](https://aistudio.google.com/docs/pricing) on that day (the keys
+  themselves were free). That run included a rejected yes and extra turns caused by bugs since
+  fixed. A brief for a lawyer is not in the figure.
+
+`npm run eval` covers the Judge and the stand-in extraction, not the voice agent's prompt. The
+latest change to that prompt (write terms in the speaker's own script) has not been run on a model.
+
+## Known weaknesses
+
+- The Judge asks more questions than a person would.
+- Replies that wait for a check are slow on free keys.
+- The written line for something spoken is an automatic transcript and can be wrong: a Telugu yes
+  was once written down as Spanish. The recording shows what was said. An accepted spoken yes is
+  now stored in the words the Judge heard (tested with a stand-in Judge; in the real run the
+  Judge's words were right where the transcript was wrong). Rejected answers, change requests, the
+  brief for a lawyer that reads them, and the "Heard" lines under "What Gawah did" still use the
+  transcript.
+- A mumbled amount ("some thousand") was once written as 2000.
+- A land sale was tried up to the refusal of a yes without acknowledging the lawyer advice, not to a
+  seal. The read-back did not ask for that acknowledgement directly, and money already received was
+  read back as being paid today.
+- A change request can appear twice under "What was said".
+- If a dropped call cannot resume, the new call repeats its opening and may check the draft again.
+- A Telugu summary showed a date as 2027-01-19 instead of in words.
 
 ## Documents
 
