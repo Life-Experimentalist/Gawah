@@ -104,7 +104,7 @@ export function Home({ session, onForget }: { session: Session; onForget(): void
           {error ? (
             <Note tone="bad" alert>
               <p>{error}</p>
-              <button type="button" className="link" onClick={load}>{t.retry}</button>
+              <Button variant="ghost" size="lg" className="text-action" onClick={load}>{t.retry}</Button>
             </Note>
           ) : null}
         </section>
@@ -128,9 +128,9 @@ export function Home({ session, onForget }: { session: Session; onForget(): void
               {deals.map((deal) => <Entry key={deal.id} deal={deal} t={t} />)}
             </ul>
           )}
-          <button type="button" className="link quiet-link" onClick={() => (forgetting ? forget() : setForgetting(true))}>
+          <Button variant="ghost" size="lg" className="text-action quiet-link" onClick={() => (forgetting ? forget() : setForgetting(true))}>
             {forgetting ? t.forgetAgain : t.forget}
-          </button>
+          </Button>
         </section>
       </div>
     </Shell>

@@ -1,6 +1,7 @@
 // The dock at the bottom of the deal: tap to talk, see what is heard, type if the shop is loud.
 
 import { Button } from '@cloudflare/kumo/components/button';
+import { Input } from '@cloudflare/kumo/components/input';
 import { Microphone, Stop } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import type { Strings } from '../strings.ts';
@@ -54,7 +55,7 @@ export function Talk({ voice, canStart, t }: { voice: Voice; canStart: boolean; 
         </div>
         {voice.live ? (
           <form className="say" onSubmit={submit}>
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.typeInCall} aria-label={t.typeInCall} maxLength={1000} />
+            <Input size="lg" className="big-input" value={text} onChange={(e) => setText(e.target.value)} placeholder={t.typeInCall} aria-label={t.typeInCall} maxLength={1000} />
             <Button type="submit" variant="secondary" size="lg" className="big">{t.say}</Button>
           </form>
         ) : null}

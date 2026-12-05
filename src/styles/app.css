@@ -716,7 +716,7 @@ html[data-theme='kumo'] body {
   font-size: 1.25rem;
 }
 
-.quiet-link {
+.app .text-action.quiet-link {
   margin-top: 0.75rem;
   color: var(--pencil);
   font-weight: 500;
@@ -1213,41 +1213,33 @@ html[data-theme='kumo'] body {
   box-shadow: 0 0 0 1px var(--rule);
 }
 
-.proof > summary,
-.proof > .proof-head {
+.app .proof-head {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  width: 100%;
   min-height: 3.25rem;
   padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: 1.05rem;
   font-weight: 720;
-  list-style: none;
+  text-align: left;
   cursor: pointer;
 }
 
-.proof > .proof-head {
-  cursor: default;
-}
-
-.proof > summary::-webkit-details-marker {
-  display: none;
-}
-
-.proof > summary .count {
+.proof-head .count {
   margin-left: auto;
   color: var(--pencil);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.proof > summary .caret {
+.proof-head .caret {
   color: var(--pencil);
-  transition: transform 0.2s;
-}
-
-.proof[open] > summary .caret {
-  transform: rotate(90deg);
 }
 
 .proof-body {
@@ -1611,9 +1603,11 @@ html[data-theme='kumo'] body {
   align-items: stretch;
 }
 
-.say input {
+.app .say .big-input {
   flex: 1;
   min-width: 0;
+  height: auto;
+  background: var(--paper);
 }
 
 /* The cover shown while the app loads: no words, the person's language is not known yet. */
