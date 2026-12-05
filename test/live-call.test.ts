@@ -414,6 +414,40 @@ test('when only the audio is refused the words are still stored, and wordless au
   assert.match(w.seen.problems.at(-1)!, /not saved.*too much audio/);
 });
 
+test('the invite code never reaches the voice agent, while the page still gets it', async () => {
+  const w = await connected({
+    act: async (name) => (name === 'send_to_other'
+      ? { ok: true, invite_code: 'i_secret' }
+      : { ok: true, deal: { id: 'deal_1', inviteCode: 'i_secret' } }),
+  });
+  w.socket.say(toolCall('c1', 'send_to_other'));
+  w.socket.say(toolCall('c2', 'get_deal'));
+  await w.advance(100);
+  assert.deepEqual(w.socket.responses().map((r) => r.response), [{ ok: true, share_invite_link: true }, { ok: true, deal: { id: 'deal_1' } }]);
+  assert.equal(w.seen.tools[0]![1].invite_code, 'i_secret');
+});
+
+test('after the terms are handed back or change, an old read-out is not sent with a later yes', async () => {
+  const w = await connected({
+    act: async (name, args) => (name === 'record_approval' && args.terms_hash === 'old'
+      ? { ok: false, code: 'stale_terms', message: 'The terms changed' }
+      : { ok: true }),
+  });
+  const hear = async (agent: string, person: string, id: string, name: string, args: Message) => {
+    w.socket.say(sound(1));
+    w.socket.say(said(agent));
+    w.socket.say(done);
+    w.speak();
+    w.socket.say(heard(person));
+    w.socket.say(toolCall(id, name, args));
+    await w.advance(1000);
+  };
+  await hear('Paintalees din. Manzoor?', 'saath din karo', 'c1', 'request_change', { note: 'saath din' });
+  await hear('Bhej diya.', 'haan', 'c2', 'record_approval', { terms_hash: 'old' });
+  await hear('Saath din. Manzoor?', 'haan ji', 'c3', 'record_approval', { terms_hash: 'new' });
+  assert.deepEqual(named(w.calls, 'record_approval').map((a) => a.reply?.readback), ['Bhej diya.', 'Saath din. Manzoor?']);
+});
+
 test('an answer kept for another try is never moved to different terms', async () => {
   let code: 'ai_unavailable' | 'conflict' = 'ai_unavailable';
   const w = await connected({

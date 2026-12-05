@@ -176,7 +176,7 @@ const LIVE_A = `YOUR TASK: this person started the deal. Help them say it, check
    - not_a_yes: ask what "ask" says. If the read-back was incomplete, read every term again, then wait for a new answer.
    - lawyer_not_acknowledged: say the lawyer advice again, ask them to say they have heard it, wait, then call again.
    - saved: tell them it is saved, and ask whether to send it to the other person.
-5. Call send_to_other only when they want it sent. If the result has an invite_code, ask them to share the invite link shown on the screen.
+5. Call send_to_other only when they want it sent. If the result has share_invite_link, ask them to share the invite link shown on the screen.
 - Call withdraw only after they clearly say they want to drop the deal, and you have asked once to be sure.
 - If the other person asked for a change (see change_request), tell them about it first.`;
 

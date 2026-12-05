@@ -7,6 +7,15 @@ import type { VoiceApi } from './types.ts';
 
 const notSaved = (message: string): ActionResult => ({ ok: false, code: 'ai_unavailable', message });
 
+/** What the voice agent is given. The invite link is on the screen, and a code it never gets cannot be read aloud. */
+export function forAgent({ invite_code, deal, ...rest }: ActionResult): Record<string, unknown> {
+  return {
+    ...rest,
+    ...(invite_code ? { share_invite_link: true } : {}),
+    ...(deal ? { deal: { ...(deal as object), inviteCode: undefined } } : {}),
+  };
+}
+
 export function createRelay({ dealId, api, turns }: { dealId: string; api: VoiceApi; turns: Turns }) {
   /** The last of the person's turns before the read-back began. Unset until the agent speaks. */
   let mark: number | undefined;
@@ -49,7 +58,9 @@ export function createRelay({ dealId, api, turns }: { dealId: string; api: Voice
         const why = error instanceof Error ? error.message : String(error);
         return notSaved(`The server did not confirm this, so treat it as not saved. ${why}`);
       }
-      if (check) {
+      // A read-out belongs to one version of the terms. It starts again after a check, when the
+      // server says the terms changed, and when the person hands them back.
+      if (check || result.code === 'stale_terms' || (name === 'request_change' && result.ok)) {
         mark = undefined;
         readback = '';
       }

@@ -3,7 +3,7 @@
 import type { LiveSession } from '../../core/types.ts';
 import { browserAudio, browserClock, browserSocket } from './browser.ts';
 import { createResampler, fromBase64, loudness, MIC_RATE, pcmBytes, pcmFromBytes, toBase64, toPcm16 } from './pcm.ts';
-import { createRelay } from './relay.ts';
+import { createRelay, forAgent } from './relay.ts';
 import { createTurns } from './turns.ts';
 import type { VoiceCall, VoiceOptions, VoiceSocket, VoiceState } from './types.ts';
 import { createUsageLog, type UsageMetadata } from './usage.ts';
@@ -201,7 +201,7 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
       if (!result) return;
       if (wanted()) {
         owed = true;
-        send({ toolResponse: { functionResponses: [{ id, name, response: result }] } });
+        send({ toolResponse: { functionResponses: [{ id, name, response: forAgent(result) }] } });
       }
       events.tool(name, result);
     }).catch((error: unknown) => events.problem(why(error))).finally(() => {
