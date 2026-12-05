@@ -8,9 +8,9 @@ import { Check, Copy, Microphone, PaperPlaneTilt, Scales, ShareNetwork } from '@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type Session } from '../api.ts';
 import { browserAudio } from '../live/browser.ts';
-import { strings, type Strings } from '../strings.ts';
-import { STEPS, guideFor, offerFor, stepOf, type Offer, type Shown } from '../view.ts';
-import type { DealView, Issue, LawyerAdvice, Reply, Terms } from '../../core/types.ts';
+import { LANGUAGES, strings, type Strings } from '../strings.ts';
+import { STEPS, guideFor, offerFor, shareText, stepOf, type Offer, type Shown } from '../view.ts';
+import type { DealView, Issue, Lang, LawyerAdvice, Reply, Terms } from '../../core/types.ts';
 import { Elapsed } from './Elapsed.tsx';
 import { Record, Said, Work } from './Proof.tsx';
 import { Note, Shell, useConfig } from './Shell.tsx';
@@ -141,6 +141,39 @@ function Invite({ deal, t }: { deal: DealView; t: Strings }) {
       >
         {copied ? t.copied : t.copyLink}
       </Button>
+    </section>
+  );
+}
+
+/** The sealed summary, passed on as a message in either person's language. */
+function PassOn({ deal, t }: { deal: DealView; t: Strings }) {
+  const [copied, setCopied] = useState<Lang>('');
+  const langs = [...new Set([deal.parties[deal.me]!.lang, deal.parties.a.lang, deal.parties.b?.lang ?? ''])];
+  const messages = langs.flatMap((lang) => {
+    const text = shareText(deal, lang);
+    return text ? [{ lang, text, name: LANGUAGES.find((l) => l.code === lang)?.name ?? lang }] : [];
+  });
+  if (!messages.length) return null;
+  const canShare = typeof navigator.share === 'function';
+
+  function pass(lang: Lang, text: string) {
+    // Closing the share sheet rejects; there is nothing to report.
+    if (canShare) navigator.share({ text }).catch(() => {});
+    else navigator.clipboard.writeText(text).then(() => setCopied(lang), () => setCopied(''));
+  }
+
+  return (
+    <section className="stack tight">
+      <h2 className="sub">{t.passOn}</h2>
+      <div className="row">
+        {messages.map(({ lang, text, name }) => (
+          <Button key={lang} variant="secondary" size="lg" className="big"
+            icon={canShare ? <ShareNetwork size={20} weight="bold" /> : copied === lang ? <Check size={20} weight="bold" /> : <Copy size={20} weight="bold" />}
+            onClick={() => pass(lang, text)}>
+            {copied === lang ? t.copied : <span lang={lang}>{name}</span>}
+          </Button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -353,6 +386,7 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
       {deal.me === 'a' && deal.status === 'sent' && deal.inviteCode && offer.waiting === 'join' ? <Invite deal={deal} t={t} /> : null}
 
       {shown ? <Slip deal={deal} shown={shown} t={t} sealing={sealing} /> : null}
+      {sealed ? <PassOn deal={deal} t={t} /> : null}
 
       {shown?.assessment.sameAsDealId ? (
         <Note tone="calm">

@@ -1,8 +1,8 @@
 // What the deal page shows and which buttons it offers, worked out from the server's deal alone.
 // The page never judges what a person said; each button here is one action on the server.
 
-import type { Assessment, DealView, Terms } from '../core/types.ts';
-import type { Strings } from './strings.ts';
+import type { Assessment, DealView, Lang, Terms } from '../core/types.ts';
+import { strings, type Strings } from './strings.ts';
 
 export interface Shown {
   terms: Terms;
@@ -78,6 +78,22 @@ export function guideFor(deal: DealView, t: Strings): string {
   if (stage === 'saved') return t.next.send(b);
   if (deal.changeRequest?.by === 'b') return t.next.changed(b);
   return stage === 'earlier' ? t.next.revise : t.next.say;
+}
+
+/** A sealed deal's summary as a plain message in one of its languages, for any chat app or SMS. */
+export function shareText(deal: DealView, lang: Lang): string | null {
+  const summary = deal.summaries?.[lang];
+  if (!deal.sealed || !summary) return null;
+  const t = strings(lang);
+  const day = new Intl.DateTimeFormat(`${lang}-IN`, { dateStyle: 'long', timeZone: 'Asia/Kolkata' }).format(new Date(deal.sealed.at));
+  return [
+    summary.title,
+    ...summary.lines,
+    '',
+    `${t.record}: ${day}`,
+    `${t.fingerprint}: ${deal.sealed.hash.slice(0, 16)}`,
+    t.notContract,
+  ].join('\n');
 }
 
 /** Where the deal is on the way from first words to the seal, for the step track. */

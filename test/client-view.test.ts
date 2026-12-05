@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { strings } from '../src/client/strings.ts';
-import { guideFor, offerFor, stepOf } from '../src/client/view.ts';
+import { guideFor, offerFor, shareText, stepOf } from '../src/client/view.ts';
 import { dispatch } from '../src/core/actions.ts';
 import { openDeal } from '../src/core/service.ts';
 import { pair, udhaar } from './helpers.ts';
@@ -90,4 +90,30 @@ test('the step track follows the deal from first words to the seal', async () =>
   assert.equal(await step(w.meera), 'sealed');
   const view = await openDeal(w.deps, w.meera, w.dealId);
   assert.equal(stepOf({ ...view, status: 'withdrawn' }), null);
+});
+
+test('only a sealed deal can be passed on, in either language, with its fingerprint', async () => {
+  const w = await pair();
+  const view = () => openDeal(w.deps, w.meera, w.dealId);
+  const act = (who: typeof w.ramesh, name: string, args: object) =>
+    dispatch(w.deps, who, name, { deal_id: w.dealId, ...args }, { via: 'tap' });
+
+  const checked = await act(w.ramesh, 'save_draft', { terms: udhaar });
+  const hash = checked.ok && checked.terms_hash;
+  await act(w.ramesh, 'save_draft', { terms: udhaar, terms_hash: hash, reply: { via: 'tap' } });
+  await act(w.ramesh, 'send_to_other', {});
+  assert.equal(shareText(await view(), w.meera.lang), null);
+
+  await act(w.meera, 'record_approval', { terms_hash: hash, reply: { via: 'tap' } });
+  const sealed = await view();
+  for (const lang of [w.ramesh.lang, w.meera.lang]) {
+    const message = shareText(sealed, lang)!;
+    const summary = sealed.summaries![lang];
+    assert.ok(message.startsWith(summary.title));
+    for (const line of summary.lines) assert.ok(message.includes(line));
+    assert.ok(message.includes(sealed.sealed!.hash.slice(0, 16)));
+    assert.ok(message.endsWith(strings(lang).notContract));
+  }
+  assert.notEqual(shareText(sealed, w.ramesh.lang), shareText(sealed, w.meera.lang));
+  assert.equal(shareText(sealed, 'xx'), null);
 });
