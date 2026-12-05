@@ -93,6 +93,7 @@ export function Said({ deal, t }: { deal: DealView; t: Strings }) {
       </summary>
       <div className="proof-body">
         {error ? <Note tone="bad" alert><p>{error}</p></Note> : null}
+        {deal.statements.some((s) => s.via === 'voice') ? <p className="quiet small">{t.saidNote}</p> : null}
         <ol className="said">
           {deal.statements.map((s) => (
             <li key={s.id}>

@@ -57,6 +57,28 @@ test('a draft is checked, read back, approved, sent, approved and sealed', async
   assert.ok(log.some((e) => e.action === 'seal' && !e.human));
 });
 
+test('a spoken yes is kept in the words the Judge heard, not the phone transcript', async () => {
+  const w = await pair();
+  const check = okay(await act(w, w.ramesh, 'save_draft', { terms: udhaar }));
+  const mine = await w.clip(w.ramesh, 'haan');
+  okay(await act(w, w.ramesh, 'add_statement', { text: 'Aun no', via: 'voice', clip: mine.sha256 }));
+  okay(await act(w, w.ramesh, 'save_draft', {
+    terms: udhaar, terms_hash: check.terms_hash, reply: { via: 'voice', clip: mine.sha256, transcript: 'Aun no', readback: 'read' },
+  }));
+  assert.deepEqual((await w.deal()).statements.map((s) => s.text), [yes.heard]);
+
+  okay(await act(w, w.ramesh, 'send_to_other'));
+  const theirs = await w.clip(w.meera, 'avunu');
+  // A piece of transcript that arrived late is stored as a second statement on the same clip.
+  okay(await act(w, w.meera, 'add_statement', { text: 'Oh, no.', via: 'voice', clip: theirs.sha256 }));
+  okay(await act(w, w.meera, 'add_statement', { text: 'Pantalla.', via: 'voice', clip: theirs.sha256 }));
+  w.script.reply = { ...yes, heard: 'avunu, sare' };
+  okay(await act(w, w.meera, 'record_approval', { terms_hash: check.terms_hash, reply: { via: 'voice', clip: theirs.sha256, readback: 'read' } }));
+
+  const [record] = await w.deps.ledger.all();
+  assert.deepEqual(record!.body.statements.map((s) => [s.clip, s.text]), [[mine.sha256, yes.heard], [theirs.sha256, 'avunu, sare']]);
+});
+
 test('a changed record breaks the chain', async () => {
   const w = await pair();
   await sealed(w);

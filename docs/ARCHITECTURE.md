@@ -83,7 +83,7 @@ The browser (relaying the voice agent, or a button) and MCP clients use the same
 | `withdraw` | initiator, before the other approves | Ends the deal |
 | `lawyer_brief` | either person | Writer produces a brief from the record |
 | `start_amendment` | either person, after sealing | New deal that supersedes the sealed one |
-| `add_statement` | either person, from the phone | Stores what that person said or typed, with the clip, before it is judged |
+| `add_statement` | either person, from the phone | Stores what that person said or typed, with the clip, before it is judged. Spoken text is the phone's running transcript, which can be wrong; when a spoken yes is accepted, the words the Judge heard in the recording replace it |
 | `log_step` | either person | Reply time and token use measured on the phone |
 
 Consent to record is given only by the person with a tap (`POST /api/deals/:id/consent`).

@@ -118,6 +118,16 @@ async function summariesFor(run: Run, deal: Deal): Promise<Record<string, Summar
   return Object.fromEntries(value.map((s) => [s.lang, s]));
 }
 
+/** The check heard the recording itself, so its words replace the phone's running transcript of that answer. */
+function keepHeard(deal: Deal, approval: Approval): void {
+  if (!approval.clip || !approval.heard) return;
+  const first = deal.statements.find((s) => s.clip === approval.clip);
+  if (!first) return;
+  first.text = approval.heard;
+  // A transcript piece that arrived late is a second statement on the same recording.
+  deal.statements = deal.statements.filter((s) => s === first || s.clip !== approval.clip);
+}
+
 const handlers: Record<string, (run: Run) => Promise<Done>> = {
   async get_deal(run) {
     return ok('Read the deal', { deal: viewFor(await finishSeal(run.deps, run.deal), run.side) });
@@ -181,6 +191,7 @@ const handlers: Record<string, (run: Run) => Promise<Done>> = {
       d.assessment = d.proposed!.assessment;
       d.version += 1;
       d.approvals = { a: verdict.approval };
+      keepHeard(d, verdict.approval);
       delete d.proposed;
       delete d.changeRequest;
       delete d.summaries;
@@ -219,6 +230,9 @@ const handlers: Record<string, (run: Run) => Promise<Done>> = {
     const agreed = await mutate(run.deps, deal.id, (d) => {
       need(d.status === 'sent' && d.termsHash === deal.termsHash && d.approvals.a, 'conflict', 'The deal changed while you answered');
       d.approvals.b = verdict.approval;
+      // Both again, in case a late piece of the first person's yes arrived after it was saved.
+      keepHeard(d, d.approvals.a!);
+      keepHeard(d, verdict.approval);
       d.summaries = summaries;
       d.status = 'sealed';
     });
