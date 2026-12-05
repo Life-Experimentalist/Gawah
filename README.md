@@ -63,6 +63,17 @@ AI_PROVIDER=gemini GEMINI_KEYS_FILE=/path/outside/the/repo/keys.txt npm run dev
 GEMINI_KEYS_FILE=/path/outside/the/repo/keys.txt npm run eval
 ```
 
+To try it on phones on the same Wi-Fi (the microphone needs HTTPS):
+
+```bash
+npm run build
+npm run lan -- /path/outside/the/repo/keys.txt     # leave the path out for the stand-in
+```
+
+It listens on the computer's Wi-Fi address, port 3443, with a self-signed certificate, so each
+phone shows a warning once. Sign-up asks for a code kept in `.secrets/lan/access-code.txt`.
+Deals are held in memory and are gone when it stops.
+
 ## What has been run, and what has not
 
 | Part | State on 5 December 2026 |
