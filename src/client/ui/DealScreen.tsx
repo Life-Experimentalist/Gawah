@@ -118,7 +118,10 @@ function Invite({ deal, t }: { deal: DealView; t: Strings }) {
   const link = `${location.origin}/join/${deal.inviteCode}`;
   const canShare = typeof navigator.share === 'function';
   // The button that sent the deal sits at the bottom; the link to share is at the top.
-  useEffect(() => window.scrollTo(0, 0), []);
+  // A block body: some browsers return a promise from scrollTo, and React would call it as the cleanup.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   return (
     <section className="invite">
       <p className="invite-link">{link}</p>
