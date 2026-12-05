@@ -5,27 +5,98 @@ bucket, Secret Manager and Gemini.
 
 **Not yet run.** The commands below were written from Google's documentation and the code. No
 part of this page has been run against a real Google Cloud project, and the image has not been
-built with Docker. Only the built server output has been run on its own, on a laptop.
+built with Docker. What the `Dockerfile` does (`npm ci`, `npm run build`, run `.output`) has only
+been done by hand on a Windows laptop.
 
-Run the commands in Cloud Shell, or any bash shell with `gcloud` signed in as an owner of the
-project.
+## Start here if you are hosting it
 
-## The short way
+You do not need to change any code. One script does the setup, from a browser, in Cloud Shell.
 
-`scripts/cloud-run.sh` does steps 1 to 7 and can be run again to redeploy. It has only been
-tried against a stand-in for `gcloud`. In [Cloud Shell](https://shell.cloud.google.com), upload
-your Gemini keys file (one key per line) with the upload button, then:
+### What you need
+
+- A Google Cloud project with billing on, and the Owner role on it. If the project belongs to
+  someone else, ask them to add your Google account under **IAM**. A project of its own is
+  simplest: the app needs the `(default)` Firestore database in Native mode.
+- A Gemini API key in a plain text file, one key per line. Get it privately from whoever asked
+  you to host the app, or make one for the same project in
+  [AI Studio](https://aistudio.google.com/apikey).
+- An access code that you make up. People type it to sign up.
+- A look at what will pay. Google's [billing page](https://ai.google.dev/gemini-api/docs/billing)
+  says free-trial and Welcome credits cannot pay for Gemini API usage, and live voice always uses
+  a Gemini API key.
+
+### Deploy
+
+Open [Cloud Shell](https://shell.cloud.google.com), upload the keys file (the upload button in
+its menu), then run this with your own project id:
 
 ```bash
 git clone https://github.com/Life-Experimentalist/Gawah.git
 cd Gawah
-bash scripts/cloud-run.sh your-project-id ~/gemini-keys.txt
-rm ~/gemini-keys.txt
+bash scripts/cloud-run.sh your-project-id ~/gemini-keys.txt && rm ~/gemini-keys.txt
 ```
 
-It asks for the access code, and prints the address when it is done. Put `AGENT_PLATFORM=1`
-in front of `bash` to run the Judge and Writer on Agent Platform (see step 4). If a step fails,
-fix what `gcloud` names and run it again.
+It asks for the access code (nothing shows while you type). If `gcloud` asks whether to create a
+repository for the built image, answer yes. The script keeps whatever already exists, so if a step
+fails, fix what `gcloud` names and run the same line again. `REGION` (default `asia-south1`) and
+`SERVICE` (default `gawah`) can be set in front of `bash`.
+
+### Check it
+
+The script ends by printing the address and these two lines:
+
+```
+{"ok":true,"ai":"gemini","store":"google"}
+{"ai":"gemini","store":"google","accessCodeRequired":true,"signUpOpen":true}
+```
+
+Those only show that the service started. Then walk one made-up deal through, on two phones or two
+separate browser profiles, with headphones if both are in one room:
+
+1. Open the address, sign up with the access code and a first name.
+2. Start a deal, allow recording, tap to talk, and say a deal with an amount and a date.
+3. Correct yourself while Gawah is speaking, then say yes to the read-back.
+4. Send it. Open the invite link on the second phone, sign up, allow recording, listen and say yes.
+5. On the sealed record, play both recordings.
+
+In the console, Firestore should now hold `people`, `deals` and `ledger_seq`, and the bucket
+`your-project-id-gawah-audio` should hold audio.
+
+### Send back
+
+- The address, and the two lines the script printed.
+- The access code, privately. Never put it, or a key, in the repository, an issue or a public chat.
+- Which of the five steps above worked. For anything that failed, what the page showed and the
+  output of `gcloud run services logs read gawah --region asia-south1 --limit 50`. Read the log
+  before you pass it on, and pass it on privately.
+
+### If something fails
+
+| What you see | What to do |
+|---|---|
+| Enabling APIs fails and mentions billing | Link a billing account to the project, run again |
+| Permission denied while creating something or adding a role | Your account needs the Owner role on this project |
+| The build fails | Open the build log link that `gcloud` prints and send it back. The image has never been built before |
+| It deploys, but sign-up or saving fails and the log names Firestore | The project's `(default)` database must be in Native mode. A new project avoids an old Datastore one |
+| Voice does not start, or the log shows Gemini refusing the key or running out of quota | Check the key and what it bills to, then add the new key as below |
+| An organisation policy refuses `allUsers` | The script then switches off the invoker check instead. If that is refused too, ask the organisation's administrator |
+
+To change the keys or the access code later, add a new version of the secret and run the script
+again:
+
+```bash
+gcloud secrets versions add gawah-gemini-keys --data-file=gemini-keys.txt
+printf '%s' 'new-code' | gcloud secrets versions add gawah-access-code --data-file=-
+```
+
+To update the app, run `git pull` in the clone and run the script again. To switch it off,
+`gcloud run services delete gawah --region asia-south1`; the database, bucket and secrets stay
+until you delete them. Set a budget alert on the project either way (see Cost below).
+
+## The same, by hand
+
+Sections 1 to 7 are what the script does. It has only been tried against a stand-in for `gcloud`.
+Run them in Cloud Shell, or any bash shell with `gcloud` signed in as an owner of the project.
 
 ## 1. Names
 
@@ -129,13 +200,14 @@ The Cloud Run address is HTTPS, which phones need before they allow the micropho
 
 ```bash
 URL=$(gcloud run services describe $SERVICE --region $REGION --format='value(status.url)')
-curl $URL/healthz        # {"ok":true,"ai":"gemini","store":"google"}
+curl $URL/health         # {"ok":true,"ai":"gemini","store":"google"}
 curl $URL/api/config     # accessCodeRequired and signUpOpen are both true
 gcloud run services logs read $SERVICE --region $REGION --limit 50
 ```
 
-Then walk one made-up deal through on two phones: sign up, speak, approve, share the invite,
-approve from the second phone, open the sealed record and its audio.
+Use `/health`, not `/healthz`: Cloud Run reserves some paths ending in `z`
+([known issues](https://docs.cloud.google.com/run/docs/known-issues)). Then do the two-phone walk
+under **Check it** above.
 
 ## 8. Deploy from GitHub (manual)
 
