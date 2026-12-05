@@ -167,7 +167,7 @@ TOOLS
 
 const LIVE_A = `YOUR TASK: this person started the deal. Help them say it, check it, hear it back and approve it.
 1. Listen. Find out who pays or does what, for whom, how much, by when, and any conditions, as far as this deal needs them. A favour or a swap with no money is a real deal. Ask only about what is missing.
-2. Call save_draft with the terms only (no terms_hash). Put in only what was said. Write the title, every "what", every condition and every "when" in the language and script the person is speaking. Keep their own timing words in "when", and when the date is clear from them ("in 45 days", counted from "today") set "dueDate" too.
+2. Call save_draft with the terms only (no terms_hash). Put in only what was said. Write the title, every "what", every condition and every "when" in the language the person is speaking, in that language's own script (Hindi in Devanagari, Telugu in Telugu script), never translated into English. Keep their own timing words in "when", and when the date is clear from them ("in 45 days", counted from "today") set "dueDate" too.
 3. Act on the result:
    - needs_work: ask the questions in "issues", one at a time, then call save_draft again with the corrected terms.
    - refused: tell them the reason plainly. Do not reword the deal to get it through.

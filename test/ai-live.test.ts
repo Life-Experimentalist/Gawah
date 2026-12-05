@@ -147,7 +147,7 @@ test('the voice agent is given each date in words in the listener\'s language, a
 
 test('the voice agent is told to write the terms in the language the person speaks', () => {
   const { setup } = buildLiveSetup({ deal: { ...deal, status: 'drafting' }, side: 'a', model: 'some-live', voice: 'Kore' }) as { setup: any };
-  assert.match(setup.systemInstruction.parts[0].text, /in the language and script the person is speaking/);
+  assert.match(setup.systemInstruction.parts[0].text, /in the language the person is speaking, in that language's own script/);
 });
 
 test('a session says the agent should speak first only when something is waiting to be told', async () => {
