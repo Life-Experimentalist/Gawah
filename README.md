@@ -15,8 +15,9 @@ credit.
 2. Gawah asks about what is missing or unclear, then reads the terms back.
 3. Ramesh says yes, sends it and shares the invite link with Meera.
 4. Meera hears it in Telugu. She approves, or asks for a change, such as 60 days.
-5. When both have approved the same terms, the deal is sealed. Either of them can play the
-   recordings, see who did what, ask for a brief to take to a lawyer, or start an amendment.
+5. When both have approved the same terms, the deal is sealed. Either of them can send the
+   summary on to a chat app in either language, play the recordings, see who did what, ask for a
+   brief to take to a lawyer, or start an amendment.
 
 ## The AI does the understanding
 
