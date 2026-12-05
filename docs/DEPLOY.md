@@ -49,6 +49,8 @@ read -rs CODE && printf '%s' "$CODE" | gcloud secrets create gawah-access-code -
 
 Live voice sessions always use a Gemini API key. Check in the billing console which account the
 key's project bills to, and whether your credits cover the Gemini API, before relying on them.
+Google's [billing page](https://ai.google.dev/gemini-api/docs/billing) says free-trial and
+Welcome credits cannot pay for Gemini API usage; only other eligible Cloud credits can.
 
 ## 4. The account the service runs as
 
@@ -69,8 +71,11 @@ done
 
 The service can create and read audio objects. It has no role that deletes them.
 
-To run the Judge and Writer through Vertex AI instead of an API key, also grant
-`roles/aiplatform.user` and set `GEMINI_BACKEND=vertex` and `GOOGLE_CLOUD_LOCATION`.
+To run the Judge and Writer on Gemini Enterprise Agent Platform (formerly Vertex AI) instead of
+an API key, enable `aiplatform.googleapis.com`, grant `roles/aiplatform.user` and set
+`GEMINI_BACKEND=vertex`. Leave `GOOGLE_CLOUD_LOCATION` unset (it means `global`): Gemini 3.8
+Flash is listed for `global`, `us` and `eu`, not `asia-south1`, whatever region Cloud Run is in.
+The fallback there is 3.5 Flash, because new projects are refused 3.6 Flash.
 
 ## 5. Let Cloud Run build from source
 
@@ -177,7 +182,9 @@ draft and check them, send them and ask for a lawyer brief. It can never approve
    ```
 
 4. In the organisation policy, allow custom MCP server connectors for Gemini Enterprise (the
-   policy that disables them is on by default). You need `roles/discoveryengine.editor`.
+   policy that disables them is on by default), and allow the service's host name as egress. You
+   need `roles/discoveryengine.editor`. If the Cloud Run service is not open to everyone, the
+   Gemini Enterprise service agent also needs `roles/run.invoker`.
 5. In the console: **Gemini Enterprise > Connected data stores > New data store > Add MCP
    server**. Give the `/mcp` URL and the OAuth client, with authorisation URL
    `https://accounts.google.com/o/oauth2/v2/auth`, token URL

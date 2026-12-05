@@ -22,6 +22,8 @@ import { toGeminiSchema } from './schema.ts';
 export const DEFAULT_JUDGE_MODEL = 'gemini-3.8-flash';
 /** Tried in order when the default model is overloaded or silent. Not used when a model is named. */
 export const FALLBACK_JUDGE_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash'];
+/** Agent Platform refuses 3.6 Flash to new projects, and a refusal would end the chain there. */
+export const VERTEX_FALLBACK_JUDGE_MODELS = ['gemini-3.5-flash'];
 
 export interface GeminiAiOptions {
   /** Gemini API keys (backend "developer"). The next one is used when a key answers 429 or 503. */
@@ -149,7 +151,8 @@ async function clipParts(audio: AudioInput[], statements: Statement[]): Promise<
 /** One structured generateContent call, with key rotation, model fallback, one retry and the strict answer check. */
 export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) => Promise<AiResult<T>> {
   const backend = options.backend ?? 'developer';
-  const models = [options.model ?? DEFAULT_JUDGE_MODEL, ...(options.fallbackModels ?? (options.model ? [] : FALLBACK_JUDGE_MODELS))];
+  const fallbacks = backend === 'vertex' ? VERTEX_FALLBACK_JUDGE_MODELS : FALLBACK_JUDGE_MODELS;
+  const models = [options.model ?? DEFAULT_JUDGE_MODEL, ...(options.fallbackModels ?? (options.model ? [] : fallbacks))];
   const location = options.location ?? 'global';
   const keys = (options.keys ?? []).filter(Boolean);
   const timeoutMs = options.timeoutMs ?? 20_000;

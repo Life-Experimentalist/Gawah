@@ -101,7 +101,8 @@ more than a person would. Most calls were answered by `gemini-3.6-flash`, the se
 the order, with a median of 36 seconds. Across 82 calls: 85,639 input and 88,558 output tokens,
 about 1,040 and 1,080 a call, which is under half a US cent a call at the
 [list price](https://aistudio.google.com/docs/pricing) of `gemini-3.6-flash` through
-31 December 2026.
+31 December 2026. A new Google Cloud project cannot call 3.6 Flash on Agent Platform, so these
+figures need measuring again there.
 
 **Stored audio** (Hindi clips synthesised with Gemini TTS, not a human voice, `gemini-3.6-flash`):
 with a deliberately wrong transcript the Judge went by the audio. It allowed the matching terms,
