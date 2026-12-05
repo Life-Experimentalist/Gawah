@@ -89,7 +89,7 @@ gcloud run services add-iam-policy-binding "$SERVICE" --region "$REGION" --membe
 step "Check"
 URL=$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')
 echo "Address: $URL"
-curl -fsS "$URL/healthz"
+curl -fsS "$URL/health"
 echo
 curl -fsS "$URL/api/config"
 echo

@@ -140,7 +140,7 @@ const STATUS: Record<Fault['code'], number> = { not_found: 404, forbidden: 403, 
 
 export async function handle(request: Request, app: App): Promise<Response> {
   const { pathname } = new URL(request.url);
-  if (pathname === '/healthz') return json({ ok: true, ai: app.config.ai, store: app.config.store });
+  if (pathname === '/health' || pathname === '/healthz') return json({ ok: true, ai: app.config.ai, store: app.config.store });
   const [root, ...segments] = pathname.split('/').filter(Boolean);
   const found = root === 'api' ? ROUTES.flatMap((route) => {
     const params = match(segments, route.path);

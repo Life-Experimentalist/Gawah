@@ -83,7 +83,8 @@ test('unknown addresses and wrong methods answer in JSON', async () => {
   const app = createApp({});
   assert.equal((await call(app, 'GET', '/api/nothing')).status, 404);
   assert.equal((await call(app, 'DELETE', '/api/deals')).status, 405);
-  assert.equal((await call(app, 'GET', '/healthz')).body.ai, 'fake');
+  // Cloud Run reserves some addresses ending in "z", so /health is the one the deploy checks use.
+  for (const path of ['/health', '/healthz']) assert.equal((await call(app, 'GET', path)).body.ai, 'fake');
 });
 
 test('the page cannot claim to be MCP, and no voice session starts without consent', async () => {
