@@ -68,12 +68,12 @@ GEMINI_KEYS_FILE=/path/outside/the/repo/keys.txt npm run eval
 | Part | State on 5 December 2026 |
 |---|---|
 | Tests, typecheck | Pass on a laptop |
-| Production build, built server run on its own | Starts and serves the page, keeps sign-up closed without an access code, refuses MCP without a token (4 December, before the new interface) |
+| Production build from a clean copy, installed from the lockfile, only its output run | Serves the page, `/healthz` answers with the deploy settings (made-up project), sign-up stays closed without an access code, MCP refuses a call without a token. On Windows, not in the container |
 | Whole flow in a browser | Walked through with the scripted stand-in, at phone and desktop widths |
 | Judge and Writer on real Gemini | Run on typed text, and once on synthesised speech (below) |
 | Gemini Live voice agent | Run with typed input through the app's own server and voice client. Not yet with a real microphone |
 | Firestore and Cloud Storage adapters | Tested against mocks only |
-| Cloud Run deploy, Dockerfile, GitHub workflows | Written, not run |
+| Cloud Run deploy, Dockerfile, GitHub workflows | Written, not run. The deploy script was tried only against a stand-in for `gcloud` |
 | Gemini Enterprise registration | Not done. The MCP server is tested locally |
 | Push notifications | Not built. The page checks for updates |
 | Hindi and Telugu interface text | Not reviewed |
