@@ -35,8 +35,10 @@ export interface GeminiAiOptions {
   project?: string;
   location?: string;
   getAccessToken?: () => Promise<string>;
-  /** Per attempt. */
+  /** The limit on one whole ask, backup models included. */
   timeoutMs?: number;
+  /** How long a model is waited for alone before the next one is asked as well. */
+  hedgeAfterMs?: number;
   /** How long the model reasons before answering. Unset leaves the model's own default. */
   thinkingLevel?: 'low' | 'medium' | 'high';
   fetch?: typeof fetch;
@@ -148,14 +150,19 @@ async function clipParts(audio: AudioInput[], statements: Statement[]): Promise<
   return parts;
 }
 
-/** One structured generateContent call, with key rotation, model fallback, one retry and the strict answer check. */
+/**
+ * One structured generateContent ask, with key rotation, backup models, one retry and the strict
+ * answer check. A model that is slow to answer gets company: the next one is asked as well, the
+ * first good answer wins and the other calls are dropped.
+ */
 export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) => Promise<AiResult<T>> {
   const backend = options.backend ?? 'developer';
   const fallbacks = backend === 'vertex' ? VERTEX_FALLBACK_JUDGE_MODELS : FALLBACK_JUDGE_MODELS;
   const models = [options.model ?? DEFAULT_JUDGE_MODEL, ...(options.fallbackModels ?? (options.model ? [] : fallbacks))];
   const location = options.location ?? 'global';
   const keys = (options.keys ?? []).filter(Boolean);
-  const timeoutMs = options.timeoutMs ?? 20_000;
+  const timeoutMs = options.timeoutMs ?? 75_000;
+  const hedgeAfterMs = options.hedgeAfterMs ?? 12_000;
   const send = options.fetch ?? fetch;
   if (backend === 'developer' && !keys.length) throw new Error('createGeminiAi needs at least one API key');
   if (backend === 'vertex' && !(options.project && options.getAccessToken)) {
@@ -170,13 +177,16 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
   // Only a hint for this instance: losing it costs time, nothing else.
   const restingUntil = new Map<string, number>();
 
-  type Failure = { why: string; busy?: boolean; retry?: boolean; overloaded?: boolean };
+  type Failure = { why: string; busy?: boolean; retry?: boolean; overloaded?: boolean; silent?: boolean };
+  /** What one model came to. "handOver" says it was not available, so another model may be asked. */
+  type Outcome<T> = { model: string; tokens: Tokens } & ({ value: T } | { why: string; handOver: boolean });
+  type Call<T> = { body: unknown; read: Ask<T>['read']; until: number; dropped: AbortSignal };
 
-  async function once<T>(url: string, body: unknown, read: Ask<T>['read'], tokens: Tokens): Promise<{ value: T } | Failure> {
+  async function once<T>(url: string, key: number, { body, read, until, dropped }: Call<T>, tokens: Tokens): Promise<{ value: T } | Failure> {
     const secrets = [...keys];
     let headers: Record<string, string>;
     if (backend === 'developer') {
-      headers = { 'x-goog-api-key': keys[keyIndex]! };
+      headers = { 'x-goog-api-key': keys[key]! };
     } else {
       try {
         const token = await options.getAccessToken!();
@@ -186,11 +196,14 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
         return { why: scrub(`no access token: ${(error as Error).message}`, secrets), retry: true };
       }
     }
+    const left = until - Date.now();
+    if (left <= 0) return { why: `no time left of ${timeoutMs} ms`, silent: true };
     let reply;
     try {
-      reply = await postJson(send, url, headers, body, timeoutMs);
+      reply = await postJson(send, url, headers, body, left, dropped);
     } catch (error) {
-      return { why: describeThrown(error, timeoutMs, secrets), retry: true, overloaded: (error as Error).name === 'TimeoutError' };
+      const silent = (error as Error).name === 'TimeoutError';
+      return { why: describeThrown(error, timeoutMs, secrets), retry: !silent, silent };
     }
     if (reply.status !== 200) {
       return { why: describeStatus(reply, secrets), busy: reply.status === 429 || reply.status === 503, retry: reply.status >= 500, overloaded: reply.status === 503 };
@@ -203,6 +216,32 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
       return { why: scrub((error as Error).message, secrets), retry: true };
     }
   }
+
+  async function askModel<T>(model: string, call: Call<T>): Promise<Outcome<T>> {
+    // Counted per model, so the tokens reported belong to the model that is named.
+    const tokens: Tokens = { inputTokens: 0, outputTokens: 0, inputAudioTokens: 0, outputAudioTokens: 0 };
+    const last = model === models.at(-1);
+    let key = keyIndex;
+    let rotations = 0;
+    let retried = false;
+    for (;;) {
+      const outcome = await once(urlOf(model), key, call, tokens);
+      if ('value' in outcome) return { model, tokens, value: outcome.value };
+      const gone = { model, tokens, why: outcome.why };
+      // Asking again does not help a silent model, and another key does not help an overloaded one.
+      if (outcome.silent || (outcome.overloaded && !last) || call.dropped.aborted) return { ...gone, handOver: true };
+      if (outcome.busy && rotations < keys.length - 1) {
+        rotations += 1;
+        key = keyIndex = (key + 1) % keys.length;
+      } else if (outcome.retry && !retried) {
+        retried = true;
+      } else {
+        return { ...gone, handOver: Boolean(outcome.busy) };
+      }
+    }
+  }
+
+  const rest = (model: string) => restingUntil.set(model, Date.now() + 60_000);
 
   return async function ask<T>({ task, label = task, system, parts, schema, temperature, read }: Ask<T>): Promise<AiResult<T>> {
     const body = {
@@ -218,38 +257,46 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
       ...(backend === 'developer' ? { store: false } : {}),
     };
     const started = Date.now();
+    const drop = new AbortController();
+    const call: Call<T> = { body, read, until: started + timeoutMs, dropped: drop.signal };
+    // The last model is always asked, even when it was just unavailable.
+    const queue = models.filter((model, index) => index === models.length - 1 || (restingUntil.get(model) ?? 0) <= started);
+    const asked = new Map<string, Promise<Outcome<T>>>();
     const failures: string[] = [];
-    for (const [index, model] of models.entries()) {
-      const last = index === models.length - 1;
-      if (!last && (restingUntil.get(model) ?? 0) > Date.now()) continue;
-      // Counted per model, so the tokens reported belong to the model that is named.
-      const tokens: Tokens = { inputTokens: 0, outputTokens: 0, inputAudioTokens: 0, outputAudioTokens: 0 };
-      let rotations = 0;
-      let retried = false;
+    let askNext = true;
+    try {
       for (;;) {
-        const outcome = await once(urlOf(model), body, read, tokens);
-        if ('value' in outcome) return { value: outcome.value, use: { task, model, ms: Date.now() - started, ...tokens, fake: false } };
-        // Another key does not help an overloaded model; another model does.
-        if (outcome.overloaded && !last) {
-          failures.push(`${model}: ${outcome.why}`);
-          restingUntil.set(model, Date.now() + 60_000);
-          break;
+        if (askNext && queue.length) {
+          const model = queue.shift()!;
+          asked.set(model, askModel(model, call));
         }
-        if (outcome.busy && rotations < keys.length - 1) {
-          rotations += 1;
-          keyIndex = (keyIndex + 1) % keys.length;
-        } else if (outcome.retry && !retried) {
-          retried = true;
-        } else {
-          failures.push(`${model}: ${outcome.why}`);
-          // Only a model that was not available hands over. A bad or blocked answer is never shopped around.
-          if (last || !outcome.busy) throw new AiUnavailable(`Gemini ${label} failed: ${failures.join('; ')}`);
-          restingUntil.set(model, Date.now() + 60_000);
-          break;
+        if (!asked.size) throw new AiUnavailable(`Gemini ${label} failed: ${failures.join('; ') || 'no model is configured'}`);
+        let stopWaiting = () => {};
+        const alone = new Promise<undefined>((resolve) => {
+          if (!queue.length) return;
+          const timer = setTimeout(() => resolve(undefined), hedgeAfterMs);
+          stopWaiting = () => clearTimeout(timer);
+        });
+        const outcome = await Promise.race([...asked.values(), alone]);
+        stopWaiting();
+        askNext = true;
+        if (!outcome) continue;
+        asked.delete(outcome.model);
+        if ('value' in outcome) {
+          // A model asked earlier and still silent was overtaken, so it rests too.
+          for (const model of asked.keys()) {
+            if (models.indexOf(model) < models.indexOf(outcome.model)) rest(model);
+          }
+          return { value: outcome.value, use: { task, model: outcome.model, ms: Date.now() - started, ...outcome.tokens, fake: false } };
         }
+        failures.push(`${outcome.model}: ${outcome.why}`);
+        // Only a model that was not available hands over. A bad or blocked answer is never shopped around.
+        if (!outcome.handOver) throw new AiUnavailable(`Gemini ${label} failed: ${failures.join('; ')}`);
+        rest(outcome.model);
       }
+    } finally {
+      drop.abort();
     }
-    throw new AiUnavailable(`Gemini ${label} failed: no model is configured`);
   };
 }
 

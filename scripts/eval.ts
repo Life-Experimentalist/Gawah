@@ -237,7 +237,8 @@ async function main(): Promise<void> {
     return;
   }
   const model = process.env.GEMINI_MODEL || undefined;
-  const options = { keys, model, timeoutMs: 60_000 };
+  // Longer than the app waits: the eval scores what the models say, not how fast.
+  const options = { keys, model, timeoutMs: 150_000 };
   // GEMINI_THINKING=low compares the Judge and Writer at another thinking level. The extraction
   // stand-in is left alone, so only the part under test changes.
   const thinkingLevel = (process.env.GEMINI_THINKING || undefined) as 'low' | 'medium' | 'high' | undefined;

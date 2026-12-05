@@ -176,6 +176,75 @@ test('no answer in time is AiUnavailable', async () => {
   );
 });
 
+const modelOf = (url: string) => url.split('/models/')[1]!.split(':')[0]!;
+
+/** Each model answers as told; "silent" waits until the call is given up. */
+function byModel(answers: Record<string, 'silent' | { status: number; body: unknown; after?: number }>) {
+  const asked: string[] = [];
+  const dropped: string[] = [];
+  const send = ((url: string, init: RequestInit) => new Promise<Response>((resolve, reject) => {
+    const model = modelOf(url);
+    asked.push(model);
+    const answer = answers[model] ?? 'silent';
+    let answered = false;
+    const timer = setTimeout(
+      () => {
+        if (answer === 'silent') return;
+        answered = true;
+        resolve(new Response(JSON.stringify(answer.body), { status: answer.status }));
+      },
+      answer === 'silent' ? 5000 : answer.after ?? 0,
+    );
+    init.signal!.addEventListener('abort', () => {
+      if (answered) return;
+      clearTimeout(timer);
+      dropped.push(model);
+      reject(init.signal!.reason);
+    });
+  })) as typeof fetch;
+  return { send, asked, dropped };
+}
+
+const [SECOND, THIRD] = FALLBACK_JUDGE_MODELS as [string, string];
+
+test('a slow model gets company, the first answer wins and the rest are given up', async () => {
+  const slow = byModel({ [SECOND]: said(draft) });
+  const ai = createGeminiAi({ keys: [KEY_1], fetch: slow.send, hedgeAfterMs: 100, timeoutMs: 4000 });
+  const result = await ai.assess(assessInput);
+  assert.equal(result.use.model, SECOND);
+  assert.deepEqual(slow.asked, [DEFAULT_JUDGE_MODEL, SECOND]);
+  assert.deepEqual(slow.dropped, [DEFAULT_JUDGE_MODEL]);
+  await ai.assess(assessInput);
+  assert.deepEqual(slow.asked.slice(2), [SECOND], 'the overtaken model rests');
+
+  const late = byModel({ [DEFAULT_JUDGE_MODEL]: { ...said(draft), after: 300 } });
+  const first = await createGeminiAi({ keys: [KEY_1], fetch: late.send, hedgeAfterMs: 100, timeoutMs: 4000 }).assess(assessInput);
+  assert.equal(first.use.model, DEFAULT_JUDGE_MODEL, 'a model that was only late can still answer');
+  assert.ok(late.dropped.includes(SECOND));
+});
+
+test('when every model is silent the whole ask gives up after one time limit', async () => {
+  const silent = byModel({});
+  const started = Date.now();
+  await assert.rejects(
+    createGeminiAi({ keys: [KEY_1], fetch: silent.send, hedgeAfterMs: 50, timeoutMs: 600 }).assess(assessInput),
+    (error: Error) => error instanceof AiUnavailable && [DEFAULT_JUDGE_MODEL, SECOND, THIRD].every((m) => error.message.includes(m)),
+  );
+  assert.ok(Date.now() - started < 2000);
+  assert.deepEqual(silent.asked, [DEFAULT_JUDGE_MODEL, SECOND, THIRD], 'a silent model is not asked twice');
+});
+
+test('a bad answer from any model ends the ask, even while another is still thinking', async () => {
+  const blocked = { status: 200, body: { promptFeedback: { blockReason: 'SAFETY' } } };
+  const bad = byModel({ [SECOND]: blocked });
+  await assert.rejects(
+    createGeminiAi({ keys: [KEY_1], fetch: bad.send, hedgeAfterMs: 200, timeoutMs: 4000 }).assess(assessInput),
+    /blocked/,
+  );
+  assert.deepEqual(bad.asked, [DEFAULT_JUDGE_MODEL, SECOND, SECOND]);
+  assert.ok(bad.dropped.includes(DEFAULT_JUDGE_MODEL));
+});
+
 test('a verdict that is cut short, blocked or off the shape is never used', async () => {
   const candidate = (finishReason: string, text: string) => ({ status: 200, body: { candidates: [{ finishReason, content: { parts: [{ text }] } }] } });
   const { allowed: _gone, ...noAllowed } = draft;

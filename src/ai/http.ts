@@ -6,15 +6,16 @@ export interface HttpReply {
   body: unknown;
 }
 
-/** Throws on a network failure or when the time limit passes, also while the body is arriving. */
+/** Throws on a network failure, when "dropped" fires or when the time limit passes, also while the body is arriving. */
 export async function postJson(
-  send: typeof fetch, url: string, headers: Record<string, string>, body: unknown, timeoutMs: number,
+  send: typeof fetch, url: string, headers: Record<string, string>, body: unknown, timeoutMs: number, dropped?: AbortSignal,
 ): Promise<HttpReply> {
+  const limit = AbortSignal.timeout(timeoutMs);
   const response = await send(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: dropped ? AbortSignal.any([limit, dropped]) : limit,
   });
   const text = await response.text();
   try {
