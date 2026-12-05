@@ -1416,6 +1416,22 @@ html[data-theme='kumo'] body {
   border-bottom-right-radius: 0.25rem;
 }
 
+/* On a phone the slip above has to stay readable while people talk. */
+@media (max-width: 40rem) {
+  .dock-in {
+    padding: 0.65rem 1rem;
+    gap: 0.5rem;
+  }
+
+  .captions {
+    max-height: 16dvh;
+  }
+
+  .captions p {
+    font-size: 0.95rem;
+  }
+}
+
 .mic-row {
   display: flex;
   align-items: center;

@@ -2,7 +2,7 @@
 
 import { Button } from '@cloudflare/kumo/components/button';
 import { Microphone, Stop } from '@phosphor-icons/react';
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import type { Strings } from '../strings.ts';
 import { Elapsed } from './Elapsed.tsx';
 import { Note } from './Shell.tsx';
@@ -10,6 +10,12 @@ import type { Voice } from './useVoice.ts';
 
 export function Talk({ voice, canStart, t }: { voice: Voice; canStart: boolean; t: Strings }) {
   const [text, setText] = useState('');
+  const captions = useRef<HTMLDivElement>(null);
+
+  // The box is short on a phone, so keep the newest words in view.
+  useEffect(() => {
+    if (captions.current) captions.current.scrollTop = captions.current.scrollHeight;
+  }, [voice.captions]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -22,7 +28,7 @@ export function Talk({ voice, canStart, t }: { voice: Voice; canStart: boolean; 
     <section className="dock" aria-label={t.talk}>
       <div className="dock-in">
         {voice.captions.length ? (
-          <div className="captions" aria-live="polite">
+          <div className="captions" aria-live="polite" ref={captions}>
             {voice.captions.map((c, i) => <p key={i} className={c.who}>{c.text}</p>)}
           </div>
         ) : null}
