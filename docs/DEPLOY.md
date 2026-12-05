@@ -39,7 +39,9 @@ bash scripts/cloud-run.sh your-project-id ~/gemini-keys.txt && rm ~/gemini-keys.
 It asks for the access code (nothing shows while you type). If `gcloud` asks whether to create a
 repository for the built image, answer yes. The script keeps whatever already exists, so if a step
 fails, fix what `gcloud` names and run the same line again. `REGION` (default `asia-south1`) and
-`SERVICE` (default `gawah`) can be set in front of `bash`.
+`SERVICE` (default `gawah`) can be set in front of `bash`. `AGENT_PLATFORM=1` there runs the
+Judge and Writer on Gemini Enterprise Agent Platform instead of API keys (see section 4); live
+voice still needs the keys file.
 
 ### Check it
 
