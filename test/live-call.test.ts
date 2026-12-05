@@ -67,6 +67,7 @@ interface World {
   upload?: (wav: Uint8Array) => ReturnType<VoiceApi['uploadClip']>;
   provider?: LiveSession['provider'];
   dealId?: string;
+  opening?: string;
 }
 
 function world(over: World = {}) {
@@ -92,6 +93,7 @@ function world(over: World = {}) {
       return {
         provider: over.provider ?? 'gemini', token: `tok${sessions}`, url: 'wss://live.test/ws', model: 'gemini-test', expiresAt: '',
         setup: { setup: { model: 'models/gemini-test', sessionResumption: {} } },
+        ...(over.opening ? { opening: over.opening } : {}),
       };
     },
   };
@@ -656,4 +658,41 @@ test('a tool call the service cancelled no longer holds the microphone back', as
   w.mic(40, 0.2);
   const frames = w.socket.sent.filter((m) => m.realtimeInput?.audio);
   assert.ok(pcmFromBytes(fromBase64(frames.at(-1)!.realtimeInput.audio.data)).some((sample) => sample !== 0));
+});
+
+const typed = (socket: ReturnType<typeof fakeSocket>) => socket.sent.flatMap((m) => (m.realtimeInput?.text ? [m.realtimeInput.text as string] : []));
+
+test('the opening cue is sent once on a new call, is not the person\'s words and is not repeated on resume', async () => {
+  const w = await connected({ opening: 'cue from the phone' });
+  assert.deepEqual(typed(w.socket), ['cue from the phone']);
+  w.socket.say(sound(1));
+  w.socket.say(toolCall('c1', 'record_approval', { terms_hash: 'h' }));
+  await w.advance(100);
+  assert.deepEqual(named(w.calls, 'add_statement'), []);
+  assert.deepEqual(named(w.calls, 'record_approval'), [{ terms_hash: 'h', deal_id: 'deal_1' }], 'no answer is attached');
+  w.socket.say(done);
+  w.socket.say(handle('h1'));
+  w.socket.say({ goAway: {} });
+  await w.advance(100);
+  w.sockets[1]!.ready();
+  await w.advance(100);
+  assert.deepEqual(typed(w.sockets[1]!), []);
+});
+
+test('without an opening cue nothing is said for the phone', async () => {
+  const { socket } = await connected();
+  assert.deepEqual(typed(socket), []);
+});
+
+test('noise between a tool result and the answer does not shorten the reply time', async () => {
+  const w = await connected();
+  w.mic(600, 0.2);
+  await w.advance(200);
+  w.socket.say(toolCall('c1', 'get_deal'));
+  await w.advance(3000);
+  assert.equal(w.socket.responses().length, 1);
+  w.mic(80, 0.2);
+  await w.advance(100);
+  w.socket.say(sound(1));
+  assert.deepEqual(w.seen.replies, [3300]);
 });

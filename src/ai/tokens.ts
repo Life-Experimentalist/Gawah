@@ -6,6 +6,7 @@ import { AiUnavailable } from '../core/ports.ts';
 import type { LiveRequest, LiveTokens } from '../core/ports.ts';
 import { describeStatus, describeThrown, postJson } from './http.ts';
 import { buildLiveSetup } from './live.ts';
+import { liveOpening } from './prompts.ts';
 import { indiaDate } from '../core/util.ts';
 
 export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
@@ -71,7 +72,8 @@ export function createGeminiLiveTokens(options: GeminiLiveTokensOptions): LiveTo
         }
         const name = (reply.body as { name?: unknown } | undefined)?.name;
         if (reply.status === 200 && typeof name === 'string' && name) {
-          return { provider: 'gemini', token: name, url: LIVE_SOCKET_URL, model, expiresAt, setup: message };
+          const opening = liveOpening(deal, side);
+          return { provider: 'gemini', token: name, url: LIVE_SOCKET_URL, model, expiresAt, setup: message, ...(opening ? { opening } : {}) };
         }
         if ((reply.status === 429 || reply.status === 503) && tried < keys.length) {
           keyIndex = (keyIndex + 1) % keys.length;

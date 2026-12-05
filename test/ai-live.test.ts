@@ -128,3 +128,38 @@ test('the voice agent is given the date and the statement times as they are in I
   assert.ok(instruction.includes('"today":"2026-12-05"') || instruction.includes('"today": "2026-12-05"'));
   assert.ok(instruction.includes('2026-12-05T00:30:00.000+05:30'));
 });
+
+test('the voice agent is given each date in words in the listener\'s language, and the terms are untouched', () => {
+  const dated: Deal = {
+    ...deal,
+    terms: {
+      ...deal.terms!, payments: [{ from: 'b', to: 'a', rupees: 18000, what: 'stock', dueDate: '2027-01-19' }],
+      obligations: [{ who: 'a', what: 'deliver', dueDate: '2027-02-03' }],
+    },
+  };
+  const instruction = (side: 'a' | 'b') => (buildLiveSetup({ deal: dated, side, model: 'some-live', voice: 'Kore' }) as any).setup.systemInstruction.parts[0].text as string;
+  assert.match(instruction('b'), /"2027-01-19":"[^"]*జనవరి[^"]*"/);
+  assert.match(instruction('b'), /"2027-02-03":"[^"]*ఫిబ్రవరి[^"]*"/);
+  assert.match(instruction('a'), /"2027-01-19":"[^"]*जनवरी[^"]*"/);
+  assert.match(instruction('b'), /"dueDate":"2027-01-19"/);
+  assert.match(instruction('b'), /dates_in_words/);
+});
+
+test('the voice agent is told to write the terms in the language the person speaks', () => {
+  const { setup } = buildLiveSetup({ deal: { ...deal, status: 'drafting' }, side: 'a', model: 'some-live', voice: 'Kore' }) as { setup: any };
+  assert.match(setup.systemInstruction.parts[0].text, /in the language and script the person is speaking/);
+});
+
+test('a session says the agent should speak first only when something is waiting to be told', async () => {
+  const opening = async (changed: Partial<Deal>, side: 'a' | 'b') => {
+    const { send } = mock({ status: 200, body: { name: 'auth_tokens/o' } });
+    return (await createGeminiLiveTokens({ keys: [KEY_1], fetch: send, now }).mint({ deal: { ...deal, ...changed }, side })).opening;
+  };
+  const asked = { by: 'b' as const, note: '60 days', at: '2026-12-04T09:00:00.000Z' };
+  assert.match((await opening({}, 'b'))!, /From the phone, not from the person/);
+  assert.match((await opening({ status: 'drafting', changeRequest: asked }, 'a'))!, /From the phone/);
+  assert.equal(await opening({ status: 'drafting' }, 'a'), undefined);
+  assert.equal(await opening({ status: 'drafting', changeRequest: { ...asked, by: 'a' } }, 'a'), undefined);
+  assert.equal(await opening({ status: 'drafting', changeRequest: asked }, 'b'), undefined);
+  assert.equal(await opening({}, 'a'), undefined);
+});

@@ -270,4 +270,6 @@ export interface LiveSession {
   expiresAt: string;
   /** The setup message the phone sends first. */
   setup: Record<string, unknown>;
+  /** What the phone says to the agent as a new call opens, when the agent has something to say first. */
+  opening?: string;
 }

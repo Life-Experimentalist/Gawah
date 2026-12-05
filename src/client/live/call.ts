@@ -66,8 +66,10 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
   let answered = false;
   let interrupted = false;
   let heardAnswer = false;
-  /** A tool result was sent and the agent has not finished answering it. */
+  /** A tool result or the opening cue was sent and the agent has not finished answering it. */
   let owed = false;
+  /** Still to be sent on this connection, so that the agent speaks first. */
+  let opening: string | undefined;
   let leaving = false;
   let gawah = '';
   /** The last microphone frame that counted as speech, for the reply time. */
@@ -115,8 +117,9 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
     }
     events.level(Math.min(1, loudness(pcm) * 5));
     if (!ready) return;
-    // Loud frames during playback are mostly echo, so they do not move the reply timer.
-    if (turns.frame(pcm) && !playing) spokeAt = clock.now();
+    // Loud frames during playback are mostly echo, and ones while an answer is owed are mostly
+    // noise, so neither moves the reply timer.
+    if (turns.frame(pcm) && !playing && !owed) spokeAt = clock.now();
     sendAudio(pcm);
   }
 
@@ -213,6 +216,12 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
     if (m.setupComplete) {
       ready = true;
       readyAt = clock.now();
+      // Sent straight to the agent: nobody said it, so it never becomes a statement or an answer.
+      if (opening && !typedWaiting.length) {
+        owed = true;
+        send({ realtimeInput: { text: opening } });
+      }
+      opening = undefined;
       for (const text of typedWaiting) send({ realtimeInput: { text } });
       typedWaiting = [];
       started?.resolve();
@@ -279,6 +288,8 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
     next.onopen = () => {
       if (born !== generation) return;
       const setup = session.setup.setup as Record<string, unknown>;
+      // A resumed conversation is already under way.
+      opening = handle ? undefined : session.opening;
       send(handle ? { ...session.setup, setup: { ...setup, sessionResumption: { handle } } } : session.setup);
     };
     next.onmessage = (event) => receive(born, event.data);
