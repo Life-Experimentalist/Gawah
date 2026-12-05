@@ -466,6 +466,24 @@ html[data-theme='kumo'] body {
   font-weight: 650;
 }
 
+/* The quieter choices: still a full thumb target. */
+
+.app .text-action {
+  align-self: flex-start;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.7rem;
+  color: var(--accent);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.app .text-action.warn {
+  color: var(--warn);
+}
+
 .app button[data-variant='primary'],
 .app .main-action {
   box-shadow: 0 2px 0 var(--cover-deep);
@@ -501,39 +519,6 @@ html[data-theme='kumo'] body {
 .link:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-/* Fields */
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  font-weight: 650;
-}
-
-.field input,
-.field textarea,
-.say input {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 3.25rem;
-  padding: 0.7rem 0.9rem;
-  border: 1.5px solid #b4bfd4;
-  border-radius: 0.7rem;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.125rem;
-  font-weight: 450;
-}
-
-.field input:focus,
-.field textarea:focus,
-.say input:focus {
-  border-color: var(--accent);
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(29, 79, 191, 0.25);
 }
 
 /* Kumo inputs, sized for a thumb and for older eyes. */
@@ -624,8 +609,15 @@ html[data-theme='kumo'] body {
   outline-offset: 2px;
 }
 
+/* Kumo checkbox: the whole line is the target. */
+
 .check {
   display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.check label {
   align-items: center;
   gap: 0.75rem;
   min-height: 2.75rem;
@@ -633,12 +625,16 @@ html[data-theme='kumo'] body {
   cursor: pointer;
 }
 
-.check input {
-  flex: none;
+/* Kumo sets its own small size on the label with !important; the words are sized here. */
+.check label > span:last-child {
+  font-size: 1.0625rem;
+}
+
+.app .check [data-kumo-component='Checkbox'] {
   width: 1.5rem;
   height: 1.5rem;
   margin: 0;
-  accent-color: var(--accent);
+  border-radius: 0.4rem;
 }
 
 /* Welcome */
@@ -1449,13 +1445,15 @@ html[data-theme='kumo'] body {
   list-style: disc;
 }
 
-.brief > summary {
-  min-height: 2.75rem;
-  display: flex;
-  align-items: center;
-  font-weight: 650;
-  color: var(--accent);
-  cursor: pointer;
+/* Anything that opens and closes: the caret turns when it is open. */
+
+.disclose .caret {
+  flex: none;
+  transition: transform 0.2s;
+}
+
+.disclose[data-panel-open] .caret {
+  transform: rotate(90deg);
 }
 
 /* Voice: a dock along the bottom edge, the mic where the thumb rests. */

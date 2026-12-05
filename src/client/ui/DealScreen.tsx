@@ -2,9 +2,13 @@
 // what offerFor() allows; the next thing to do is always said at the top.
 
 import { Button } from '@cloudflare/kumo/components/button';
+import { Checkbox } from '@cloudflare/kumo/components/checkbox';
+import { Collapsible } from '@cloudflare/kumo/components/collapsible';
+import { InputArea } from '@cloudflare/kumo/components/input';
+import { Link as KumoLink } from '@cloudflare/kumo/components/link';
 import { Loader } from '@cloudflare/kumo/components/loader';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Check, Copy, Microphone, PaperPlaneTilt, Scales, ShareNetwork } from '@phosphor-icons/react';
+import { CaretRight, Check, Copy, Microphone, PaperPlaneTilt, Scales, ShareNetwork } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type Session } from '../api.ts';
 import { browserAudio } from '../live/browser.ts';
@@ -109,16 +113,20 @@ function Lawyer({ deal, lawyer, handle, ack, onAck, needsAck, t }: {
         {lawyer.reasons.map((reason, i) => <li key={i}>{reason}</li>)}
       </ul>
       {needsAck ? (
-        <label className="check">
-          <input type="checkbox" checked={ack} onChange={(e) => onAck(e.target.checked)} />
-          {t.lawyerAck}
-        </label>
+        <div className="check">
+          <Checkbox label={t.lawyerAck} checked={ack} onCheckedChange={(value) => onAck(value)} />
+        </div>
       ) : null}
       {deal.brief ? (
-        <details className="brief">
-          <summary>{t.brief}</summary>
-          <Brief markdown={deal.brief.markdown} />
-        </details>
+        <Collapsible.Root>
+          <Collapsible.Trigger render={<Button variant="secondary" size="lg" className="wide disclose" />}>
+            <CaretRight className="caret" size={18} weight="bold" aria-hidden />
+            {t.brief}
+          </Collapsible.Trigger>
+          <Collapsible.Panel>
+            <Brief markdown={deal.brief.markdown} />
+          </Collapsible.Panel>
+        </Collapsible.Root>
       ) : (
         <Button variant="secondary" size="lg" className="wide" disabled={handle.busySince !== null} onClick={() => handle.act('lawyer_brief')}>{t.writeBrief}</Button>
       )}
@@ -211,10 +219,7 @@ function WrittenForm({ label, submit, busy, onSend, onCancel, t }: {
   }
   return (
     <form className="stack sheet" onSubmit={send}>
-      <label className="field">
-        {label}
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1000} required autoFocus />
-      </label>
+      <InputArea size="lg" className="big-input" label={label} value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1000} required autoFocus />
       <div className="row">
         <Button type="submit" variant="primary" size="lg" className="big" loading={busy}>{submit}</Button>
         <Button type="button" variant="ghost" size="lg" className="big" onClick={onCancel}>{t.cancel}</Button>
@@ -237,10 +242,10 @@ function Later({ offer, handle, t }: { offer: Offer; handle: DealHandle; t: Stri
   if (offer.amend) return <Button variant="secondary" size="lg" className="wide" loading={busy} onClick={amend}>{t.amend}</Button>;
   if (!offer.withdraw) return null;
   return (
-    <button type="button" className="link danger" disabled={busy}
+    <Button variant="ghost" size="lg" className="text-action warn" disabled={busy}
       onClick={() => (withdrawing ? void handle.act('withdraw') : setWithdrawing(true))}>
       {withdrawing ? t.withdrawAgain : t.withdraw}
-    </button>
+    </Button>
   );
 }
 
@@ -299,7 +304,7 @@ function Actions({ deal, offer, handle, ack, t }: { deal: DealView; offer: Offer
       {!open && offer.askChange ? (
         <Button variant="secondary" size="lg" className="wide" disabled={busy} onClick={() => setOpen('change')}>{t.askChange}</Button>
       ) : null}
-      {!open && answering ? <button type="button" className="link" onClick={() => setOpen('answer')}>{t.typeAnswer}</button> : null}
+      {!open && answering ? <Button variant="ghost" size="lg" className="text-action" onClick={() => setOpen('answer')}>{t.typeAnswer}</Button> : null}
     </div>
   );
 }
@@ -334,7 +339,7 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
         {loadError ? (
           <Note tone="bad" alert>
             <p>{loadError.status === 404 || loadError.status === 403 ? t.missing : loadError.message}</p>
-            <button type="button" className="link" onClick={handle.refresh}>{t.retry}</button>
+            <Button variant="secondary" size="lg" className="big" onClick={handle.refresh}>{t.retry}</Button>
           </Note>
         ) : <p className="busy" role="status"><Loader size="sm" />{t.loading}</p>}
       </Shell>
@@ -409,7 +414,7 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
       {shown?.assessment.sameAsDealId ? (
         <Note tone="calm">
           <p>{t.sameAs}</p>
-          <Link to="/d/$id" params={{ id: shown.assessment.sameAsDealId }} className="link">{t.openEarlier}</Link>
+          <KumoLink className="link" render={<Link to="/d/$id" params={{ id: shown.assessment.sameAsDealId }} />}>{t.openEarlier}</KumoLink>
         </Note>
       ) : null}
 
