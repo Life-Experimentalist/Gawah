@@ -94,7 +94,7 @@ Deals are held in memory and are gone when it stops.
 |---|---|
 | Tests, typecheck | Pass on a laptop |
 | Production build from a clean copy, installed from the lockfile, only its output run | Serves the page, `/healthz` answers with the deploy settings (made-up project), sign-up stays closed without an access code, MCP refuses a call without a token. On Windows, not in the container |
-| Wi-Fi copy over HTTPS (`npm run lan`) | Run on a laptop with real Gemini and checked from the same laptop at its Wi-Fi address with typed input (6 December). Not yet opened from a phone |
+| Wi-Fi copy over HTTPS (`npm run lan`) | Run on a laptop with real Gemini and checked from the same laptop at its Wi-Fi address: typed input, and a voice session that Gemini Live accepted, with no audio sent (6 December). Not yet opened from a phone |
 | Whole flow in a browser | Walked through with the scripted stand-in, at phone and desktop widths, and on real Gemini with synthesised speech (below) |
 | Judge and Writer on real Gemini | Run on typed text and on synthesised speech (below) |
 | Gemini Live voice agent | Run to a sealed record three times, on synthesised speech fed through a fake microphone with generated noise. No human voice, no real microphone, no phone |
