@@ -301,6 +301,12 @@ test('summarise returns one summary per language, in the order asked', async () 
   assert.deepEqual(result.value.map((s) => s.lang), ['hi', 'te']);
   assert.equal(good.calls[0]!.body.generationConfig.temperature, undefined);
 
+  const dated = mock(said({ summaries: [summary('te'), summary('hi')] }));
+  const due = { ...terms, payments: [{ from: 'b' as const, to: 'a' as const, rupees: 18000, what: 'loan', dueDate: '2027-02-03' }] };
+  await gemini(dated.send).summarise({ ...input, terms: due });
+  const sent = JSON.stringify(dated.calls[0]!.body.contents);
+  assert.ok(sent.includes('3 फ़रवरी 2027') && sent.includes('3 ఫిబ్రవరి, 2027'), 'each language gets the date written out');
+
   for (const summaries of [[summary('hi')], [summary('hi'), summary('hi')], [summary('hi'), { ...summary('te'), lines: [] }]]) {
     await assert.rejects(gemini(mock(said({ summaries })).send).summarise(input), AiUnavailable);
   }

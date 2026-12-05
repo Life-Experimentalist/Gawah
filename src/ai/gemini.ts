@@ -11,7 +11,7 @@ import type { JsonSchema } from '../core/tools.ts';
 import type { DraftVerdict, ModelUse, PersonRef, ReplyVerdict, Statement, Summary } from '../core/types.ts';
 import { check, indiaTime, sha256 } from '../core/util.ts';
 import { describeStatus, describeThrown, postJson, scrub } from './http.ts';
-import { BRIEF_SYSTEM, JUDGE_DRAFT_SYSTEM, JUDGE_REPLY_SYSTEM, SUMMARY_SYSTEM } from './prompts.ts';
+import { BRIEF_SYSTEM, datesInWords, JUDGE_DRAFT_SYSTEM, JUDGE_REPLY_SYSTEM, SUMMARY_SYSTEM } from './prompts.ts';
 import { toGeminiSchema } from './schema.ts';
 
 /**
@@ -374,7 +374,12 @@ export function createGeminiAi(options: GeminiAiOptions): Ai {
         task: 'summary',
         system: SUMMARY_SYSTEM,
         schema: SUMMARIES_SCHEMA,
-        parts: [caseData({ langs: input.langs, parties: people(input.parties), terms: input.terms })],
+        parts: [caseData({
+          langs: input.langs,
+          parties: people(input.parties),
+          terms: input.terms,
+          dates_in_words: Object.fromEntries(input.langs.map((lang) => [lang, datesInWords(input.terms, lang)])),
+        })],
         read(answer) {
           const { summaries } = check(SUMMARIES_SCHEMA, answer, 'answer') as { summaries: Summary[] };
           if (summaries.length !== input.langs.length) throw new Error('answer.summaries does not have one entry per language');

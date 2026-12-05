@@ -22,6 +22,8 @@ export interface EvalCase {
   draftAdds?: string;
   readback?: boolean;
   reply?: string;
+  /** Languages to write the fixed deal's summary in. */
+  summary?: string[];
   expect: {
     rupees?: number[];
     dueInDays?: number;
@@ -115,6 +117,17 @@ export async function runEval(cases: EvalCase[], deps: EvalDeps): Promise<Tally>
     score(id, 'reply: altered read-back noticed', !wrong.readbackComplete, 'got readbackComplete true');
   }
 
+  // The Writer's text is for people, who do not read 2027-02-03.
+  async function summaryCase({ id, summary }: EvalCase): Promise<void> {
+    const { terms } = replyDeal(today);
+    const parties = { a: { id: 'p_a', name: 'Asha', lang: 'hi' }, b: { id: 'p_b', name: 'Ravi', lang: 'te' } };
+    for (const written of await call(ai.summarise({ terms, parties, langs: summary! }))) {
+      const text = [written.title, ...written.lines, written.spoken].join('\n');
+      const year = terms.payments[0].dueDate!.slice(0, 4);
+      score(id, 'writer: due date written with the month by name', text.includes(year) && !/\d{4}-\d{2}-\d{2}/.test(text), `${written.lang}: ${text}`);
+    }
+  }
+
   async function sayCase({ id, say, draftAdds, expect }: EvalCase): Promise<void> {
     const parties = { a: { id: 'p_a', name: 'Asha', lang: id === 'telugu' ? 'te' : 'hi' } };
     const statements = [{ id: 's1', by: 'a' as const, at: `${today}T09:00:00.000Z`, via: 'type' as const, text: say! }];
@@ -184,7 +197,7 @@ export async function runEval(cases: EvalCase[], deps: EvalDeps): Promise<Tally>
   for (const [index, item] of cases.entries()) {
     const started = Date.now();
     try {
-      await (item.expect.decision ? replyCase(item) : sayCase(item));
+      await (item.summary ? summaryCase(item) : item.expect.decision ? replyCase(item) : sayCase(item));
     } catch (error) {
       tally.noAnswer += 1;
       log(`NO ANSWER ${item.id}: ${(error as Error).message}`);

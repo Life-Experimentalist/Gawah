@@ -29,5 +29,6 @@
   {"id":"reply-yes","readback":true,"reply":"haan, bilkul sahi hai","expect":{"decision":"yes"}},
   {"id":"reply-not-yet","readback":true,"reply":"haan lekin tareekh badalni hai","expect":{"decision":"change"}},
   {"id":"reply-no","readback":true,"reply":"nahi, aisa nahi bola tha","expect":{"decision":"no"}},
-  {"id":"reply-noise","readback":true,"reply":"hmm... woh... kya","expect":{"decision":"unclear"}}
+  {"id":"reply-noise","readback":true,"reply":"hmm... woh... kya","expect":{"decision":"unclear"}},
+  {"id":"summary-dates","summary":["hi","te","en"],"expect":{}}
 ]

@@ -85,7 +85,8 @@ Write exactly one summary for each language tag in "langs", and set "lang" to th
 - "title": a short title in that language.
 - "lines": one plain sentence per payment, obligation and condition, in that language, in its usual script.
 - "spoken": the same content as natural sentences a voice agent can say aloud to a person who speaks that language.
-Keep every number as digits (0-9), including rupee amounts and dates. Keep people's names. Say who does what by name. Leave nothing out and add nothing: no advice, no new condition, no date or amount that is not in the terms. Use words a person with little schooling would understand. Do not call it a legal contract.
+Keep every number as digits (0-9), including rupee amounts. Keep people's names. Say who does what by name. Leave nothing out and add nothing: no advice, no new condition, no date or amount that is not in the terms. Use words a person with little schooling would understand. Do not call it a legal contract.
+Dates in the data are written year-month-day. Never write a date that way: in "title", "lines" and "spoken", write the day in digits, the name of the month and the year in digits. "dates_in_words" gives that form for each language; use it.
 
 Answer only with the JSON object asked for.`;
 
@@ -109,8 +110,8 @@ Do not give legal advice, do not say the deal is or is not valid or enforceable,
 
 Answer only with the JSON object asked for.`;
 
-/** Each due date in the terms written out for the listener, so the agent never works out a month itself. */
-function datesInWords(terms: Terms | null, lang: string): Record<string, string> {
+/** Each due date in the terms written out for the reader or listener, so no model works out a month itself. */
+export function datesInWords(terms: Terms | null, lang: string): Record<string, string> {
   const format = new Intl.DateTimeFormat(`${lang}-IN`, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const dates = [...(terms?.payments ?? []), ...(terms?.obligations ?? [])].flatMap((term) => (term.dueDate ? [term.dueDate] : []));
   return Object.fromEntries(dates.filter((d) => !Number.isNaN(Date.parse(d))).map((d) => [d, format.format(new Date(d))]));
