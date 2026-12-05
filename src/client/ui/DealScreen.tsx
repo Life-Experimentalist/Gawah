@@ -117,6 +117,8 @@ function Invite({ deal, t }: { deal: DealView; t: Strings }) {
   const [copied, setCopied] = useState(false);
   const link = `${location.origin}/join/${deal.inviteCode}`;
   const canShare = typeof navigator.share === 'function';
+  // The button that sent the deal sits at the bottom; the link to share is at the top.
+  useEffect(() => window.scrollTo(0, 0), []);
   return (
     <section className="invite">
       <p className="invite-link">{link}</p>
