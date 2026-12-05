@@ -1,6 +1,7 @@
 // The frame every screen shares: the navy top bar, the honest label when no model is
 // connected, and the note that Hindi and Telugu interface text has not been reviewed.
 
+import { Banner } from '@cloudflare/kumo/components/banner';
 import { ArrowLeft, Flask, Info, WarningCircle } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -27,17 +28,20 @@ export function useConfig(): { config: ServerConfig | null; error: string } {
 /** A message on the page: a problem, or something Gawah needs. Text first, the icon only marks it. */
 export function Note({ tone = 'warn', title, children, alert }: {
   tone?: 'warn' | 'bad' | 'calm';
-  title?: ReactNode;
+  title?: string;
   children?: ReactNode;
   alert?: boolean;
 }) {
   const Icon = tone === 'calm' ? Info : WarningCircle;
   return (
-    <div className={tone === 'warn' ? 'notice' : `notice ${tone}`} role={alert ? 'alert' : undefined}>
-      <Icon size={22} weight="fill" aria-hidden />
-      {title ? <strong>{title}</strong> : null}
-      {children}
-    </div>
+    <Banner
+      className={`notice ${tone}`}
+      variant={tone === 'calm' ? 'default' : tone === 'bad' ? 'error' : 'alert'}
+      icon={<Icon size={22} weight="fill" aria-hidden />}
+      title={title}
+      description={children ? <div className="notice-body">{children}</div> : undefined}
+      role={alert ? 'alert' : undefined}
+    />
   );
 }
 

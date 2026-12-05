@@ -400,47 +400,54 @@ html[data-theme='kumo'] body {
   box-shadow: 0 1px 0 var(--rule), 0 0 0 1px var(--rule);
 }
 
-/* Messages from Gawah: an icon, a line in bold, then the detail. */
+/* Messages from Gawah, on Kumo's banner: an icon, a line in bold, then the detail. */
 .notice {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.15rem 0.75rem;
-  align-items: start;
+  align-items: flex-start;
+  gap: 0.75rem;
   padding: 0.9rem 1rem;
   border-radius: var(--radius);
   background: var(--haldi-tint);
   color: var(--ink);
 }
 
-.notice > svg {
-  grid-row: span 9;
-  margin-top: 0.15rem;
+.notice > span:first-child {
+  height: auto;
+  padding-top: 0.1rem;
   color: var(--warn);
+}
+
+.notice > div {
+  align-items: flex-start;
+}
+
+.notice > div > div > * {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.notice > div > div > p:first-child:not(:only-child) {
+  font-weight: 700;
+}
+
+.notice-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
 }
 
 .notice.bad {
-  background: var(--haldi-tint);
   box-shadow: inset 0 0 0 1.5px var(--warn);
-}
-
-.notice.bad > svg {
-  color: var(--warn);
 }
 
 .notice.calm {
   background: var(--accent-tint);
 }
 
-.notice.calm > svg {
+.notice.calm > span:first-child {
   color: var(--accent);
-}
-
-.notice strong {
-  font-weight: 700;
-}
-
-.notice .link {
-  justify-self: start;
 }
 
 /* Buttons. Kumo draws them; these set the size a thumb needs. */
@@ -529,40 +536,92 @@ html[data-theme='kumo'] body {
   box-shadow: 0 0 0 3px rgba(29, 79, 191, 0.25);
 }
 
-.langs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
+/* Kumo inputs, sized for a thumb and for older eyes. */
 
-.langs legend {
-  margin-bottom: 0.4rem;
-  padding: 0;
+.app label:has(+ .big-input) {
+  font-size: 1rem;
   font-weight: 650;
 }
 
-.langs button {
-  position: relative;
-  min-height: 4rem;
+.app .big-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.7rem;
+  font-size: 1.125rem;
+  box-shadow: 0 0 0 1.5px #b4bfd4;
+}
+
+.app .big-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px rgba(29, 79, 191, 0.25);
+}
+
+/* The language picker: Kumo radio cards, three to a row. */
+
+.langs {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+
+.langs > [id] {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.langs [data-kumo-part='items'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+
+.langs [data-kumo-part='item-label'] {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 4.5rem;
+  padding: 0.6rem 0.25rem;
   border: 1.5px solid #b4bfd4;
   border-radius: 0.8rem;
   background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.2rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s;
+  text-align: center;
 }
 
-.langs button[aria-pressed='true'] {
+.langs [data-kumo-part='item-label'] > div {
+  flex: none;
+}
+
+.langs [data-kumo-part='item-label'] > div > span {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.langs [data-kumo-part='item-label']:has([data-checked]) {
   border-color: var(--cover);
   background: var(--cover);
+}
+
+.langs [data-kumo-part='item-label']:has([data-checked]) > div > span {
   color: #fff;
+}
+
+.langs [data-kumo-part='item-label']:has([data-checked]) [data-kumo-part='item'] {
+  background: #fff;
+  box-shadow: none;
+}
+
+.langs [data-kumo-part='item'] [data-checked] > span {
+  background: var(--cover);
+}
+
+.langs [data-kumo-part='item-label']:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .check {

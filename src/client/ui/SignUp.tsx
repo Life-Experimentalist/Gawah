@@ -1,6 +1,8 @@
 // Language first, in its own script, then a name. Nothing is recorded here.
 
 import { Button } from '@cloudflare/kumo/components/button';
+import { Input } from '@cloudflare/kumo/components/input';
+import { Radio } from '@cloudflare/kumo/components/radio';
 import { SealCheck } from '@phosphor-icons/react';
 import { useState, type FormEvent } from 'react';
 import { api, writeSession, type Session } from '../api.ts';
@@ -61,23 +63,12 @@ export function SignUp({ lang, onLang, submitLabel, onDone }: {
 
   return (
     <form className="stack sheet" onSubmit={submit}>
-      <fieldset className="langs">
-        <legend>{t.chooseLang}</legend>
-        {LANGUAGES.map((l) => (
-          <button key={l.code} type="button" lang={l.code} aria-pressed={l.code === lang} onClick={() => onLang(l.code)}>
-            {l.name}
-          </button>
-        ))}
-      </fieldset>
-      <label className="field">
-        {t.yourName}
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="given-name" required />
-      </label>
+      <Radio.Group className="langs" legend={t.chooseLang} appearance="card" orientation="horizontal" name="lang" value={lang} onValueChange={onLang}>
+        {LANGUAGES.map((l) => <Radio.Item key={l.code} value={l.code} label={<span lang={l.code}>{l.name}</span>} />)}
+      </Radio.Group>
+      <Input size="lg" className="big-input" label={t.yourName} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="given-name" required />
       {config?.accessCodeRequired ? (
-        <label className="field">
-          {t.accessCode}
-          <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" required />
-        </label>
+        <Input size="lg" className="big-input" label={t.accessCode} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" required />
       ) : null}
       {error ? <Note tone="bad" alert><p>{error}</p></Note> : null}
       <Button type="submit" variant="primary" size="lg" className="wide" loading={busy}>
