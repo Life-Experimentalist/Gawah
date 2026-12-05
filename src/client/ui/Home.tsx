@@ -1,4 +1,4 @@
-// The account book: start a deal, or open one. The list refreshes so a deal that came back shows.
+// Home: start a deal, or open one. The list refreshes so a deal that came back shows.
 
 import { Button } from '@cloudflare/kumo/components/button';
 import { SkeletonLine } from '@cloudflare/kumo/components/loader';

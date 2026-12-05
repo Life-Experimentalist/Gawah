@@ -1,4 +1,4 @@
-// The frame every screen shares: the red cover of the book, the honest label when no model is
+// The frame every screen shares: the navy top bar, the honest label when no model is
 // connected, and the note that Hindi and Telugu interface text has not been reviewed.
 
 import { ArrowLeft, Flask, Info, WarningCircle } from '@phosphor-icons/react';

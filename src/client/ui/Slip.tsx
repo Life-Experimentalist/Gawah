@@ -1,4 +1,4 @@
-// The deal as a receipt torn from the account book: who pays whom, who does what, the summary in
+// The deal as a torn receipt: who pays whom, who does what, the summary in
 // the reader's language, and a stamp for each person who has said yes to exactly these terms.
 
 import { CalendarBlank, CheckCircle, CurrencyInr, Handshake, Info, SealCheck } from '@phosphor-icons/react';
