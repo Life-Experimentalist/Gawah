@@ -182,6 +182,28 @@ test('a change request hands the deal back and clears approvals', async () => {
   assert.equal(code(await act(w, w.meera, 'record_approval', { terms_hash: hash, reply: { via: 'tap' } }, 'tap')), 'wrong_state');
 });
 
+test('a change asked for in a call is not written down as said a second time', async () => {
+  const w = await pair();
+  await drafted(w);
+  okay(await act(w, w.ramesh, 'send_to_other'));
+  const clip = await w.clip(w.meera, 'saath din');
+  okay(await act(w, w.meera, 'add_statement', { text: 'saath din kar dijiye', via: 'voice', clip: clip.sha256 }));
+  const before = (await w.deal()).statements.length;
+  okay(await act(w, w.meera, 'request_change', { note: 'Meera wants 60 days' }));
+  const deal = await w.deal();
+  assert.equal(deal.statements.length, before);
+  assert.equal(deal.changeRequest!.note, 'Meera wants 60 days');
+});
+
+test('a typed change request is kept as what the person wrote', async () => {
+  const w = await pair();
+  await drafted(w);
+  okay(await act(w, w.ramesh, 'send_to_other'));
+  okay(await act(w, w.meera, 'request_change', { note: '60 din chahiye' }, 'type'));
+  const last = (await w.deal()).statements.at(-1)!;
+  assert.deepEqual([last.by, last.via, last.text], ['b', 'type', '60 din chahiye']);
+});
+
 test('each side can only do its own part', async () => {
   const w = await pair();
   const hash = await drafted(w);

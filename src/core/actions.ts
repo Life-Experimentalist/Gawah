@@ -245,13 +245,15 @@ const handlers: Record<string, (run: Run) => Promise<Done>> = {
     need(run.deal.status === 'sent' || (run.side === 'a' && run.deal.status === 'drafting'), 'wrong_state', 'There is nothing to change now');
     const note = String(run.args.note).trim();
     if (!note) return no('invalid', 'Say what should change');
-    const statement = statementOf(run.deps, run.side, note, run.via === 'agent' ? 'voice' : 'type');
+    // In a call the person's own words are already stored, and the note is the agent's wording of
+    // them, so it is not added to what was said. Anywhere else the note is all there is.
+    const statement = run.via === 'agent' ? undefined : statementOf(run.deps, run.side, note, 'type');
     const deal = await mutate(run.deps, run.deal.id, (d) => {
       need(d.status === 'sent' || d.status === 'drafting', 'wrong_state', 'This deal is closed');
       d.status = 'drafting';
       d.approvals = {};
-      d.changeRequest = { by: run.side, note, at: statement.at };
-      d.statements.push(statement);
+      d.changeRequest = { by: run.side, note, at: run.deps.now().toISOString() };
+      if (statement) d.statements.push(statement);
       delete d.proposed;
     });
     const other = run.side === 'a' ? deal.parties.b : deal.parties.a;
