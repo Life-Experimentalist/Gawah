@@ -1349,9 +1349,28 @@ html[data-theme='kumo'] body {
   overflow-wrap: anywhere;
 }
 
-.pre {
-  white-space: pre-wrap;
+.brief-body {
   overflow-wrap: anywhere;
+}
+
+.brief-body h3 {
+  font-size: 1.15rem;
+  margin: 0.5rem 0;
+}
+
+.brief-body h4 {
+  font-size: 1rem;
+  margin: 1rem 0 0.25rem;
+}
+
+.brief-body p {
+  margin: 0.4rem 0;
+}
+
+.brief-body ul {
+  margin: 0.4rem 0;
+  padding-left: 1.25rem;
+  list-style: disc;
 }
 
 .brief > summary {

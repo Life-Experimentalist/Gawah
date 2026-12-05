@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dateText, rupees, usageOf } from '../src/client/format.ts';
+import { briefBlocks, dateText, rupees, usageOf } from '../src/client/format.ts';
 import type { ActivityEntry, ModelUse } from '../src/core/types.ts';
 
 const use = (model: string, fake = false): ModelUse =>
@@ -33,4 +33,14 @@ test('steps and reply times are totalled', () => {
 test('a scripted stand-in is not counted as a model call', () => {
   const usage = usageOf([entry([use('gemini-3.8-flash'), use('fake', true)])]);
   assert.deepEqual([usage.modelCalls, usage.inputTokens, usage.outputTokens], [1, 1_000_000, 1_000_000]);
+});
+
+test('the lawyer brief is shown as headings, lists and text, without Markdown marks', () => {
+  assert.deepEqual(briefBlocks('# Land sale\n\n## Terms\n\n- **25,00,000** rupees\n- 2 months\n\n> "zameen bech raha hoon"\n1. Is it registered?'), [
+    { kind: 'title', text: 'Land sale' },
+    { kind: 'heading', text: 'Terms' },
+    { kind: 'list', items: ['25,00,000 rupees', '2 months'] },
+    { kind: 'text', text: '"zameen bech raha hoon"' },
+    { kind: 'text', text: '1. Is it registered?' },
+  ]);
 });

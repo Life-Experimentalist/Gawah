@@ -8,6 +8,7 @@ import { Check, Copy, Microphone, PaperPlaneTilt, Scales, ShareNetwork } from '@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type Session } from '../api.ts';
 import { browserAudio } from '../live/browser.ts';
+import { briefBlocks } from '../format.ts';
 import { LANGUAGES, strings, type Strings } from '../strings.ts';
 import { STEPS, guideFor, offerFor, shareText, stepOf, type Offer, type Shown } from '../view.ts';
 import type { DealView, Issue, Lang, LawyerAdvice, Reply, Terms } from '../../core/types.ts';
@@ -79,6 +80,18 @@ function Consent({ handle, t, onAgree }: { handle: DealHandle; t: Strings; onAgr
   );
 }
 
+function Brief({ markdown }: { markdown: string }) {
+  return (
+    <div className="brief-body">
+      {briefBlocks(markdown).map((b, i) =>
+        b.kind === 'list' ? <ul key={i}>{b.items.map((item, j) => <li key={j}>{item}</li>)}</ul>
+          : b.kind === 'title' ? <h3 key={i}>{b.text}</h3>
+            : b.kind === 'heading' ? <h4 key={i}>{b.text}</h4>
+              : <p key={i}>{b.text}</p>)}
+    </div>
+  );
+}
+
 function Lawyer({ deal, lawyer, handle, ack, onAck, needsAck, t }: {
   deal: DealView;
   lawyer: LawyerAdvice;
@@ -104,7 +117,7 @@ function Lawyer({ deal, lawyer, handle, ack, onAck, needsAck, t }: {
       {deal.brief ? (
         <details className="brief">
           <summary>{t.brief}</summary>
-          <p className="pre">{deal.brief.markdown}</p>
+          <Brief markdown={deal.brief.markdown} />
         </details>
       ) : (
         <Button variant="secondary" size="lg" className="wide" disabled={handle.busySince !== null} onClick={() => handle.act('lawyer_brief')}>{t.writeBrief}</Button>

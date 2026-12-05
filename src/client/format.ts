@@ -79,3 +79,23 @@ export function usageOf(activity: ActivityEntry[]): Usage {
     replyMs: replies.length ? replies[Math.floor(replies.length / 2)] : null,
   };
 }
+
+export type Block = { kind: 'title' | 'heading' | 'text'; text: string } | { kind: 'list'; items: string[] };
+
+/** The lawyer brief arrives as light Markdown. This splits it into blocks the page can show. */
+export function briefBlocks(markdown: string): Block[] {
+  const blocks: Block[] = [];
+  for (const raw of markdown.split('\n')) {
+    const line = raw.trim().replaceAll('**', '');
+    if (!line) continue;
+    const heading = /^(#+)\s+(.*)$/.exec(line);
+    const item = /^[-*•]\s+(.*)$/.exec(line);
+    if (heading) blocks.push({ kind: heading[1] === '#' ? 'title' : 'heading', text: heading[2]! });
+    else if (item) {
+      const last = blocks.at(-1);
+      if (last?.kind === 'list') last.items.push(item[1]!);
+      else blocks.push({ kind: 'list', items: [item[1]!] });
+    } else blocks.push({ kind: 'text', text: line.replace(/^>\s*/, '') });
+  }
+  return blocks;
+}
