@@ -18,7 +18,7 @@ export interface LiveSetupInput {
 const hasProperties = (schema: JsonSchema): boolean => Object.keys(schema.properties ?? {}).length > 0;
 
 /**
- * Every tool is BLOCKING: Gemini 3.8 Live runs tools in the background unless told otherwise, and
+ * Every tool is BLOCKING: Gemini 3.8 Live and Gemini 4 Live (at its default thinking level) run tools in the background unless told otherwise, and
  * this agent must not talk about an outcome before the result is in. save_draft and
  * record_approval are the gates where that matters most.
  */

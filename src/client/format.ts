@@ -34,7 +34,7 @@ function priceOf(model: string, at: string): Price | null {
     const textOut = later ? 7.5 : 3.75;
     return { textIn, audioIn: textIn, textOut, audioOut: textOut };
   }
-  if (name === 'gemini-3.8-live') return { textIn: 0.75, audioIn: 3, textOut: 4.5, audioOut: 12 };
+  if (name === 'gemini-3.8-live' || name === 'gemini-4-live') return { textIn: 0.75, audioIn: 3, textOut: 4.5, audioOut: 12 };
   return null;
 }
 

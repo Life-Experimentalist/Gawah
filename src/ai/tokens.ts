@@ -9,7 +9,7 @@ import { buildLiveSetup } from './live.ts';
 import { liveOpening } from './prompts.ts';
 import { indiaDate } from '../core/util.ts';
 
-export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
+export const DEFAULT_LIVE_MODEL = 'gemini-4-live';
 export const DEFAULT_LIVE_VOICE = 'Kore';
 /** The socket for ephemeral tokens. The phone adds "?access_token=" and the token. */
 export const LIVE_SOCKET_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';

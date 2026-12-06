@@ -47,7 +47,7 @@ are the ones pinned in `package.json`.
 | Language and runtime | TypeScript 7.0.2, Node.js 24 or newer (24.18.0 on the laptop, `node:24-slim` in the Dockerfile) |
 | App | TanStack Start 1.170.0, TanStack Router 1.170.46, React 19.3.1, Vite 8.4.1, Nitro 3.0.261103-rc |
 | Interface | Kumo UI components (`@cloudflare/kumo` 2.19.1), Phosphor Icons 2.1.10, Anek Latin, Devanagari and Telugu fonts 5.3.0 |
-| Voice agent | Gemini Live, `gemini-3.8-live`, native audio, from the browser over a WebSocket with a short-lived token |
+| Voice agent | Gemini Live, `gemini-4-live`, native audio, from the browser over a WebSocket with a short-lived token |
 | Judge and Writer | `gemini-3.8-flash`, backed by `gemini-3.6-flash` and `gemini-3.5-flash` when it is unavailable or silent, structured output |
 | Actions | Its own MCP server, which Gemini Enterprise can register |
 | Google APIs | Called over REST with `fetch`; no Google SDK in the app |

@@ -163,3 +163,16 @@ test('a session says the agent should speak first only when something is waiting
   assert.equal(await opening({ status: 'drafting', changeRequest: asked }, 'b'), undefined);
   assert.equal(await opening({}, 'a'), undefined);
 });
+
+test('the sign-up language is only the screen language: the voice agent follows what the person speaks', () => {
+  const text = (side: 'a' | 'b') => (buildLiveSetup({ deal, side, model: 'some-live', voice: 'Kore' }) as any).setup.systemInstruction.parts[0].text as string;
+  for (const side of ['a', 'b'] as const) {
+    assert.match(text(side), /is the language of their screen, not necessarily the one they speak/);
+    assert.match(text(side), /never ask them which language they want/);
+    assert.match(text(side), /"screen_language"/);
+  }
+});
+
+test('the voice agent is gemini-4-live unless the environment names another', () => {
+  assert.equal(DEFAULT_LIVE_MODEL, 'gemini-4-live');
+});

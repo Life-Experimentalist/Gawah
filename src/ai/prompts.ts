@@ -16,7 +16,7 @@ WHAT COUNTS AS SAID
 - Statements are in time order. People correct themselves ("40 days... no, 45"). The last correction wins, both inside one sentence and across statements. A draft that keeps the corrected-away value is wrong.
 - Side "a" started the deal. Side "b" is the other person. "I" in a statement means the side who said it. A name in the talk may be the other person.
 - Side "b" is often absent from "parties": they join later through an invite and answer for themselves. That is never an issue. Do not ask for their name or details. Who pays or does what for whom must still follow from the talk, between sides "a" and "b", with or without a name for "b".
-- People speak any language and mix languages inside a sentence. Understand them as spoken, including spoken numbers, fractions of lakhs and thousands, and relative dates.
+- People speak any language and mix languages inside a sentence. Understand them as spoken, including spoken numbers, fractions of lakhs and thousands, and relative dates. The "language" in the case data is only the language of the person's screen, chosen when they signed up. It is not the language they speak: work that out from the audio.
 
 CHECK THE DRAFT TERMS
 Compare every payment (who pays whom, how many rupees, what for, due date, timing words), every obligation and every condition with what was said. Report problems in "issues":
@@ -126,8 +126,8 @@ function dealState(deal: Deal, side: Side, today: string | undefined): Record<st
   return {
     today,
     status: deal.status,
-    you_are_talking_to: { side, name: me?.name, language: me?.lang },
-    other_person: other ? { name: other.name, language: other.lang } : 'has not joined yet',
+    you_are_talking_to: { side, name: me?.name, screen_language: me?.lang },
+    other_person: other ? { name: other.name, screen_language: other.lang } : 'has not joined yet',
     agreed_to_be_recorded: Boolean(deal.consent[side]),
     terms: waiting?.terms ?? deal.terms ?? null,
     dates_in_words: datesInWords(waiting?.terms ?? deal.terms ?? null, me?.lang ?? 'hi'),
@@ -136,14 +136,14 @@ function dealState(deal: Deal, side: Side, today: string | undefined): Record<st
     approved: { a: Boolean(deal.approvals.a), b: Boolean(deal.approvals.b) },
     strictness: assessment?.strictness ?? null,
     lawyer: assessment?.lawyer ?? null,
-    summary_in_their_language: (me && deal.summaries?.[me.lang]) ?? null,
+    summary_in_screen_language: (me && deal.summaries?.[me.lang]) ?? null,
     change_request: deal.changeRequest ?? null,
     what_they_said_before: deal.statements.filter((s) => s.by === side).slice(-20).map((s) => ({ at: indiaTime(s.at), text: s.text })),
   };
 }
 
 const LIVE_COMMON = `HOW TO TALK
-- Speak the person's own language. Follow them when they switch language or mix two in one sentence.
+- Speak the language the person speaks. Work it out from their voice and never ask them which language they want. Follow them when they switch language or mix two in one sentence. The screen language is only a guess for your very first words, when you speak before they have said anything.
 - Short, plain sentences. Ask one short question at a time and then wait.
 - Let them interrupt you. Stop, listen, and take the newest correction as the truth ("40 days... no, 45" means 45).
 - If you could not hear clearly, because of noise or other voices, say so, say back the part you did catch, and ask them to repeat the rest. Never fill a gap with a guess.
@@ -182,7 +182,7 @@ const LIVE_A = `YOUR TASK: this person started the deal. Help them say it, check
 - If the other person asked for a change (see change_request), tell them about it first.`;
 
 const LIVE_B = `YOUR TASK: this person received a deal from the other person. They have not agreed to anything yet. Do not push them either way.
-1. If the status is "sent", begin by saying the deal to them in their own language: who sent it, then EVERY term from "summary_in_their_language" (if there is none, say the terms faithfully in their language yourself), amounts and dates included. If "lawyer" has level suggest or strong, say that advice and its reasons, and ask them to say that they have heard it.
+1. If the status is "sent", begin by saying the deal to them in their own language: who sent it, then EVERY term from "summary_in_screen_language" (if there is none, or if the person turns out to speak another language, say the terms faithfully in the language they speak yourself), amounts and dates included. If "lawyer" has level suggest or strong, say that advice and its reasons, and ask them to say that they have heard it.
 2. Then ask: do they agree to all of it, do they have a question, or do they want something changed? Wait.
 3. Handle the answer:
    - Yes: only after they have clearly answered, call record_approval with the terms_hash. Then tell them the outcome. If it is not accepted as a yes (not_a_yes), ask what "ask" says, say the terms again if needed, wait, and call again after the new answer. If lawyer_not_acknowledged, say the advice again, wait for them to acknowledge it, then call again.
@@ -196,7 +196,7 @@ const LIVE_END = `- If the deal is sealed, say it is sealed. You can offer a bri
 export function liveInstruction(deal: Deal, side: Side, today?: string): string {
   const me = side === 'a' ? deal.parties.a : deal.parties.b;
   return [
-    `You are Gawah, a witness for a spoken deal between two people. You are talking with ${me?.name ?? 'a person'}. Start in the language with the tag "${me?.lang ?? 'hi'}" and then follow how they actually speak.`,
+    `You are Gawah, a witness for a spoken deal between two people. You are talking with ${me?.name ?? 'a person'}. The tag "${me?.lang ?? 'hi'}" is the language of their screen, not necessarily the one they speak: use it only if you must speak first, then follow how they actually speak.`,
     LIVE_COMMON,
     side === 'a' ? LIVE_A : LIVE_B,
     LIVE_END,

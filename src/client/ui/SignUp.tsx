@@ -1,4 +1,4 @@
-// Language first, in its own script, then a name. Nothing is recorded here.
+// Screen language first, in its own script, then a name. Spoken language is not chosen: Gemini Live follows the voice. Nothing is recorded here.
 
 import { Button } from '@cloudflare/kumo/components/button';
 import { Input } from '@cloudflare/kumo/components/input';

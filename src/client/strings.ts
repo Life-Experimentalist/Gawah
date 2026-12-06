@@ -12,7 +12,7 @@ export const LANGUAGES: { code: Lang; name: string }[] = [
 const en = {
   tagline: 'A witness for spoken deals',
   pitch: 'Say the deal. The other person hears it in their own language. Both say yes, and the record is sealed.',
-  chooseLang: 'Your language',
+  chooseLang: 'Screen language',
   yourName: 'Your name',
   accessCode: 'Access code',
   begin: 'Begin',
@@ -130,7 +130,7 @@ const REVIEW_TE = 'తెలుగు అనువాదం ఇంకా సమ�
 const hi: Strings = {
   tagline: 'बोले हुए सौदे का गवाह',
   pitch: 'सौदा बोलिए। सामने वाला उसे अपनी भाषा में सुनता है। दोनों हाँ कहते हैं, और रिकॉर्ड सील हो जाता है।',
-  chooseLang: 'आपकी भाषा',
+  chooseLang: 'स्क्रीन की भाषा',
   yourName: 'आपका नाम',
   accessCode: 'एक्सेस कोड',
   begin: 'शुरू करें',
@@ -242,7 +242,7 @@ const hi: Strings = {
 const te: Strings = {
   tagline: 'మాటల ఒప్పందాలకు సాక్షి',
   pitch: 'ఒప్పందం చెప్పండి. ఎదుటివారు దాన్ని వారి భాషలో వింటారు. ఇద్దరూ సరే అంటే, రికార్డు సీల్ అవుతుంది.',
-  chooseLang: 'మీ భాష',
+  chooseLang: 'స్క్రీన్ భాష',
   yourName: 'మీ పేరు',
   accessCode: 'యాక్సెస్ కోడ్',
   begin: 'మొదలుపెట్టండి',

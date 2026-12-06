@@ -67,7 +67,7 @@ The Judge and Writer default to `gemini-3.8-flash`, with `gemini-3.6-flash` and
 as well and the first well-formed answer wins. A model that was unavailable or overtaken is rested
 for a minute, and a key that is out of quota is swapped for the next. A badly formed or blocked
 answer is retried at most once and never passed to another model. The extra call costs tokens that
-the activity log does not count. The voice agent is `gemini-3.8-live`. Which AI and store are
+the activity log does not count. The voice agent is `gemini-4-live`. Which AI and store are
 used, and every other setting, comes from the environment (`.env.example`). With nothing set, a
 laptop run uses a memory store and a scripted stand-in that the page labels as fake.
 
