@@ -48,17 +48,17 @@ export function testWorld() {
 
 export const wav = (text: string): Uint8Array => new TextEncoder().encode(`RIFF ${text}`);
 
-/** Ramesh has started a deal, Meera has joined, and both have agreed to be recorded. */
+/** Krishna has started a deal, Komal has joined, and both have agreed to be recorded. */
 export async function pair() {
   const world = testWorld();
   const { deps } = world;
-  const ramesh = (await createPerson(deps, 'Ramesh', 'hi')).person;
-  const meera = (await createPerson(deps, 'Meera', 'te')).person;
-  const started = await createDeal(deps, ramesh);
-  await joinDeal(deps, meera, started.inviteCode);
-  await giveConsent(deps, ramesh, started.id);
-  await giveConsent(deps, meera, started.id);
+  const krishna = (await createPerson(deps, 'Krishna', 'hi')).person;
+  const komal = (await createPerson(deps, 'Komal', 'te')).person;
+  const started = await createDeal(deps, krishna);
+  await joinDeal(deps, komal, started.inviteCode);
+  await giveConsent(deps, krishna, started.id);
+  await giveConsent(deps, komal, started.id);
   const deal = async () => (await deps.deals.get(started.id))!.value;
-  const clip = (who: typeof ramesh, text: string) => addClip(deps, who, started.id, wav(text), 'audio/wav');
-  return { ...world, ramesh, meera, dealId: started.id, deal, clip };
+  const clip = (who: typeof krishna, text: string) => addClip(deps, who, started.id, wav(text), 'audio/wav');
+  return { ...world, krishna, komal, dealId: started.id, deal, clip };
 }

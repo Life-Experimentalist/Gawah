@@ -38,12 +38,12 @@ const signUp = async (app: App, name: string, lang: string) => (await call(app, 
 /** Two people, a deal between them, both consented. */
 async function twoPeople(env: Record<string, string> = {}, fetcher?: typeof fetch) {
   const app = createApp(env, fetcher);
-  const ramesh = await signUp(app, 'Ramesh', 'hi');
-  const meera = await signUp(app, 'Meera', 'te');
-  const { deal } = (await call(app, 'POST', '/api/deals', { token: ramesh.token })).body;
-  await call(app, 'POST', `/api/invites/${deal.inviteCode}/join`, { token: meera.token });
-  for (const who of [ramesh, meera]) await call(app, 'POST', `/api/deals/${deal.id}/consent`, { token: who.token });
-  return { app, ramesh, meera, dealId: deal.id as string, invite: deal.inviteCode as string };
+  const krishna = await signUp(app, 'Krishna', 'hi');
+  const komal = await signUp(app, 'Komal', 'te');
+  const { deal } = (await call(app, 'POST', '/api/deals', { token: krishna.token })).body;
+  await call(app, 'POST', `/api/invites/${deal.inviteCode}/join`, { token: komal.token });
+  for (const who of [krishna, komal]) await call(app, 'POST', `/api/deals/${deal.id}/consent`, { token: who.token });
+  return { app, krishna, komal, dealId: deal.id as string, invite: deal.inviteCode as string };
 }
 
 test('a deal goes from draft to sealed record over HTTP', async () => {
@@ -51,32 +51,32 @@ test('a deal goes from draft to sealed record over HTTP', async () => {
   const act = async (token: string, name: string, args: object, via = 'agent') =>
     (await call(w.app, 'POST', '/api/agent/act', { token, body: { name, args: { deal_id: w.dealId, ...args }, via } })).body;
 
-  const checked = await act(w.ramesh.token, 'save_draft', { terms: udhaar });
+  const checked = await act(w.krishna.token, 'save_draft', { terms: udhaar });
   assert.equal(checked.stage, 'read_back', JSON.stringify(checked));
 
-  const clip = await call(w.app, 'POST', `/api/deals/${w.dealId}/clips`, { token: w.ramesh.token, raw: wav('haan'), type: 'audio/wav' });
+  const clip = await call(w.app, 'POST', `/api/deals/${w.dealId}/clips`, { token: w.krishna.token, raw: wav('haan'), type: 'audio/wav' });
   assert.equal(clip.status, 201);
-  const saved = await act(w.ramesh.token, 'save_draft', { terms: udhaar, terms_hash: checked.terms_hash, reply: { via: 'voice', clip: clip.body.clip.sha256, transcript: 'haan' } });
+  const saved = await act(w.krishna.token, 'save_draft', { terms: udhaar, terms_hash: checked.terms_hash, reply: { via: 'voice', clip: clip.body.clip.sha256, transcript: 'haan' } });
   assert.equal(saved.stage, 'saved', JSON.stringify(saved));
-  assert.equal((await act(w.ramesh.token, 'send_to_other', {})).ok, true);
-  const sealed = await act(w.meera.token, 'record_approval', { terms_hash: checked.terms_hash, reply: { via: 'tap' } }, 'tap');
+  assert.equal((await act(w.krishna.token, 'send_to_other', {})).ok, true);
+  const sealed = await act(w.komal.token, 'record_approval', { terms_hash: checked.terms_hash, reply: { via: 'tap' } }, 'tap');
   assert.equal(sealed.stage, 'sealed', JSON.stringify(sealed));
 
-  const record = await call(w.app, 'GET', `/api/deals/${w.dealId}/record`, { token: w.meera.token });
+  const record = await call(w.app, 'GET', `/api/deals/${w.dealId}/record`, { token: w.komal.token });
   assert.deepEqual(record.body.chain, { ok: true, count: 1 });
-  const audio = await handle(request('GET', `/api/deals/${w.dealId}/clips/${clip.body.clip.sha256}`, { token: w.meera.token }), w.app);
+  const audio = await handle(request('GET', `/api/deals/${w.dealId}/clips/${clip.body.clip.sha256}`, { token: w.komal.token }), w.app);
   assert.equal(audio.headers.get('content-type'), 'audio/wav');
 });
 
 test('the API needs a key and hides deals from strangers', async () => {
   const w = await twoPeople();
   assert.equal((await call(w.app, 'GET', '/api/deals')).status, 401);
-  assert.equal((await call(w.app, 'GET', '/api/deals', { token: `${w.ramesh.person.id}.wrong` })).status, 401);
+  assert.equal((await call(w.app, 'GET', '/api/deals', { token: `${w.krishna.person.id}.wrong` })).status, 401);
   const stranger = await signUp(w.app, 'Someone', 'en');
   assert.equal((await call(w.app, 'GET', `/api/deals/${w.dealId}`, { token: stranger.token })).status, 404);
   assert.equal((await call(w.app, 'POST', '/api/live/token', { token: stranger.token, body: { deal_id: w.dealId } })).status, 404);
   const preview = await call(w.app, 'GET', `/api/invites/${w.invite}`);
-  assert.deepEqual(preview.body, { from: { name: 'Ramesh', lang: 'hi' }, taken: true });
+  assert.deepEqual(preview.body, { from: { name: 'Krishna', lang: 'hi' }, taken: true });
 });
 
 test('unknown addresses and wrong methods answer in JSON', async () => {
@@ -89,14 +89,14 @@ test('unknown addresses and wrong methods answer in JSON', async () => {
 
 test('the page cannot claim to be MCP, and no voice session starts without consent', async () => {
   const app = createApp({});
-  const ramesh = await signUp(app, 'Ramesh', 'hi');
-  const { deal } = (await call(app, 'POST', '/api/deals', { token: ramesh.token })).body;
-  const spoofed = await call(app, 'POST', '/api/agent/act', { token: ramesh.token, body: { name: 'get_deal', args: { deal_id: deal.id }, via: 'mcp' } });
+  const krishna = await signUp(app, 'Krishna', 'hi');
+  const { deal } = (await call(app, 'POST', '/api/deals', { token: krishna.token })).body;
+  const spoofed = await call(app, 'POST', '/api/agent/act', { token: krishna.token, body: { name: 'get_deal', args: { deal_id: deal.id }, via: 'mcp' } });
   assert.equal(spoofed.status, 400);
-  const early = await call(app, 'POST', '/api/live/token', { token: ramesh.token, body: { deal_id: deal.id } });
+  const early = await call(app, 'POST', '/api/live/token', { token: krishna.token, body: { deal_id: deal.id } });
   assert.equal(early.body.code, 'no_consent');
-  await call(app, 'POST', `/api/deals/${deal.id}/consent`, { token: ramesh.token });
-  const session = await call(app, 'POST', '/api/live/token', { token: ramesh.token, body: { deal_id: deal.id } });
+  await call(app, 'POST', `/api/deals/${deal.id}/consent`, { token: krishna.token });
+  const session = await call(app, 'POST', '/api/live/token', { token: krishna.token, body: { deal_id: deal.id } });
   assert.equal(session.body.session.provider, 'fake');
 });
 
@@ -117,24 +117,24 @@ test('a body over the limit is refused', async () => {
 test('MCP lists the actions and cannot approve for anyone', async () => {
   const w = await twoPeople();
   assert.equal((await rpc(w.app, '', 'tools/list')).status, 401);
-  const hello = await rpc(w.app, w.ramesh.token, 'initialize', { protocolVersion: '2025-06-18' });
+  const hello = await rpc(w.app, w.krishna.token, 'initialize', { protocolVersion: '2025-06-18' });
   assert.equal(hello.body.result.protocolVersion, '2025-06-18');
-  const names = (await rpc(w.app, w.ramesh.token, 'tools/list')).body.result.tools.map((t: any) => t.name);
+  const names = (await rpc(w.app, w.krishna.token, 'tools/list')).body.result.tools.map((t: any) => t.name);
   assert.ok(names.includes('save_draft') && names.includes('verify_ledger'));
   assert.ok(!names.includes('record_approval') && !names.includes('add_statement'));
   assert.ok(!('reply' in MCP_TOOLS.find((t) => t.name === 'save_draft')!.inputSchema.properties!));
 
-  const tool = async (name: string, args: object) => (await rpc(w.app, w.ramesh.token, 'tools/call', { name, arguments: args })).body.result;
+  const tool = async (name: string, args: object) => (await rpc(w.app, w.krishna.token, 'tools/call', { name, arguments: args })).body.result;
   const checked = await tool('save_draft', { deal_id: w.dealId, terms: udhaar });
   assert.equal(checked.structuredContent.stage, 'read_back');
   const forced = await tool('save_draft', { deal_id: w.dealId, terms: udhaar, terms_hash: checked.structuredContent.terms_hash, reply: { via: 'type', text: 'yes' } });
   assert.equal(forced.isError, true);
   assert.equal(forced.structuredContent.code, 'forbidden');
 
-  const notification = await handleMcp(request('POST', '/mcp', { token: w.ramesh.token, body: { jsonrpc: '2.0', method: 'notifications/initialized' } }), w.app);
+  const notification = await handleMcp(request('POST', '/mcp', { token: w.krishna.token, body: { jsonrpc: '2.0', method: 'notifications/initialized' } }), w.app);
   assert.equal(notification.status, 202);
-  assert.equal((await handleMcp(request('GET', '/mcp', { token: w.ramesh.token }), w.app)).status, 405);
-  const foreign = request('POST', '/mcp', { token: w.ramesh.token, body: {}, headers: { origin: 'https://elsewhere.example' } });
+  assert.equal((await handleMcp(request('GET', '/mcp', { token: w.krishna.token }), w.app)).status, 405);
+  const foreign = request('POST', '/mcp', { token: w.krishna.token, body: {}, headers: { origin: 'https://elsewhere.example' } });
   assert.equal((await handleMcp(foreign, w.app)).status, 403);
 });
 
@@ -147,12 +147,12 @@ test('the operator can verify the ledger and read no deal', async () => {
 });
 
 test('a Google token works only for our client and a listed account', async () => {
-  let info = { aud: 'client-1', email: 'Ramesh@example.com', email_verified: 'true' };
+  let info = { aud: 'client-1', email: 'Krishna@example.com', email_verified: 'true' };
   const google = (async () => new Response(JSON.stringify(info))) as typeof fetch;
   const app = createApp({ MCP_GOOGLE_CLIENT_ID: 'client-1', MCP_ALLOWED_EMAILS: 'audit@example.com' }, google);
-  const ramesh = await signUp(app, 'Ramesh', 'hi');
+  const krishna = await signUp(app, 'Krishna', 'hi');
   assert.equal((await rpc(app, 'ya29.token', 'ping')).status, 401);
-  app.config.mcpAccounts['ramesh@example.com'] = ramesh.person.id;
+  app.config.mcpAccounts['krishna@example.com'] = krishna.person.id;
   const mine = await rpc(app, 'ya29.token', 'tools/call', { name: 'list_deals', arguments: {} });
   assert.equal(mine.body.result.structuredContent.ok, true);
   info = { ...info, aud: 'someone-else' };

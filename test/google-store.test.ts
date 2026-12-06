@@ -93,11 +93,11 @@ function imitation() {
   return { store, docs, objects, calls, failures, send };
 }
 
-const person: Person = { id: 'p_1', name: 'Ramesh', lang: 'hi', keyHash: 'h', createdAt: '2026-12-04T09:00:00.000Z' };
+const person: Person = { id: 'p_1', name: 'Krishna', lang: 'hi', keyHash: 'h', createdAt: '2026-12-04T09:00:00.000Z' };
 
 const deal = (id: string, over: Partial<Deal> = {}): Deal => ({
   id, createdAt: '2026-12-04T09:00:00.000Z', updatedAt: '2026-12-04T09:00:00.000Z', inviteCode: `code-${id}`,
-  parties: { a: { id: 'p_1', name: 'Ramesh', lang: 'hi' } }, status: 'drafting', consent: {}, statements: [], clips: [],
+  parties: { a: { id: 'p_1', name: 'Krishna', lang: 'hi' } }, status: 'drafting', consent: {}, statements: [], clips: [],
   version: 0, approvals: {}, ...over,
 });
 
@@ -143,11 +143,11 @@ test('replace writes only over the revision that was read', async () => {
 
 test('deals are found by either person and by invite code', async () => {
   const { store } = imitation();
-  const meera = { id: 'p_2', name: 'Meera', lang: 'te' };
+  const komal = { id: 'p_2', name: 'Komal', lang: 'te' };
   await store.deals.create(deal('d_z', { createdAt: '2026-12-04T09:00:00.000Z' }));
   await store.deals.create(deal('d_a', { createdAt: '2026-12-04T11:00:00.000Z' }));
   const joined = (await store.deals.get('d_a'))!;
-  await store.deals.replace({ ...joined.value, parties: { ...joined.value.parties, b: meera } }, joined.rev);
+  await store.deals.replace({ ...joined.value, parties: { ...joined.value.parties, b: komal } }, joined.rev);
 
   assert.deepEqual((await store.deals.listFor('p_1')).map((d) => d.id), ['d_z', 'd_a']);
   assert.deepEqual((await store.deals.listFor('p_2')).map((d) => d.id), ['d_a']);

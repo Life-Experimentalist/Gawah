@@ -187,13 +187,13 @@ test('model audio plays in order, captions build up and an interruption flushes 
   socket.say(sound(1, 2));
   socket.say(said('Namaste '));
   socket.say(sound(3));
-  socket.say(said('Ramesh'));
+  socket.say(said('Krishna'));
   assert.deepEqual(audio.played, [[1, 2], [3]]);
   assert.equal(seen.states.at(-1), 'speaking');
   socket.say(content({ interrupted: true }));
   assert.deepEqual(audio.order, ['play', 'play', 'flush']);
   assert.equal(seen.states.at(-1), 'listening');
-  assert.deepEqual(seen.captions, [['gawah', 'Namaste', false], ['gawah', 'Namaste Ramesh', false], ['gawah', 'Namaste Ramesh', true]]);
+  assert.deepEqual(seen.captions, [['gawah', 'Namaste', false], ['gawah', 'Namaste Krishna', false], ['gawah', 'Namaste Krishna', true]]);
   socket.say(done);
   socket.say(sound(4));
   audio.on!.idle();
@@ -218,18 +218,18 @@ test('messages that arrive as Blobs keep their order', async () => {
 test('a tool call waits until the words and audio before it are stored', async () => {
   const w = await connected();
   w.speak();
-  w.socket.say(heard('Meera ko atharah hazaar ka maal'));
+  w.socket.say(heard('Komal ko atharah hazaar ka maal'));
   w.socket.say(toolCall('c1', 'save_draft', { deal_id: 'someone_else', reply: { via: 'tap' }, terms: { title: 't' } }));
   await w.advance(100);
   assert.deepEqual(w.log, []);
   assert.equal(w.seen.states.at(-1), 'checking');
   await w.advance(1000);
   assert.deepEqual(w.log, ['upload', 'add_statement', 'save_draft']);
-  assert.deepEqual(named(w.calls, 'add_statement'), [{ deal_id: 'deal_1', text: 'Meera ko atharah hazaar ka maal', via: 'voice', clip: 'clip1' }]);
+  assert.deepEqual(named(w.calls, 'add_statement'), [{ deal_id: 'deal_1', text: 'Komal ko atharah hazaar ka maal', via: 'voice', clip: 'clip1' }]);
   assert.deepEqual(named(w.calls, 'save_draft'), [{ deal_id: 'deal_1', terms: { title: 't' } }]);
   assert.deepEqual(w.socket.responses(), [{ id: 'c1', name: 'save_draft', response: { ok: true } }]);
   assert.deepEqual(w.seen.tools, [['save_draft', { ok: true }]]);
-  assert.deepEqual(w.seen.captions.at(-1), ['me', 'Meera ko atharah hazaar ka maal', true]);
+  assert.deepEqual(w.seen.captions.at(-1), ['me', 'Komal ko atharah hazaar ka maal', true]);
   assert.equal(w.seen.states.at(-1), 'listening');
   const wav = w.clips[0]!;
   assert.equal(new TextDecoder().decode(wav.subarray(0, 4)), 'RIFF');
@@ -623,9 +623,9 @@ test('against the real dispatcher: two spoken calls take a deal from draft to se
     return w.seen.tools.at(-1)![1] as Message;
   };
 
-  const a = await connected(phone(server.ramesh));
+  const a = await connected(phone(server.krishna));
   a.speak();
-  a.socket.say(heard('Meera ko atharah hazaar ka maal udhaar'));
+  a.socket.say(heard('Komal ko atharah hazaar ka maal udhaar'));
   a.socket.say(toolCall('c1', 'save_draft', { terms: udhaar }));
   const draft = await until(a, 1);
   assert.equal(draft.stage, 'read_back', JSON.stringify(draft));
@@ -640,11 +640,11 @@ test('against the real dispatcher: two spoken calls take a deal from draft to se
   const saved = await until(a, 2);
   assert.equal(saved.stage, 'saved', JSON.stringify(saved));
   a.call.stop();
-  const sent = await dispatch(deps, server.ramesh, 'send_to_other', { deal_id: dealId }, { via: 'tap' });
+  const sent = await dispatch(deps, server.krishna, 'send_to_other', { deal_id: dealId }, { via: 'tap' });
   assert.equal(sent.ok, true, JSON.stringify(sent));
 
-  const b = await connected(phone(server.meera));
-  b.socket.say(said('Ramesh meku maal istaru. Sare na?'));
+  const b = await connected(phone(server.komal));
+  b.socket.say(said('Krishna meku maal istaru. Sare na?'));
   b.socket.say(done);
   b.speak(480);
   b.socket.say(heard('sare'));

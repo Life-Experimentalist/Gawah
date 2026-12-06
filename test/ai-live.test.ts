@@ -10,7 +10,7 @@ const KEY_2 = 'live-key-two';
 
 const deal: Deal = {
   id: 'd_1', createdAt: '2026-12-04T09:00:00.000Z', updatedAt: '2026-12-04T09:00:00.000Z', inviteCode: 'INVITE99',
-  parties: { a: { id: 'p_a', name: 'Ramesh', lang: 'hi' }, b: { id: 'p_b', name: 'Meera', lang: 'te' } },
+  parties: { a: { id: 'p_a', name: 'Krishna', lang: 'hi' }, b: { id: 'p_b', name: 'Komal', lang: 'te' } },
   status: 'sent', consent: {}, statements: [], clips: [], version: 1, approvals: {},
   terms: { title: 'Stock', kind: 'goods on credit', payments: [{ from: 'b', to: 'a', rupees: 18000, what: 'stock' }], obligations: [], conditions: [] },
   termsHash: 'abc123',
@@ -41,7 +41,7 @@ test('the setup message asks for audio, transcripts, compression and resumption,
   assert.ok(setup.contextWindowCompression.slidingWindow);
   assert.ok(setup.realtimeInputConfig.automaticActivityDetection);
   const instruction = setup.systemInstruction.parts[0].text;
-  for (const piece of ['18000', 'abc123', 'Meera', '2026-12-04']) assert.ok(instruction.includes(piece), piece);
+  for (const piece of ['18000', 'abc123', 'Komal', '2026-12-04']) assert.ok(instruction.includes(piece), piece);
   assert.ok(!instruction.includes('INVITE99'), 'the invite code is not given to the voice agent');
 });
 

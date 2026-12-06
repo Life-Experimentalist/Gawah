@@ -14,7 +14,7 @@ const terms: Terms = {
   payments: [{ from: 'b', to: 'a', rupees: 18000, what: 'stock', dueDate: '2027-01-18' }],
   obligations: [], conditions: [],
 };
-const parties = { a: { id: 'p_a', name: 'Ramesh', lang: 'hi' }, b: { id: 'p_b', name: 'Meera', lang: 'te' } };
+const parties = { a: { id: 'p_a', name: 'Krishna', lang: 'hi' }, b: { id: 'p_b', name: 'Komal', lang: 'te' } };
 
 const draft: DraftVerdict = {
   allowed: true, refusal: '', issues: [], strictness: 'standard', lawyer: { level: 'none', reasons: [] }, sameAsDealId: '',
