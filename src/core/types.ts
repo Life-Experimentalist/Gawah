@@ -261,10 +261,10 @@ export interface DealView extends Omit<Deal, 'inviteCode'> {
 }
 
 export interface LiveSession {
-  provider: 'gemini' | 'fake';
-  /** One-use token. Empty for the fake. */
+  provider: 'gemini' | 'fake' | 'vertex-relay';
+  /** One-use token. Empty for the fake and same-origin relay. */
   token: string;
-  /** WebSocket URL without the token. */
+  /** WebSocket URL without the token for Gemini, or a same-origin relay URL. */
   url: string;
   model: string;
   expiresAt: string;

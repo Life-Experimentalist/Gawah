@@ -5,6 +5,7 @@ import { createMemoryStore, type Store } from '../adapters/memory.ts';
 import { createFakeAi, createFakeLiveTokens } from '../ai/fake.ts';
 import { createGeminiAi } from '../ai/gemini.ts';
 import { createGeminiLiveTokens } from '../ai/tokens.ts';
+import { createVertexLiveTokens } from '../ai/vertex-live.ts';
 import type { Ai, Deps, LiveTokens } from '../core/ports.ts';
 import { readConfig, type Config } from './config.ts';
 
@@ -20,7 +21,7 @@ function randomHex(bytes: number): string {
 
 export const newId = (prefix: string): string => `${prefix}_${randomHex(prefix === 'k' ? 32 : 16)}`;
 
-function createAiParts({ ai, gemini, google }: Config, fetcher: typeof fetch): { ai: Ai; live: LiveTokens } {
+function createAiParts({ ai, gemini, google, liveRelaySecret }: Config, fetcher: typeof fetch): { ai: Ai; live: LiveTokens } {
   if (ai === 'fake') return { ai: createFakeAi(), live: createFakeLiveTokens() };
   const { keys, backend, model, liveModel, voice, location, thinking } = gemini;
   const vertex = backend === 'vertex'
@@ -28,8 +29,15 @@ function createAiParts({ ai, gemini, google }: Config, fetcher: typeof fetch): {
     : {};
   return {
     ai: createGeminiAi({ keys, backend, model, thinkingLevel: thinking, ...vertex, fetch: fetcher }),
-    // Live sessions are minted with a Gemini API key whichever backend the Judge uses.
-    live: createGeminiLiveTokens({ keys, model: liveModel, voice, fetch: fetcher }),
+    live: backend === 'vertex'
+      ? createVertexLiveTokens({
+          project: google.project,
+          location: location ?? 'global',
+          relaySecret: liveRelaySecret,
+          model: liveModel,
+          voice,
+        })
+      : createGeminiLiveTokens({ keys, model: liveModel, voice, fetch: fetcher }),
   };
 }
 
