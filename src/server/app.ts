@@ -22,12 +22,12 @@ export const newId = (prefix: string): string => `${prefix}_${randomHex(prefix =
 
 function createAiParts({ ai, gemini, google }: Config, fetcher: typeof fetch): { ai: Ai; live: LiveTokens } {
   if (ai === 'fake') return { ai: createFakeAi(), live: createFakeLiveTokens() };
-  const { keys, backend, model, liveModel, voice, location } = gemini;
+  const { keys, backend, model, liveModel, voice, location, thinking } = gemini;
   const vertex = backend === 'vertex'
     ? { project: google.project, location, getAccessToken: createMetadataToken({ fetch: fetcher }) }
     : {};
   return {
-    ai: createGeminiAi({ keys, backend, model, ...vertex, fetch: fetcher }),
+    ai: createGeminiAi({ keys, backend, model, thinkingLevel: thinking, ...vertex, fetch: fetcher }),
     // Live sessions are minted with a Gemini API key whichever backend the Judge uses.
     live: createGeminiLiveTokens({ keys, model: liveModel, voice, fetch: fetcher }),
   };

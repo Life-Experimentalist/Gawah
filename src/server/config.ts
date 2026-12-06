@@ -7,7 +7,7 @@ export interface Config {
   ai: 'gemini' | 'fake';
   store: 'memory' | 'google';
   /** Only read when ai is "gemini". Undefined means the adapter's default. */
-  gemini: { keys: string[]; backend: 'developer' | 'vertex'; model?: string; liveModel?: string; voice?: string; location?: string };
+  gemini: { keys: string[]; backend: 'developer' | 'vertex'; model?: string; liveModel?: string; voice?: string; location?: string; thinking?: 'low' | 'medium' | 'high' };
   /** Only read when store is "google" or the Judge runs on Vertex. */
   google: { project: string; bucket: string; database?: string; emulatorHost?: string };
   /** Asked for at sign-up. In production, sign-up is closed without it. */
@@ -51,6 +51,7 @@ export function readConfig(env: Env): Config {
       liveModel: set('GEMINI_LIVE_MODEL'),
       voice: set('GEMINI_LIVE_VOICE'),
       location: set('GOOGLE_CLOUD_LOCATION'),
+      thinking: set('GEMINI_THINKING') ? choice<'low' | 'medium' | 'high'>(env, 'GEMINI_THINKING', ['low', 'medium', 'high'], 'low') : undefined,
     },
     google: {
       project: set('GOOGLE_CLOUD_PROJECT') ?? '',

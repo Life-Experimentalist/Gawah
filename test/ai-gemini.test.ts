@@ -345,3 +345,22 @@ test('missing credentials are refused at start', () => {
   assert.throws(() => createGeminiAi({ keys: [''] }), /API key/);
   assert.throws(() => createGeminiAi({ backend: 'vertex', project: 'proj' }), /getAccessToken/);
 });
+
+test('the Writer and the yes/no check think at low, the draft Judge at the default, and a set level wins', async () => {
+  const lawyer = { level: 'strong' as const, reasons: [] };
+  const tasks: Record<string, (ai: ReturnType<typeof createGeminiAi>) => Promise<unknown>> = {
+    'judge-draft': (ai) => ai.assess(assessInput),
+    'judge-reply': (ai) => ai.checkReply(replyInput),
+    summary: (ai) => ai.summarise({ terms, parties, langs: ['hi'] }),
+    brief: (ai) => ai.brief({ terms, parties, statements: [], lawyer, lang: 'en' }),
+  };
+  const first = async (run: (ai: ReturnType<typeof createGeminiAi>) => Promise<unknown>, thinkingLevel?: 'high') => {
+    const { send, calls } = mock(said({}));
+    await Promise.allSettled([run(createGeminiAi({ keys: [KEY_1], fetch: send, thinkingLevel }))]);
+    return calls[0]!.body.generationConfig.thinkingConfig?.thinkingLevel;
+  };
+  for (const [task, run] of Object.entries(tasks)) {
+    assert.equal(await first(run), task === 'judge-draft' ? undefined : 'low', task);
+    assert.equal(await first(run, 'high'), 'high', task);
+  }
+});

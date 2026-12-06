@@ -39,7 +39,10 @@ export interface GeminiAiOptions {
   timeoutMs?: number;
   /** How long a model is waited for alone before the next one is asked as well. */
   hedgeAfterMs?: number;
-  /** How long the model reasons before answering. Unset leaves the model's own default. */
+  /**
+   * How long the model reasons before answering, for every task. Unset leaves each task its own:
+   * the Writer and the yes/no check think at "low", the draft Judge at the model's default.
+   */
   thinkingLevel?: 'low' | 'medium' | 'high';
   fetch?: typeof fetch;
 }
@@ -79,6 +82,8 @@ export interface Ask<T> {
   parts: Part[];
   schema: JsonSchema;
   temperature?: number;
+  /** Reasoning is billed as output, so a task that needs little gets "low". Unset leaves the model's default. */
+  thinking?: 'low';
   /** Turns the parsed JSON into the value, or throws saying what is wrong with it. */
   read: (answer: unknown) => T;
 }
@@ -243,7 +248,7 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
 
   const rest = (model: string) => restingUntil.set(model, Date.now() + 60_000);
 
-  return async function ask<T>({ task, label = task, system, parts, schema, temperature, read }: Ask<T>): Promise<AiResult<T>> {
+  return async function ask<T>({ task, label = task, system, parts, schema, temperature, thinking, read }: Ask<T>): Promise<AiResult<T>> {
     const body = {
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts }],
@@ -251,7 +256,7 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
         responseMimeType: 'application/json',
         responseSchema: toGeminiSchema(schema),
         ...(temperature === undefined ? {} : { temperature }),
-        ...(options.thinkingLevel ? { thinkingConfig: { thinkingLevel: options.thinkingLevel } } : {}),
+        ...(options.thinkingLevel ?? thinking ? { thinkingConfig: { thinkingLevel: options.thinkingLevel ?? thinking } } : {}),
       },
       // What people said is not kept in the API project's request logs. Vertex has no such field.
       ...(backend === 'developer' ? { store: false } : {}),
@@ -342,6 +347,7 @@ export function createGeminiAi(options: GeminiAiOptions): Ai {
         system: JUDGE_REPLY_SYSTEM,
         schema: REPLY_SCHEMA,
         temperature: 0,
+        thinking: 'low',
         parts: [
           caseData({
             parties: people(input.parties),
@@ -374,6 +380,7 @@ export function createGeminiAi(options: GeminiAiOptions): Ai {
         task: 'summary',
         system: SUMMARY_SYSTEM,
         schema: SUMMARIES_SCHEMA,
+        thinking: 'low',
         parts: [caseData({
           langs: input.langs,
           parties: people(input.parties),
@@ -401,6 +408,7 @@ export function createGeminiAi(options: GeminiAiOptions): Ai {
         task: 'brief',
         system: BRIEF_SYSTEM,
         schema: BRIEF_SCHEMA,
+        thinking: 'low',
         parts: [
           caseData({
             lang: input.lang,

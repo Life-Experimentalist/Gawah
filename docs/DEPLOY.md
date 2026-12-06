@@ -381,3 +381,12 @@ ledger.
 The service scales to zero, with at most two instances. The running cost is mostly Gemini, and
 Live audio is the largest part of it. Each deal page shows the tokens measured for that deal and
 an estimate at list price. Set a budget alert on the project.
+
+Thinking tokens are billed as output, which is the dearest token. The Writer (summaries and the
+brief) and the yes/no reply check run at thinking level `low`; the draft Judge keeps the model's
+default. `GEMINI_THINKING` (`low`, `medium` or `high`) sets one level for every call instead. On
+`eval/cases.json` (typed text, one run each, real Gemini) `low` used 53% fewer output tokens
+(42,194 against 90,192) for the same input. Quality was close but not identical: it missed one of
+three "unsaid detail asked about" cases that the default caught, and scored one more on "allowed".
+One run is not a measurement of accuracy. Voice agent token use and spoken Hindi or Telugu were not
+measured.
