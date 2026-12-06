@@ -9,7 +9,7 @@ import {
 import type { PersonRef } from '../core/types.ts';
 import { Invalid } from '../core/util.ts';
 import type { App } from './app.ts';
-import { bearer, sameSecret } from './auth.ts';
+import { bearer } from './auth.ts';
 import { fail, json, readBytes, readJson } from './wire.ts';
 
 interface Call {
@@ -37,9 +37,6 @@ const text = (value: unknown, name: string): string => {
 
 async function signUp({ app, request }: Call): Promise<Response> {
   const body = await readJson(request);
-  const { accessCode, production } = app.config;
-  if (production && !accessCode) return fail(403, 'forbidden', 'Sign-up is closed. Set ACCESS_CODE on the server');
-  if (accessCode && !(await sameSecret(String(body.accessCode ?? ''), accessCode))) return fail(403, 'forbidden', 'That access code is not right');
   return json(await createPerson(app.deps, text(body.name, 'name'), text(body.lang, 'lang')), 201);
 }
 
@@ -59,8 +56,8 @@ const ROUTES: Route[] = [
   {
     method: 'GET', path: ['config'], open: true,
     async run({ app }) {
-      const { ai, store, accessCode, production } = app.config;
-      return json({ ai, store, accessCodeRequired: Boolean(accessCode), signUpOpen: !production || Boolean(accessCode) });
+      const { ai, store } = app.config;
+      return json({ ai, store, accessCodeRequired: false, signUpOpen: true });
     },
   },
   { method: 'POST', path: ['people'], open: true, run: signUp },

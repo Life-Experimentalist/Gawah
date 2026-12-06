@@ -50,7 +50,7 @@ export function SignUp({ lang, onLang, submitLabel, onDone }: {
     setBusy(true);
     setError('');
     try {
-      const session = await api.signUp(name.trim(), lang, code.trim() || undefined);
+      const session = await api.signUp(name.trim(), lang);
       writeSession(session);
       await onDone(session);
     } catch (failure) {
@@ -67,9 +67,6 @@ export function SignUp({ lang, onLang, submitLabel, onDone }: {
         {LANGUAGES.map((l) => <Radio.Item key={l.code} value={l.code} label={<span lang={l.code}>{l.name}</span>} />)}
       </Radio.Group>
       <Input size="lg" className="big-input" label={t.yourName} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="given-name" required />
-      {config?.accessCodeRequired ? (
-        <Input size="lg" className="big-input" label={t.accessCode} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" required />
-      ) : null}
       {error ? <Note tone="bad" alert><p>{error}</p></Note> : null}
       <Button type="submit" variant="primary" size="lg" className="wide" loading={busy}>
         {submitLabel ?? t.begin}

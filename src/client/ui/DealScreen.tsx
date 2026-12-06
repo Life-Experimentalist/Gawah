@@ -9,6 +9,7 @@ import { Link as KumoLink } from '@cloudflare/kumo/components/link';
 import { Loader } from '@cloudflare/kumo/components/loader';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { CaretRight, Check, Copy, Microphone, PaperPlaneTilt, Scales, ShareNetwork } from '@phosphor-icons/react';
+import QRCode from 'qrcode';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type Session } from '../api.ts';
 import { browserAudio } from '../live/browser.ts';
@@ -138,6 +139,10 @@ function Invite({ deal, t }: { deal: DealView; t: Strings }) {
   const [copied, setCopied] = useState(false);
   const link = `${location.origin}/join/${deal.inviteCode}`;
   const canShare = typeof navigator.share === 'function';
+  const [qr, setQr] = useState('');
+  useEffect(() => {
+    QRCode.toDataURL(link, { margin: 1, width: 240 }).then(setQr, () => setQr(''));
+  }, [link]);
   // The button that sent the deal sits at the bottom; the link to share is at the top.
   // A block body: some browsers return a promise from scrollTo, and React would call it as the cleanup.
   useEffect(() => {
@@ -146,6 +151,7 @@ function Invite({ deal, t }: { deal: DealView; t: Strings }) {
   return (
     <section className="invite">
       <p className="invite-link">{link}</p>
+      {qr ? <img className="invite-qr" src={qr} alt="QR code for the invite link" width={240} height={240} /> : null}
       {canShare ? (
         <Button
           variant="primary"

@@ -100,12 +100,9 @@ test('the page cannot claim to be MCP, and no voice session starts without conse
   assert.equal(session.body.session.provider, 'fake');
 });
 
-test('sign-up is gated by the access code, and closed in production without one', async () => {
-  const gated = createApp({ ACCESS_CODE: 'open sesame' });
-  assert.equal((await call(gated, 'POST', '/api/people', { body: { name: 'A', lang: 'en', accessCode: 'guess' } })).status, 403);
-  assert.equal((await call(gated, 'POST', '/api/people', { body: { name: 'A', lang: 'en', accessCode: 'open sesame' } })).status, 201);
+test('sign-up is open, also in production (demo)', async () => {
   const production = createApp({ NODE_ENV: 'production', AI_PROVIDER: 'fake', STORE: 'memory' });
-  assert.equal((await call(production, 'POST', '/api/people', { body: { name: 'A', lang: 'en' } })).status, 403);
+  assert.equal((await call(production, 'POST', '/api/people', { body: { name: 'A', lang: 'en' } })).status, 201);
 });
 
 test('a body over the limit is refused', async () => {

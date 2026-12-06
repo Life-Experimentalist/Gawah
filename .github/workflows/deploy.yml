@@ -46,6 +46,5 @@ jobs:
           test -n "$KEYS" || { echo "GitHub secret GEMINI_API_KEYS is empty"; exit 1; }
           gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION" \
             --service-account "$RUNTIME_SA" --min-instances 0 --max-instances 2 \
-            --remove-secrets GEMINI_API_KEYS \
-            --update-env-vars "^#^AI_PROVIDER=gemini#GEMINI_BACKEND=developer#GEMINI_LIVE_MODEL=gemini-4-live#STORE=google#GOOGLE_CLOUD_PROJECT=$PROJECT#AUDIO_BUCKET=$BUCKET#GEMINI_API_KEY=$KEYS" \
-            --update-secrets "ACCESS_CODE=gawah-access-code:latest"
+            --remove-secrets GEMINI_API_KEYS,ACCESS_CODE \
+            --update-env-vars "^#^AI_PROVIDER=gemini#GEMINI_BACKEND=developer#GEMINI_LIVE_MODEL=gemini-4-live#STORE=google#GOOGLE_CLOUD_PROJECT=$PROJECT#AUDIO_BUCKET=$BUCKET#GEMINI_API_KEY=$KEYS"
