@@ -36,10 +36,13 @@ jobs:
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v3
       # "update" keeps settings added by hand, such as the MCP ones. Who may call the service is
-      # also left as it is. The Gemini location is "global", not the Cloud Run region: the models
-      # are not served in asia-south1 (docs/DEPLOY.md section 4).
-      - run: >
-          gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION"
-          --service-account "$RUNTIME_SA" --min-instances 0 --max-instances 2
-          --update-env-vars "AI_PROVIDER=gemini,GEMINI_BACKEND=vertex,GEMINI_LIVE_MODEL=gemini-3.8-live,GOOGLE_CLOUD_LOCATION=global,STORE=google,GOOGLE_CLOUD_PROJECT=$PROJECT,AUDIO_BUCKET=$BUCKET"
-          --update-secrets "GEMINI_API_KEYS=gawah-gemini-keys:latest,ACCESS_CODE=gawah-access-code:latest,LIVE_RELAY_SECRET=gawah-live-relay-secret:latest"
+      # also left as it is. Gemini runs on API keys, one or more, kept in the GitHub secret
+      # GEMINI_API_KEYS (one per line or comma separated). To add keys: update that secret
+      # (gh secret set GEMINI_API_KEYS < keys.txt) and run this workflow again.
+      - env:
+          KEYS_RAW: ${{ secrets.GEMINI_API_KEYS }}
+        run: |
+          KEYS=$(printf '%s' "$KEYS_RAW" | tr -s ' 
+;' ',,,,' | sed 's/^,//; s/,$//')
+          test -n "$KEYS" || { echo "GitHub secret GEMINI_API_KEYS is empty"; exit 1; }
+          gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION"             --service-account "$RUNTIME_SA" --min-instances 0 --max-instances 2             --remove-secrets GEMINI_API_KEYS             --update-env-vars "^#^AI_PROVIDER=gemini#GEMINI_BACKEND=developer#GEMINI_LIVE_MODEL=gemini-4-live#STORE=google#GOOGLE_CLOUD_PROJECT=$PROJECT#AUDIO_BUCKET=$BUCKET#GEMINI_API_KEYS=$KEYS"             --update-secrets "ACCESS_CODE=gawah-access-code:latest"
