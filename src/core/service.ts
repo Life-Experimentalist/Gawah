@@ -88,15 +88,40 @@ export async function finishSeal(deps: Deps, deal: Deal): Promise<Deal> {
   return saved;
 }
 
-export async function createPerson(deps: Deps, name: string, lang: string): Promise<{ person: PersonRef; token: string }> {
+// 31 letters and digits with no look-alikes, 12 of them: about 59 bits, typed once on a new phone.
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+function newSignInCode(): string {
+  const out: string[] = [];
+  while (out.length < 12) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(24))) {
+      // 248 is 8 times 31, so every letter is equally likely.
+      if (byte < 248 && out.length < 12) out.push(CODE_ALPHABET[byte % 31]);
+    }
+  }
+  return `${out.slice(0, 4).join('')}-${out.slice(4, 8).join('')}-${out.slice(8).join('')}`;
+}
+
+const plainCode = (code: string): string => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+export async function createPerson(deps: Deps, name: string, lang: string): Promise<{ person: PersonRef; token: string; signInCode: string }> {
   const clean = name.trim();
   if (!clean || clean.length > 80) throw new Invalid('name must be 1 to 80 characters');
   if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang)) throw new Invalid('lang must be a language tag such as hi or te');
   const id = deps.newId('p');
   const key = deps.newId('k');
-  const person: Person = { id, name: clean, lang, keyHash: await sha256(key), createdAt: deps.now().toISOString() };
+  const signInCode = newSignInCode();
+  const person: Person = { id, name: clean, lang, keyHash: await sha256(key), codeHash: await sha256(plainCode(signInCode)), createdAt: deps.now().toISOString() };
   await deps.people.create(person);
-  return { person: refOf(person), token: `${id}.${key}` };
+  return { person: refOf(person), token: `${id}.${key}`, signInCode };
+}
+
+/** Signing back in with the code from sign-up. The code works as a second key for the same person. */
+export async function signIn(deps: Deps, code: string): Promise<{ person: PersonRef; token: string } | null> {
+  const plain = plainCode(code);
+  if (plain.length !== 12) return null;
+  const person = await deps.people.findByCode(await sha256(plain));
+  return person ? { person: refOf(person), token: `${person.id}.${plain}` } : null;
 }
 
 export async function authenticate(deps: Deps, token: string): Promise<PersonRef | null> {
@@ -104,7 +129,9 @@ export async function authenticate(deps: Deps, token: string): Promise<PersonRef
   // Ids become storage keys, so nothing odd is looked up.
   if (dot < 1 || !/^[\w-]{1,80}$/.test(token.slice(0, dot))) return null;
   const person = await deps.people.get(token.slice(0, dot));
-  return person && person.keyHash === (await sha256(token.slice(dot + 1))) ? refOf(person) : null;
+  if (!person) return null;
+  const hash = await sha256(token.slice(dot + 1));
+  return person.keyHash === hash || person.codeHash === hash ? refOf(person) : null;
 }
 
 export async function createDeal(deps: Deps, me: PersonRef, withPersonId?: string, amends?: Deal['amends']): Promise<Deal> {

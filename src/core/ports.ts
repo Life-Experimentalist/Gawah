@@ -15,6 +15,7 @@ export interface Versioned<T> {
 export interface PeopleRepo {
   create(person: Person): Promise<void>;
   get(id: string): Promise<Person | null>;
+  findByCode(codeHash: string): Promise<Person | null>;
 }
 
 export interface DealRepo {

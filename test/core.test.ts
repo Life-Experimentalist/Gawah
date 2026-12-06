@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { dispatch, type Via } from '../src/core/actions.ts';
 import { verifyChain } from '../src/core/ledger.ts';
 import { AiUnavailable, type AssessInput } from '../src/core/ports.ts';
-import { addClip, createDeal, createPerson, dealActivity, giveConsent, joinDeal, openDeal, readClip } from '../src/core/service.ts';
+import { addClip, authenticate, createDeal, createPerson, dealActivity, giveConsent, joinDeal, openDeal, readClip, signIn } from '../src/core/service.ts';
 import type { ActionResult, PersonRef } from '../src/core/types.ts';
 import { goodDraft, pair, testWorld, udhaar, wav, yes } from './helpers.ts';
 
@@ -289,4 +289,17 @@ test('after midnight in India the Judge is given the new date, not the date in U
   w.deps.now = () => new Date('2026-12-04T19:00:00.000Z');
   okay(await act(w, w.krishna, 'save_draft', { terms: udhaar }));
   assert.equal((w.calls.find((c) => c.task === 'judge-draft')!.input as AssessInput).today, '2026-12-05');
+});
+
+test('a sign-in code signs the same person back in, and nothing else does', async () => {
+  const w = testWorld();
+  const { person, signInCode } = await createPerson(w.deps, 'Asha', 'te');
+  assert.match(signInCode, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const back = await signIn(w.deps, signInCode.toLowerCase().replace(/-/g, ' '));
+  assert.equal(back?.person.id, person.id);
+  assert.equal((await authenticate(w.deps, back!.token))?.id, person.id);
+  assert.equal(await signIn(w.deps, 'AAAA-BBBB-CCCC'), null);
+  assert.equal(await signIn(w.deps, ''), null);
+  // The code is never stored as it is, and a made-up token with the right id still fails.
+  assert.equal(await authenticate(w.deps, `${person.id}.AAAABBBBCCCC`), null);
 });

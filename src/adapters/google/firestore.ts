@@ -136,10 +136,14 @@ export function createFirestore({ project, database, call, emulatorHost }: Fires
   return {
     people: {
       async create(person) {
-        await commit(await pack(personName(person.id), person, {}, { exists: false }));
+        await commit(await pack(personName(person.id), person, person.codeHash ? { codeHash: string(person.codeHash) } : {}, { exists: false }));
       },
       async get(id) {
         const doc = usable(id) ? await read(personName(id)) : null;
+        return doc ? unpack<Person>(doc) : null;
+      },
+      async findByCode(codeHash) {
+        const [doc] = await query(root, { from: [{ collectionId: 'people' }], where: where('codeHash', 'EQUAL', codeHash), limit: 1 });
         return doc ? unpack<Person>(doc) : null;
       },
     },

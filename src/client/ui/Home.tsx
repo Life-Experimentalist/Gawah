@@ -128,6 +128,13 @@ export function Home({ session, onForget }: { session: Session; onForget(): void
               {deals.map((deal) => <Entry key={deal.id} deal={deal} t={t} />)}
             </ul>
           )}
+          {session.code ? (
+            <div className="your-code">
+              <small>{t.yourCode}</small>
+              <code>{session.code}</code>
+              <p>{t.yourCodeHelp}</p>
+            </div>
+          ) : null}
           <Button variant="ghost" size="lg" className="text-action quiet-link" onClick={() => (forgetting ? forget() : setForgetting(true))}>
             {forgetting ? t.forgetAgain : t.forget}
           </Button>

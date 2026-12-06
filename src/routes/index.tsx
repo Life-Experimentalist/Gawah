@@ -6,7 +6,7 @@ import { readSession, type Session } from '../client/api.ts';
 import { strings } from '../client/strings.ts';
 import { Home } from '../client/ui/Home.tsx';
 import { Shell } from '../client/ui/Shell.tsx';
-import { SignUp, Welcome, preferredLang } from '../client/ui/SignUp.tsx';
+import { SignIn, SignUp, Welcome, preferredLang } from '../client/ui/SignUp.tsx';
 
 // The session lives on the phone, so there is nothing to render on the server.
 export const Route = createFileRoute('/')({ ssr: false, component: Start });
@@ -25,6 +25,7 @@ function Start() {
     <Shell t={t} narrow>
       <Welcome t={t} title={t.tagline} />
       <SignUp lang={lang} onLang={setLang} onDone={setSession} />
+      <SignIn lang={lang} onDone={setSession} />
       <section className="how" aria-labelledby="how-h">
         <h2 id="how-h">{t.howTitle}</h2>
         <ol>{t.how.map((line) => <li key={line}>{line}</li>)}</ol>

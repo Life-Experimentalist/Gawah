@@ -15,6 +15,8 @@ export interface PersonRef {
 export interface Person extends PersonRef {
   /** SHA-256 of the secret key. The key itself is only ever held by the phone. */
   keyHash: string;
+  /** SHA-256 of the sign-in code, a second way back in for a demo. Absent for older people. */
+  codeHash?: string;
   createdAt: string;
 }
 

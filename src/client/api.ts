@@ -12,6 +12,8 @@ export interface ServerConfig {
 export interface Session {
   person: PersonRef;
   token: string;
+  /** The code that signs this person back in on another phone. Only people who signed up here have one. */
+  code?: string;
 }
 
 export class ApiError extends Error {
@@ -62,7 +64,11 @@ const deal = (id: string) => `/api/deals/${encodeURIComponent(id)}`;
 
 export const api = {
   config: () => get<ServerConfig>('/api/config'),
-  signUp: (name: string, lang: string, accessCode?: string) => post<Session>('/api/people', { name, lang, accessCode }),
+  signUp: async (name: string, lang: string, accessCode?: string): Promise<Session> => {
+    const { person, token, signInCode } = await post<{ person: PersonRef; token: string; signInCode: string }>('/api/people', { name, lang, accessCode });
+    return { person, token, code: signInCode };
+  },
+  signIn: (code: string) => post<Session>('/api/people/signin', { code }),
   invite: (code: string) => get<{ from: { name: string; lang: string }; taken: boolean }>(`/api/invites/${encodeURIComponent(code)}`),
   join: async (code: string) => (await post<{ deal: DealView }>(`/api/invites/${encodeURIComponent(code)}/join`)).deal,
   deals: async () => (await get<{ deals: DealView[] }>('/api/deals')).deals,

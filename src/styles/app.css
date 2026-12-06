@@ -1668,3 +1668,9 @@ html[data-theme='kumo'] body {
   color: inherit;
   text-decoration: underline;
 }
+
+.signin { margin-top: 1.5rem; }
+.small-h { font-size: 1rem; font-weight: 600; margin: 0; }
+.your-code { margin-top: 1.5rem; padding: 1rem; border: 1px dashed currentColor; border-radius: 12px; display: grid; gap: .35rem; }
+.your-code code { font-size: 1.4rem; letter-spacing: .08em; font-weight: 700; user-select: all; }
+.your-code p { margin: 0; opacity: .75; font-size: .9rem; }

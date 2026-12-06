@@ -77,3 +77,35 @@ export function SignUp({ lang, onLang, submitLabel, onDone }: {
     </form>
   );
 }
+
+/** For someone who signed up before: the code shown on Home, typed on this phone. */
+export function SignIn({ lang, onDone }: { lang: string; onDone(session: Session): void | Promise<void> }) {
+  const t = strings(lang);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!code.trim() || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const session = await api.signIn(code.trim());
+      writeSession({ ...session, code: code.trim().toUpperCase() });
+      await onDone(session);
+    } catch (failure) {
+      setError((failure as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="stack sheet signin" onSubmit={submit}>
+      <h2 className="small-h">{t.signInTitle}</h2>
+      <Input size="lg" className="big-input" label={t.signInLabel} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+      {error ? <Note tone="bad" alert><p>{error}</p></Note> : null}
+      <Button type="submit" variant="secondary" size="lg" className="wide" loading={busy}>{t.signInBtn}</Button>
+    </form>
+  );
+}

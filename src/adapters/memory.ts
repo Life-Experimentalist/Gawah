@@ -25,6 +25,7 @@ export function createMemoryStore(): Store {
     people: {
       async create(person) { people.set(person.id, copy(person)); },
       async get(id) { return copy(people.get(id) ?? null); },
+      async findByCode(codeHash) { return copy([...people.values()].find((p) => p.codeHash === codeHash) ?? null); },
     },
     deals: {
       async create(deal) { deals.set(deal.id, { value: copy(deal), rev: 1 }); },

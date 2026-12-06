@@ -4,7 +4,7 @@ import { dispatch, type Via } from '../core/actions.ts';
 import { AiUnavailable } from '../core/ports.ts';
 import {
   addClip, authenticate, createDeal, createPerson, dealActivity, dealRecord, Fault, giveConsent, joinDeal,
-  listDeals, loadDeal, logActivity, openDeal, readClip, sideOf, viewFor,
+  listDeals, loadDeal, logActivity, openDeal, readClip, sideOf, signIn, viewFor,
 } from '../core/service.ts';
 import type { PersonRef } from '../core/types.ts';
 import { Invalid } from '../core/util.ts';
@@ -64,6 +64,14 @@ const ROUTES: Route[] = [
     },
   },
   { method: 'POST', path: ['people'], open: true, run: signUp },
+  {
+    method: 'POST', path: ['people', 'signin'], open: true,
+    async run({ app, request }) {
+      const found = await signIn(app.deps, text((await readJson(request)).code, 'code'));
+      if (!found) return fail(403, 'forbidden', 'That sign-in code is not right');
+      return json(found);
+    },
+  },
   {
     // The code is the secret. It shows only who sent it, never the deal.
     method: 'GET', path: ['invites', ':'], open: true,
