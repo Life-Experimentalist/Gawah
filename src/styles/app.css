@@ -1,23 +1,24 @@
-/* Gawah's look: a deep navy cover, white ruled pages, receipt slips and a green stamp for every
-   yes. Blue marks things to press. Gold appears while Gawah is listening and on cautions. Nothing
-   is red, including errors and Kumo's own danger colours. Loaded after Kumo's sheet. */
+/* Gawah's look: a graphite cover, warm white ruled pages, receipt slips and a green stamp for every
+   yes. Violet marks things to press. Gold appears while Gawah is listening and on cautions. Nothing
+   is red, including errors and Kumo's own danger colours. No blue anywhere. Loaded after Kumo's sheet. */
 
 @import '@fontsource-variable/anek-latin/standard.css';
 @import '@fontsource-variable/anek-devanagari/wght.css';
 @import '@fontsource-variable/anek-telugu/wght.css';
 
 html[data-theme='kumo'] {
-  --cover: #132f66;
-  --cover-deep: #0b1f47;
+  --cover: #1c1917;
+  --cover-deep: #0c0a09;
   --cover-ink: #ffffff;
-  --ink: #101a2e;
-  --pencil: #4b5568;
-  --desk: #eef2f8;
+  --ink: #1c1917;
+  --pencil: #57534e;
+  --desk: #f6f5f2;
   --paper: #ffffff;
-  --rule: #dae1ee;
-  --margin: #b9c8e8;
-  --accent: #1d4fbf;
-  --accent-tint: #e8eefc;
+  --rule: #e7e5df;
+  --margin: #d9d4c7;
+  --accent: #6d28d9;
+  --accent-deep: #4c1d95;
+  --accent-tint: #f1ebfd;
   --agree: #0e6b47;
   --agree-tint: #e4f3ec;
   --haldi: #f2ae1c;
@@ -25,7 +26,7 @@ html[data-theme='kumo'] {
   --warn: #855400;
   --latin: 'Anek Latin Variable', 'Anek Latin';
   --font: var(--latin), 'Anek Devanagari Variable', 'Anek Telugu Variable', 'Nirmala UI', system-ui, sans-serif;
-  --radius: 0.875rem;
+  --radius: 1.125rem;
 
   /* Kumo's own controls take the same colours. */
   --color-kumo-brand: var(--cover);
@@ -98,8 +99,7 @@ html[data-theme='kumo'] body {
   background: var(--cover);
   color: var(--cover-ink);
   padding-top: env(safe-area-inset-top);
-  /* A darker edge along the bottom. */
-  box-shadow: inset 0 -3px 0 var(--cover-deep);
+  border-radius: 0 0 1.5rem 1.5rem;
 }
 
 .cover-in {
@@ -121,14 +121,8 @@ html[data-theme='kumo'] body {
 
 .wordmark {
   display: block;
-  height: 2.1rem;
+  height: 2.4rem;
   width: auto;
-}
-
-.wordmark .deva {
-  fill: var(--haldi);
-  font-family: 'Anek Devanagari Variable', 'Nirmala UI', sans-serif;
-  font-weight: 800;
 }
 
 .back {
@@ -461,7 +455,7 @@ html[data-theme='kumo'] body {
 .app .wide {
   min-height: 3.5rem;
   padding-inline: 1.25rem;
-  border-radius: 0.8rem;
+  border-radius: 1rem;
   font-size: 1.125rem;
   font-weight: 650;
 }
@@ -486,12 +480,12 @@ html[data-theme='kumo'] body {
 
 .app button[data-variant='primary'],
 .app .main-action {
-  box-shadow: 0 2px 0 var(--cover-deep);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.2), 0 8px 18px -8px rgba(28, 25, 23, 0.45);
 }
 
 .app button[data-variant='primary']:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--cover-deep);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.25);
 }
 
 .link {
@@ -535,12 +529,12 @@ html[data-theme='kumo'] body {
   padding: 0.7rem 0.9rem;
   border-radius: 0.7rem;
   font-size: 1.125rem;
-  box-shadow: 0 0 0 1.5px #b4bfd4;
+  box-shadow: 0 0 0 1.5px #cfc9bc;
 }
 
 .app .big-input:focus {
   outline: none;
-  box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px rgba(29, 79, 191, 0.25);
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px rgba(109, 40, 217, 0.22);
 }
 
 /* The language picker: Kumo radio cards, three to a row. */
@@ -571,7 +565,7 @@ html[data-theme='kumo'] body {
   gap: 0.4rem;
   min-height: 4.5rem;
   padding: 0.6rem 0.25rem;
-  border: 1.5px solid #b4bfd4;
+  border: 1.5px solid #cfc9bc;
   border-radius: 0.8rem;
   background: var(--paper);
   text-align: center;
@@ -780,7 +774,7 @@ html[data-theme='kumo'] body {
 }
 
 .entry:hover {
-  background: #f5f8fd;
+  background: #faf9f6;
 }
 
 .entry .mark {
@@ -869,7 +863,7 @@ html[data-theme='kumo'] body {
   padding: 0.5rem 0 0;
   background: var(--paper);
   border-radius: 0.3rem;
-  filter: drop-shadow(0 1px 0 var(--rule)) drop-shadow(0 10px 18px rgba(16, 26, 46, 0.09));
+  filter: drop-shadow(0 1px 0 var(--rule)) drop-shadow(0 10px 18px rgba(28, 25, 23, 0.09));
 }
 
 /* Torn perforation along the top and bottom edges. */
@@ -1028,7 +1022,7 @@ html[data-theme='kumo'] body {
   width: 100%;
   aspect-ratio: 1;
   padding: 0.6rem;
-  border: 2px dashed #bac5da;
+  border: 2px dashed #cfc9bc;
   border-radius: 50%;
   color: var(--pencil);
   font-size: 0.9rem;
@@ -1284,7 +1278,7 @@ html[data-theme='kumo'] body {
 .hash {
   padding: 0.6rem 0.75rem;
   border-radius: 0.6rem;
-  background: #f1f4fa;
+  background: #f1efe9;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: 0.8rem;
   line-height: 1.6;
@@ -1457,7 +1451,7 @@ html[data-theme='kumo'] body {
   margin-top: auto;
   background: var(--paper);
   border-radius: 1.25rem 1.25rem 0 0;
-  box-shadow: 0 -1px 0 var(--rule), 0 -16px 32px -20px rgba(16, 26, 46, 0.35);
+  box-shadow: 0 -1px 0 var(--rule), 0 -16px 32px -20px rgba(28, 25, 23, 0.35);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -1496,7 +1490,7 @@ html[data-theme='kumo'] body {
 
 .captions .me {
   align-self: flex-end;
-  background: #eef2f8;
+  background: #ecebe6;
   color: var(--pencil);
   border-bottom-right-radius: 0.25rem;
 }
@@ -1549,7 +1543,7 @@ html[data-theme='kumo'] body {
   border-radius: 50%;
   background: var(--cover);
   color: #fff;
-  box-shadow: 0 3px 0 var(--cover-deep), 0 0 0 4px var(--paper), 0 0 0 6px var(--cover);
+  box-shadow: 0 6px 16px -6px rgba(28, 25, 23, 0.6), 0 0 0 4px var(--paper), 0 0 0 6px var(--cover);
   cursor: pointer;
   transition: background-color 0.2s, box-shadow 0.08s linear;
 }
@@ -1560,19 +1554,19 @@ html[data-theme='kumo'] body {
 
 .mic[data-state='connecting'] {
   background: var(--pencil);
-  box-shadow: 0 3px 0 #2f3a52, 0 0 0 4px var(--paper), 0 0 0 6px var(--pencil);
+  box-shadow: 0 6px 16px -6px rgba(28, 25, 23, 0.5), 0 0 0 4px var(--paper), 0 0 0 6px var(--pencil);
 }
 
 .mic[data-state='listening'] {
   background: var(--haldi);
   color: var(--ink);
-  box-shadow: 0 3px 0 #b17c00, 0 0 0 4px var(--paper), 0 0 0 calc(6px + var(--level) * 18px) rgba(242, 174, 28, 0.55);
+  box-shadow: 0 6px 16px -6px rgba(177, 124, 0, 0.6), 0 0 0 4px var(--paper), 0 0 0 calc(6px + var(--level) * 18px) rgba(242, 174, 28, 0.55);
 }
 
 .mic[data-state='speaking'],
 .mic[data-state='checking'] {
   background: var(--accent);
-  box-shadow: 0 3px 0 #12367f, 0 0 0 4px var(--paper), 0 0 0 6px var(--accent);
+  box-shadow: 0 6px 16px -6px rgba(109, 40, 217, 0.6), 0 0 0 4px var(--paper), 0 0 0 6px var(--accent);
 }
 
 .mic[data-state='checking']::after,

@@ -8,7 +8,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-      { name: 'theme-color', content: '#132f66' },
+      { name: 'theme-color', content: '#1c1917' },
       { title: 'Gawah' },
       { name: 'description', content: 'A witness for spoken deals, in each person\'s own language.' },
     ],
