@@ -36,9 +36,10 @@ jobs:
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v3
       # "update" keeps settings added by hand, such as the MCP ones. Who may call the service is
-      # also left as it is.
+      # also left as it is. The Gemini location is "global", not the Cloud Run region: the models
+      # are not served in asia-south1 (docs/DEPLOY.md section 4).
       - run: >
           gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION"
           --service-account "$RUNTIME_SA" --min-instances 0 --max-instances 2
-          --update-env-vars "AI_PROVIDER=gemini,GEMINI_BACKEND=vertex,GEMINI_LIVE_MODEL=gemini-3.8-live,GOOGLE_CLOUD_LOCATION=$REGION,STORE=google,GOOGLE_CLOUD_PROJECT=$PROJECT,AUDIO_BUCKET=$BUCKET"
+          --update-env-vars "AI_PROVIDER=gemini,GEMINI_BACKEND=vertex,GEMINI_LIVE_MODEL=gemini-3.8-live,GOOGLE_CLOUD_LOCATION=global,STORE=google,GOOGLE_CLOUD_PROJECT=$PROJECT,AUDIO_BUCKET=$BUCKET"
           --update-secrets "GEMINI_API_KEYS=gawah-gemini-keys:latest,ACCESS_CODE=gawah-access-code:latest,LIVE_RELAY_SECRET=gawah-live-relay-secret:latest"
