@@ -13,3 +13,5 @@ data
 **/keys.txt
 **/*.log
 gha-creds-*.json
+
+brand
