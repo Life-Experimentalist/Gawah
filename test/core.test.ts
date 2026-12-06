@@ -294,12 +294,12 @@ test('after midnight in India the Judge is given the new date, not the date in U
 test('a sign-in code signs the same person back in, and nothing else does', async () => {
   const w = testWorld();
   const { person, signInCode } = await createPerson(w.deps, 'Asha', 'te');
-  assert.match(signInCode, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.match(signInCode, /^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/);
   const back = await signIn(w.deps, signInCode.toLowerCase().replace(/-/g, ' '));
   assert.equal(back?.person.id, person.id);
   assert.equal((await authenticate(w.deps, back!.token))?.id, person.id);
-  assert.equal(await signIn(w.deps, 'AAAA-BBBB-CCCC'), null);
+  assert.equal(await signIn(w.deps, 'AAAA-BBBB-CCCC-DDDD'), null);
   assert.equal(await signIn(w.deps, ''), null);
   // The code is never stored as it is, and a made-up token with the right id still fails.
-  assert.equal(await authenticate(w.deps, `${person.id}.AAAABBBBCCCC`), null);
+  assert.equal(await authenticate(w.deps, `${person.id}.AAAABBBBCCCCDDDD`), null);
 });

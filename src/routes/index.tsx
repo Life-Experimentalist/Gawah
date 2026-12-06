@@ -4,6 +4,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { readSession, type Session } from '../client/api.ts';
 import { strings } from '../client/strings.ts';
+import { runTour } from '../client/tour.ts';
 import { Home } from '../client/ui/Home.tsx';
 import { Shell } from '../client/ui/Shell.tsx';
 import { SignIn, SignUp, Welcome, preferredLang } from '../client/ui/SignUp.tsx';
@@ -19,6 +20,10 @@ function Start() {
   useEffect(() => {
     if (!session) document.documentElement.lang = lang;
   }, [session, lang]);
+
+  useEffect(() => {
+    if (!session) void Promise.resolve().then(() => runTour('landing', t, ['.langs', '.big-input', '.how']));
+  }, [session]);
 
   if (session) return <Home session={session} onForget={() => setSession(null)} />;
   return (

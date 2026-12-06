@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, api, writeSession, type Session } from '../api.ts';
 import { rupees } from '../format.ts';
 import { strings, type Strings } from '../strings.ts';
+import { runTour } from '../tour.ts';
 import type { DealStatus, DealView, PersonRef } from '../../core/types.ts';
 import { Note, Shell } from './Shell.tsx';
 import { usePoll } from './usePoll.ts';
@@ -66,6 +67,11 @@ export function Home({ session, onForget }: { session: Session; onForget(): void
   useEffect(() => {
     document.documentElement.lang = session.person.lang;
   }, [session.person.lang]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => runTour('home', t, ['.main-action', '.ledger-head', '.your-code']), 600);
+    return () => clearTimeout(timer);
+  }, []);
 
   async function start(withPersonId?: string) {
     setBusy(withPersonId ?? 'new');

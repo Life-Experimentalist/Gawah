@@ -88,18 +88,19 @@ export async function finishSeal(deps: Deps, deal: Deal): Promise<Deal> {
   return saved;
 }
 
-// 31 letters and digits with no look-alikes, 12 of them: about 59 bits, typed once on a new phone.
+// 31 letters and digits with no look-alikes, 16 of them: about 79 bits, typed once on a new phone.
+// It is a demo convenience: no rate limit and no way to revoke it yet (docs/LEGAL.md says identity is not checked).
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 function newSignInCode(): string {
   const out: string[] = [];
-  while (out.length < 12) {
+  while (out.length < 16) {
     for (const byte of crypto.getRandomValues(new Uint8Array(24))) {
       // 248 is 8 times 31, so every letter is equally likely.
-      if (byte < 248 && out.length < 12) out.push(CODE_ALPHABET[byte % 31]);
+      if (byte < 248 && out.length < 16) out.push(CODE_ALPHABET[byte % 31]);
     }
   }
-  return `${out.slice(0, 4).join('')}-${out.slice(4, 8).join('')}-${out.slice(8).join('')}`;
+  return [0, 4, 8, 12].map((i) => out.slice(i, i + 4).join('')).join('-');
 }
 
 const plainCode = (code: string): string => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -119,7 +120,7 @@ export async function createPerson(deps: Deps, name: string, lang: string): Prom
 /** Signing back in with the code from sign-up. The code works as a second key for the same person. */
 export async function signIn(deps: Deps, code: string): Promise<{ person: PersonRef; token: string } | null> {
   const plain = plainCode(code);
-  if (plain.length !== 12) return null;
+  if (plain.length !== 16) return null;
   const person = await deps.people.findByCode(await sha256(plain));
   return person ? { person: refOf(person), token: `${person.id}.${plain}` } : null;
 }
