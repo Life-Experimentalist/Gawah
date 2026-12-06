@@ -14,9 +14,9 @@ export function Welcome({ t, title }: { t: Strings; title: string }) {
   return (
     <div className="welcome">
       <div className="welcome-art" aria-hidden>
-        <span className="bubble" lang="hi">हाँ</span>
+        <span className="bubble"><small>Krishna</small><span lang="hi">हाँ</span></span>
         <span className="seal-mini"><SealCheck size={30} weight="fill" /></span>
-        <span className="bubble" lang="te">అవును</span>
+        <span className="bubble"><small>Komal</small><span lang="te">అవును</span></span>
       </div>
       <div className="heading">
         <h1 className="h">{title}</h1>

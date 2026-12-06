@@ -660,6 +660,14 @@ html[data-theme='kumo'] body {
   text-align: center;
 }
 
+.welcome-art .bubble small {
+  display: block;
+  margin-bottom: 0.1rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--pencil);
+}
+
 .welcome-art .bubble:first-child {
   border-bottom-left-radius: 0.2rem;
 }
