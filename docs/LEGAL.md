@@ -4,6 +4,9 @@ Gawah keeps a record of what two people said and agreed. It is not a legal contr
 legal advice, and it is not a registration of anything. No lawyer has reviewed this page, the
 consent wording or the record format.
 
+The same notice is shown to every visitor at `/legal` (English only), linked from the footer of
+every screen. Keep the two in step.
+
 ## Consent and recordings
 
 - Each person agrees to recording with a tap on their own phone before anything of theirs is

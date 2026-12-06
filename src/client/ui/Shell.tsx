@@ -93,6 +93,7 @@ export function Shell({ t, back, who, band, aside, dock, narrow, children }: {
       <footer className="foot">
         <p>{t.notContract}</p>
         {t.unreviewed ? <p>{t.unreviewed}</p> : null}
+        <p><Link to="/legal" className="foot-link">{t.legalLink}</Link></p>
       </footer>
     </div>
   );

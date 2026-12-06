@@ -1633,3 +1633,38 @@ html[data-theme='kumo'] body {
     transition: none !important;
   }
 }
+
+/* Landing: how it works, and the notice page */
+.how {
+  margin-top: 2rem;
+}
+
+.how h2,
+.legal h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.how ol {
+  margin: 0;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.legal p,
+.legal li {
+  line-height: 1.55;
+}
+
+.legal ul {
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.foot-link {
+  color: inherit;
+  text-decoration: underline;
+}

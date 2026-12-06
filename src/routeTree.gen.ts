@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as HealthzRouteImport } from './routes/healthz'
+import { Route as LegalRouteImport } from './routes/legal'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DIdRouteImport } from './routes/d.$id'
@@ -30,6 +31,11 @@ const HealthRoute = HealthRouteImport.update({
 const HealthzRoute = HealthzRouteImport.update({
   id: '/healthz',
   path: '/healthz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalRoute = LegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const McpRoute = McpRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/healthz': typeof HealthzRoute
+  '/legal': typeof LegalRoute
   '/mcp': typeof McpRoute
   '/api/$': typeof ApiSplatRoute
   '/d/$id': typeof DIdRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/healthz': typeof HealthzRoute
+  '/legal': typeof LegalRoute
   '/mcp': typeof McpRoute
   '/api/$': typeof ApiSplatRoute
   '/d/$id': typeof DIdRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/healthz': typeof HealthzRoute
+  '/legal': typeof LegalRoute
   '/mcp': typeof McpRoute
   '/api/$': typeof ApiSplatRoute
   '/d/$id': typeof DIdRoute
@@ -84,15 +93,30 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/health' | '/healthz' | '/mcp' | '/api/$' | '/d/$id' | '/join/$code'
+    | '/'
+    | '/health'
+    | '/healthz'
+    | '/legal'
+    | '/mcp'
+    | '/api/$'
+    | '/d/$id'
+    | '/join/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/health' | '/healthz' | '/mcp' | '/api/$' | '/d/$id' | '/join/$code'
+    | '/'
+    | '/health'
+    | '/healthz'
+    | '/legal'
+    | '/mcp'
+    | '/api/$'
+    | '/d/$id'
+    | '/join/$code'
   id:
     | '__root__'
     | '/'
     | '/health'
     | '/healthz'
+    | '/legal'
     | '/mcp'
     | '/api/$'
     | '/d/$id'
@@ -103,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HealthRoute: typeof HealthRoute
   HealthzRoute: typeof HealthzRoute
+  LegalRoute: typeof LegalRoute
   McpRoute: typeof McpRoute
   ApiSplatRoute: typeof ApiSplatRoute
   DIdRoute: typeof DIdRoute
@@ -130,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/healthz'
       fullPath: '/healthz'
       preLoaderRoute: typeof HealthzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal': {
+      id: '/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof LegalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mcp': {
@@ -167,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HealthRoute: HealthRoute,
   HealthzRoute: HealthzRoute,
+  LegalRoute: LegalRoute,
   McpRoute: McpRoute,
   ApiSplatRoute: ApiSplatRoute,
   DIdRoute: DIdRoute,

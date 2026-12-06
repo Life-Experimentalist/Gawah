@@ -25,6 +25,10 @@ function Start() {
     <Shell t={t} narrow>
       <Welcome t={t} title={t.tagline} />
       <SignUp lang={lang} onLang={setLang} onDone={setSession} />
+      <section className="how" aria-labelledby="how-h">
+        <h2 id="how-h">{t.howTitle}</h2>
+        <ol>{t.how.map((line) => <li key={line}>{line}</li>)}</ol>
+      </section>
     </Shell>
   );
 }
