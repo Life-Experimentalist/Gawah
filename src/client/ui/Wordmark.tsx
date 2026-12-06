@@ -1,5 +1,5 @@
-// The name in both scripts, each hanging from a headline bar. The Latin letters are drawn the
-// Devanagari way, as "isro" is in the ISRO logo: one bar on top, a small gap, flat and slanted cuts.
+// The name in English letters drawn the Devanagari way, as "isro" is in the ISRO logo: one bar
+// on top, a small gap, flat and slanted cuts.
 
 // Units: the bar runs from y 30 to 47, letters stand between 56 and 132, tails reach 164.
 const LETTERS = [
@@ -18,12 +18,8 @@ const AT = [10, 96, 178, 298, 380];
 
 export function Wordmark() {
   return (
-    <svg className="wordmark" viewBox="0 0 844 164" role="img" aria-label="Gawah गवाह">
-      <g className="deva">
-        <text x="5" y="132" fontSize="159" textLength="342" lengthAdjust="spacingAndGlyphs" lang="hi">गवाह</text>
-        <rect y="30" width="352" height="17" />
-      </g>
-      <g transform="translate(384 0)" fill="currentColor">
+    <svg className="wordmark" viewBox="0 0 460 164" role="img" aria-label="Gawah">
+      <g fill="currentColor">
         <rect y="30" width="460" height="17" />
         {LETTERS.map((d, i) => <path key={AT[i]} d={d} transform={`translate(${AT[i]} 0)`} fillRule="evenodd" />)}
       </g>
