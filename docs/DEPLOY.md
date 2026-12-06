@@ -8,6 +8,36 @@ part of this page has been run against a real Google Cloud project, and the imag
 built with Docker. What the `Dockerfile` does (`npm ci`, `npm run build`, run `.output`) has only
 been done by hand on a Windows laptop.
 
+## What you are being asked to do
+
+Two jobs, in this order. Neither needs a code change.
+
+1. **Host it.** Run one script in Cloud Shell. It sets up Google Cloud and puts the app on Cloud Run
+   (section "Start here" below).
+2. **Connect GitHub to Google Cloud**, so that pressing a button in GitHub builds, tests and
+   deploys a new version (section 8, "Deploy from GitHub"). No key is stored in GitHub.
+
+## What it is built on
+
+One TypeScript service serves the pages, the API and the MCP server. The exact versions are the
+ones pinned in `package.json`.
+
+| Layer | What is used |
+|---|---|
+| Runtime | Node.js 24 (`node:24-slim` in the `Dockerfile`), TypeScript 7 |
+| App | TanStack Start and Router, React 19, Vite 8, Nitro. Built with `npm run build`, started with `node .output/server/index.mjs` |
+| Interface | Kumo UI (`@cloudflare/kumo`), Phosphor Icons, Anek fonts bundled in the app |
+| Voice agent | Gemini Live (`gemini-3.8-live`), from the browser over a WebSocket with a short-lived token. Always needs a Gemini API key |
+| Judge and Writer | `gemini-3.8-flash`, with `gemini-3.6-flash` and `gemini-3.5-flash` behind it. API key, or Gemini Enterprise Agent Platform with `AGENT_PLATFORM=1` |
+| Hosting | Cloud Run, 0 to 2 instances, built from the `Dockerfile` by Cloud Build |
+| Data | Firestore (Native mode, `(default)` database) and a private Cloud Storage bucket for audio |
+| Secrets | Secret Manager: `gawah-gemini-keys` and `gawah-access-code` |
+| Deploys from GitHub | GitHub Actions with Workload Identity Federation, run by hand only |
+| Tests | `node --test`, no network. `npm test` and `npm run typecheck` run before every deploy |
+
+The app calls Google over plain REST, so there is no Google SDK to install. Every setting it
+reads is listed in `.env.example`.
+
 ## Start here if you are hosting it
 
 You do not need to change any code. One script does the setup, from a browser, in Cloud Shell.
@@ -63,6 +93,11 @@ separate browser profiles, with headphones if both are in one room:
 
 In the console, Firestore should now hold `people`, `deals` and `ledger_seq`, and the bucket
 `your-project-id-gawah-audio` should hold audio.
+
+### Then connect GitHub
+
+Once the walk works, do section 8 below so deploys can run from GitHub. It needs admin rights on
+the GitHub repository (to add variables), and the same Google Cloud project.
 
 ### Send back
 
@@ -213,11 +248,38 @@ under **Check it** above.
 
 ## 8. Deploy from GitHub (manual)
 
-`.github/workflows/deploy.yml` runs the checks and deploys. It signs in with Workload Identity
-Federation, so the repository holds no key. GitHub shows a manual workflow only once the file is
-on the default branch.
+`.github/workflows/deploy.yml` installs, runs `npm run typecheck` and `npm test`, then runs
+`gcloud run deploy --source .`. It signs in with Workload Identity Federation: GitHub proves who it
+is with a short-lived token, so the repository holds no Google key. The workflow runs only when
+someone presses **Run workflow**. It never runs on a push.
+
+You need:
+
+- The Google Cloud project from the script above, and the Owner role on it.
+- Admin rights on the GitHub repository, to add Actions variables. A fork works too: set `REPO`
+  below to the fork.
+- `gcloud` signed in (Cloud Shell is fine) and, optionally, `gh` signed in (`gh auth login`). Without
+  `gh`, add the seven variables in the browser: repository **Settings > Secrets and variables >
+  Actions > Variables > New repository variable**. None of them is a secret.
+
+GitHub shows a manual workflow only once the file is on the default branch.
+
+### 8a. Google side
+
+Run in Cloud Shell. These names must match the ones the script used.
 
 ```bash
+export PROJECT_ID=your-project-id
+export REGION=asia-south1
+export SERVICE=gawah
+export BUCKET=$PROJECT_ID-gawah-audio
+export RUNTIME_SA=gawah-run@$PROJECT_ID.iam.gserviceaccount.com
+export DEPLOY_SA=gawah-deploy@$PROJECT_ID.iam.gserviceaccount.com
+export REPO=Life-Experimentalist/Gawah        # owner/name of the GitHub repository
+gcloud config set project $PROJECT_ID
+gcloud services enable iamcredentials.googleapis.com sts.googleapis.com
+
+# The account GitHub deploys as. It is not the account the app runs as.
 gcloud iam service-accounts create gawah-deploy
 for ROLE in roles/run.sourceDeveloper roles/serviceusage.serviceUsageConsumer; do
   gcloud projects add-iam-policy-binding $PROJECT_ID --member=serviceAccount:$DEPLOY_SA --role=$ROLE
@@ -225,7 +287,7 @@ done
 gcloud iam service-accounts add-iam-policy-binding $RUNTIME_SA \
   --member=serviceAccount:$DEPLOY_SA --role=roles/iam.serviceAccountUser
 
-export REPO=Life-Experimentalist/Gawah
+# The door GitHub comes in by, locked to this one repository.
 gcloud iam workload-identity-pools create github --location=global --display-name="GitHub Actions"
 gcloud iam workload-identity-pools providers create-oidc gawah --location=global \
   --workload-identity-pool=github --issuer-uri="https://token.actions.githubusercontent.com" \
@@ -238,7 +300,11 @@ gcloud iam service-accounts add-iam-policy-binding $DEPLOY_SA \
   --member="principalSet://iam.googleapis.com/$POOL/attribute.repository/$REPO"
 ```
 
-Set the repository variables with `gh` (none of them is a secret):
+If the pool or provider already exists, `gcloud` says so; that is fine, carry on.
+
+### 8b. GitHub side
+
+With `gh`, from a clone of the repository (or add `--repo $REPO` to each line):
 
 ```bash
 PROVIDER=$(gcloud iam workload-identity-pools providers describe gawah --location=global \
@@ -252,8 +318,28 @@ gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --body "$PROVIDER"
 gh variable set AUDIO_BUCKET --body "$BUCKET"
 ```
 
-New IAM bindings can take about five minutes to take effect. Then run **Deploy to Cloud Run**
-from the Actions tab, or `gh workflow run deploy.yml`. `ci.yml` is the checks alone.
+`GCP_WORKLOAD_IDENTITY_PROVIDER` looks like
+`projects/123456789/locations/global/workloadIdentityPools/github/providers/gawah`.
+
+### 8c. Run it
+
+New IAM bindings can take about five minutes to take effect. Then open the repository's **Actions**
+tab, choose **Deploy to Cloud Run**, press **Run workflow**. Or `gh workflow run deploy.yml`.
+When it is green, check the address with `/health` as in section 7. `ci.yml` is the checks alone,
+also by hand.
+
+The workflow uses `--update-env-vars` and `--update-secrets`, so settings added by hand (the MCP
+ones in section 9) and who may call the service are kept. Secrets are read from Secret Manager at
+run time; nothing secret is in GitHub.
+
+### If the GitHub deploy fails
+
+| What you see | What to do |
+|---|---|
+| `Unable to acquire impersonation credentials` or a Workload Identity error in the auth step | Wait five minutes, run again. Then check `GCP_WORKLOAD_IDENTITY_PROVIDER` is the full path above, and that `REPO` is exactly `owner/name` as GitHub spells it (case counts) |
+| The auth step says the variable is empty | One of the seven variables is missing or misspelled. Check **Settings > Secrets and variables > Actions > Variables** |
+| The build step fails with permission denied on a storage bucket or a service account | The roles in 8a were written from Google's documentation and have not been run. Read the exact permission in the log, and grant the matching role to `$DEPLOY_SA`: for the build's service account, `roles/iam.serviceAccountUser` on `$PROJECT_NUMBER-compute@developer.gserviceaccount.com`; for the source bucket, `roles/storage.admin` on the `run-sources-$PROJECT_ID-$REGION` bucket. Tell whoever asked you which one it was |
+| It deploys, but the app breaks | The service account the app runs as is `$RUNTIME_SA`. Compare with section 4. Read the log: `gcloud run services logs read $SERVICE --region $REGION --limit 50` |
 
 ## 9. Gemini Enterprise (MCP)
 
