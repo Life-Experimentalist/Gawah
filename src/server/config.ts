@@ -8,6 +8,8 @@ export interface Config {
   store: 'memory' | 'google';
   /** Only read when ai is "gemini". Undefined means the adapter's default. */
   gemini: { keys: string[]; backend: 'developer' | 'vertex'; model?: string; liveModel?: string; voice?: string; location?: string; thinking?: 'low' | 'medium' | 'high' };
+  /** Signs the short-lived ticket the phone shows the voice relay. Only read when the backend is "vertex". */
+  liveRelaySecret: string;
   /** Only read when store is "google" or the Judge runs on Vertex. */
   google: { project: string; bucket: string; database?: string; emulatorHost?: string };
   /** Asked for at sign-up. In production, sign-up is closed without it. */
@@ -59,6 +61,7 @@ export function readConfig(env: Env): Config {
       database: set('FIRESTORE_DATABASE'),
       emulatorHost: set('FIRESTORE_EMULATOR_HOST'),
     },
+    liveRelaySecret: env.LIVE_RELAY_SECRET?.trim() ?? '',
     accessCode: env.ACCESS_CODE?.trim() ?? '',
     mcpToken: env.MCP_TOKEN?.trim() ?? '',
     mcpClientId: env.MCP_GOOGLE_CLIENT_ID?.trim() ?? '',

@@ -40,5 +40,5 @@ jobs:
       - run: >
           gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION"
           --service-account "$RUNTIME_SA" --min-instances 0 --max-instances 2
-          --update-env-vars "AI_PROVIDER=gemini,STORE=google,GOOGLE_CLOUD_PROJECT=$PROJECT,AUDIO_BUCKET=$BUCKET"
-          --update-secrets "GEMINI_API_KEYS=gawah-gemini-keys:latest,ACCESS_CODE=gawah-access-code:latest"
+          --update-env-vars "AI_PROVIDER=gemini,GEMINI_BACKEND=vertex,GEMINI_LIVE_MODEL=gemini-3.8-live,GOOGLE_CLOUD_LOCATION=$REGION,STORE=google,GOOGLE_CLOUD_PROJECT=$PROJECT,AUDIO_BUCKET=$BUCKET"
+          --update-secrets "GEMINI_API_KEYS=gawah-gemini-keys:latest,ACCESS_CODE=gawah-access-code:latest,LIVE_RELAY_SECRET=gawah-live-relay-secret:latest"

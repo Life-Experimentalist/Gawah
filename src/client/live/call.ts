@@ -33,11 +33,21 @@ interface ServerMessage {
 
 const why = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-function geminiOnly(session: LiveSession): LiveSession {
-  if (session.provider !== 'gemini') {
+function usableLive(session: LiveSession): LiveSession {
+  if (session.provider !== 'gemini' && session.provider !== 'vertex-relay') {
     throw new Error('Live voice needs Gemini, and this server is running without it. Use typing or the buttons');
   }
   return session;
+}
+
+function socketUrl(session: LiveSession): string {
+  if (session.provider === 'vertex-relay') {
+    const base = new URL(session.url, globalThis.location?.origin ?? 'http://localhost');
+    base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
+    base.searchParams.set('ticket', session.token);
+    return base.href;
+  }
+  return `${session.url}?access_token=${session.token}`;
 }
 
 export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
@@ -283,7 +293,7 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
     dropSocket();
     const born = generation;
     model = session.model;
-    const next = openSocket(`${session.url}?access_token=${session.token}`);
+    const next = openSocket(socketUrl(session));
     socket = next;
     next.onopen = () => {
       if (born !== generation) return;
@@ -331,7 +341,7 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
     await clock.sleep((tries - 1) * 1000);
     if (closed) return;
     try {
-      const session = geminiOnly(await api.session());
+      const session = usableLive(await api.session());
       if (!closed) connect(session);
     } catch (error) {
       lastError = why(error);
@@ -360,7 +370,7 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
 
   try {
     show();
-    const session = geminiOnly(await api.session());
+    const session = usableLive(await api.session());
     await audio.open({ frame, idle });
     await new Promise<void>((resolve, reject) => {
       started = { resolve, reject };

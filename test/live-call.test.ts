@@ -91,7 +91,9 @@ function world(over: World = {}) {
     async session() {
       sessions += 1;
       return {
-        provider: over.provider ?? 'gemini', token: `tok${sessions}`, url: 'wss://live.test/ws', model: 'gemini-test', expiresAt: '',
+        provider: over.provider ?? 'gemini', token: `tok${sessions}`,
+        url: over.provider === 'vertex-relay' ? '/api/live/relay' : 'wss://live.test/ws',
+        model: 'gemini-test', expiresAt: '',
         setup: { setup: { model: 'models/gemini-test', sessionResumption: {} } },
         ...(over.opening ? { opening: over.opening } : {}),
       };
@@ -146,6 +148,15 @@ test('importing the client needs no browser', () => {
   assert.equal(typeof (globalThis as Record<string, unknown>).window, 'undefined');
   assert.equal(typeof (globalThis as Record<string, unknown>).AudioContext, 'undefined');
   assert.equal(typeof startVoice, 'function');
+});
+
+test('the Vertex relay uses a same-origin WebSocket with its ticket', async () => {
+  const w = world({ provider: 'vertex-relay' });
+  const starting = w.start();
+  await w.advance(0);
+  assert.equal(w.sockets[0]!.url, 'ws://localhost/api/live/relay?ticket=tok1');
+  w.sockets[0]!.ready();
+  await starting;
 });
 
 test('the setup goes first, then microphone audio once the service is ready', async () => {

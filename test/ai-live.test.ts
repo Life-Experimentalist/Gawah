@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildLiveSetup, liveDeclarations } from '../src/ai/live.ts';
 import { createGeminiLiveTokens, DEFAULT_LIVE_MODEL, LIVE_SOCKET_URL } from '../src/ai/tokens.ts';
+import { createRelayTicket, createVertexLiveTokens, verifyRelayTicket } from '../src/ai/vertex-live.ts';
 import { AiUnavailable } from '../src/core/ports.ts';
 import type { Deal } from '../src/core/types.ts';
 
@@ -15,6 +16,30 @@ const deal: Deal = {
   terms: { title: 'Stock', kind: 'goods on credit', payments: [{ from: 'b', to: 'a', rupees: 18000, what: 'stock' }], obligations: [], conditions: [] },
   termsHash: 'abc123',
 };
+
+test('Vertex Live sessions use a signed short-lived relay ticket and qualified model', async () => {
+  const now = new Date('2026-12-06T10:00:00.000Z');
+  const live = createVertexLiveTokens({
+    project: 'test-project', location: 'asia-south1', relaySecret: 'test-secret', now: () => now,
+  });
+  const session = await live.mint({ deal, side: 'a' });
+  assert.equal(session.provider, 'vertex-relay');
+  assert.equal(session.url, '/api/live/relay');
+  assert.equal(
+    (session.setup.setup as Record<string, unknown>).model,
+    'projects/test-project/locations/asia-south1/publishers/google/models/gemini-3.8-live',
+  );
+  assert.equal(await verifyRelayTicket(session.token, 'test-secret', now.getTime()), true);
+  assert.equal(await verifyRelayTicket(session.token, 'wrong-secret', now.getTime()), false);
+  assert.equal(await verifyRelayTicket(session.token, 'test-secret', now.getTime() + 120_001), false);
+});
+
+test('relay tickets reject malformed and excessively long-lived values', async () => {
+  assert.equal(await verifyRelayTicket('not-a-ticket', 'secret'), false);
+  const now = Date.parse('2026-12-06T10:00:00.000Z');
+  const ticket = await createRelayTicket('secret', now + 120_001);
+  assert.equal(await verifyRelayTicket(ticket, 'secret', now), false);
+});
 
 test('each side gets its own tools, all blocking, and never writes the id or the reply', () => {
   const names = (side: 'a' | 'b') => liveDeclarations(side).map((d) => d.name);
