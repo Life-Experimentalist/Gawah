@@ -3,10 +3,11 @@
 One Cloud Run service built from the `Dockerfile`, with Firestore, a private Cloud Storage
 bucket, Secret Manager and Gemini.
 
-**Not yet run.** The commands below were written from Google's documentation and the code. No
-part of this page has been run against a real Google Cloud project, and the image has not been
-built with Docker. What the `Dockerfile` does (`npm ci`, `npm run build`, run `.output`) has only
-been done by hand on a Windows laptop.
+**Partly run.** The manual GitHub workflow in section 8 has built the image and deployed it to
+Cloud Run on a real project, and `/health` and `/api/config` answer. The script in "Start here" and
+sections 1 to 7 were written from Google's documentation and have only been tried against a
+stand-in for `gcloud`. No deal has been walked through by voice on the deployed copy yet. Cloud Run
+keeps `/healthz` for itself, so use `/health`.
 
 ## What you are being asked to do
 
