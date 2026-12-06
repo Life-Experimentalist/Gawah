@@ -49,7 +49,7 @@ are the ones pinned in `package.json`.
 | Interface | Kumo UI components (`@cloudflare/kumo` 2.19.1), Phosphor Icons 2.1.10, Anek Latin, Devanagari and Telugu fonts 5.3.0 |
 | Voice agent | Gemini Live, `gemini-4-live`, native audio, from the browser over a WebSocket with a short-lived token |
 | Judge and Writer | `gemini-3.8-flash`, backed by `gemini-3.6-flash` and `gemini-3.5-flash` when it is unavailable or silent, structured output |
-| Actions | Its own MCP server, which Gemini Enterprise can register |
+| Actions | Its own MCP server, registered as a custom connector in Gemini Enterprise |
 | Google APIs | Called over REST with `fetch`; no Google SDK in the app |
 | Tests | `node --test`, no network |
 
@@ -102,7 +102,7 @@ Deals are held in memory and are gone when it stops.
 | Gemini Live voice agent | Run to a sealed record three times, on synthesised speech fed through a fake microphone with generated noise. No human voice, no real microphone, no phone |
 | Firestore and Cloud Storage adapters | Tested against mocks only |
 | Cloud Run deploy, Dockerfile, GitHub workflows | Written, not run. The deploy script was tried only against a stand-in for `gcloud` |
-| Gemini Enterprise registration | Not done. The MCP server is tested locally |
+| Gemini Enterprise registration | Registered by the team as a custom MCP connector in the Gemini Enterprise console, and reported working. The MCP server itself is tested locally; the connector was checked by hand, not by tests |
 | Push notifications | Not built. The page checks for updates |
 | Hindi and Telugu interface text | Not reviewed |
 
