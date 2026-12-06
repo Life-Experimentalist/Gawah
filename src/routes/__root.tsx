@@ -1,4 +1,4 @@
-import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
+﻿import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import kumoCss from '@cloudflare/kumo/styles/standalone?url';
 import appCss from '../styles/app.css?url';
@@ -11,6 +11,9 @@ export const Route = createRootRoute({
       { name: 'theme-color', content: '#1c1917' },
       { title: 'Gawah' },
       { name: 'description', content: 'A witness for spoken deals, in each person\'s own language.' },
+      { property: 'og:title', content: 'Gawah' },
+      { property: 'og:description', content: 'A witness for spoken deals, in each person\'s own language.' },
+      { property: 'og:image', content: '/icon-512.png' },
     ],
     // Order matters: our sheet comes after Kumo's. The fonts are bundled, so nothing is fetched
     // from another site.
@@ -27,8 +30,8 @@ export const Route = createRootRoute({
   notFoundComponent: () => (
     <main className="app">
       <div className="page">
-        <p className="guide">There is nothing at this address.</p>
-        <Link to="/" className="link">Gawah</Link>
+        <p className="guide">There is nothing at this address. Check the link, or go back to the start.</p>
+        <Link to="/" className="link">Back to Gawah</Link>
       </div>
     </main>
   ),
