@@ -122,7 +122,7 @@ estimated from the measured tokens. Nothing on screen is a target or a made-up n
 ## Access
 
 - People: `Authorization: Bearer <id>.<key>`. The server keeps only a hash of the key.
-- `ACCESS_CODE` gates sign-up. In production, sign-up is refused if it is not set.
+- Sign-up is open: no access code is checked. `ACCESS_CODE` is still read from the environment but gates nothing.
 - `/mcp` accepts a person's token, a Google OAuth token for an allowed email mapped to a person
   (both act as that person), or an operator credential (`MCP_TOKEN`, or an allowed email with no
   person) which can only check the ledger.
