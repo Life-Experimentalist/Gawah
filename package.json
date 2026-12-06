@@ -2,6 +2,7 @@
   "name": "gawah",
   "version": "1.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "Gawah: a voice witness for spoken deals, built on Google Gemini and Google Cloud.",
   "repository": {

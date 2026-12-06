@@ -15,6 +15,9 @@ export const Route = createRootRoute({
     // Order matters: our sheet comes after Kumo's. The fonts are bundled, so nothing is fetched
     // from another site.
     links: [
+      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'icon', href: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       { rel: 'stylesheet', href: kumoCss },
       { rel: 'stylesheet', href: appCss },
     ],

@@ -211,6 +211,11 @@ It does not cover the voice agent's prompt.
 - [Deploy to Google Cloud](docs/DEPLOY.md)
 - [What Gawah is, and what it is not](docs/LEGAL.md)
 
+## Licence
+
+Apache License 2.0. Copyright 2026 VKrishna04. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The
+logo files in `brand/` are covered by the same licence.
+
 ## Team
 
 Komal Kumar Adimulam, Krishna GSVV and Teja Chalamalasetty.
