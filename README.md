@@ -56,8 +56,9 @@ are the ones pinned in `package.json`.
 On Google Cloud it is written for Cloud Run (0 to 2 instances), Firestore, Cloud Storage and
 Secret Manager, and the Judge and Writer can run on Gemini Enterprise Agent Platform (formerly
 Vertex AI) instead of API keys. It has been deployed to Cloud Run through the manual GitHub
-workflow, and `/health` and `/api/config` answer. A full deal by voice on the deployed copy is not
-in the table below until someone has walked one through.
+workflow, and `/health` and `/api/config` answer. On 6 December 2026 a typed deal (Hindi and Telugu
+people) was walked through the deployed copy to a sealed record, in about 40 seconds of calls. A deal
+by voice on the deployed copy is not in the table below until someone has walked one through.
 
 ## Run it
 
