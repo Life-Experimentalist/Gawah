@@ -166,3 +166,19 @@ test('real adapters are chosen from the environment, and missing settings stop t
   // The stand-in never reads keys, even when they are present.
   assert.deepEqual(createApp({ GEMINI_API_KEYS: 'k1' }).config.gemini.keys, []);
 });
+
+test('the voice can run in its own location, falling back to the shared one', async () => {
+  const base = { AI_PROVIDER: 'gemini', GEMINI_BACKEND: 'vertex', STORE: 'memory', GOOGLE_CLOUD_PROJECT: 'demo', LIVE_RELAY_SECRET: 's' };
+  const deal = {
+    id: 'd_1', createdAt: '2026-12-04T09:00:00.000Z', updatedAt: '2026-12-04T09:00:00.000Z', inviteCode: 'INVITE99',
+    parties: { a: { id: 'p_a', name: 'Krishna', lang: 'hi' }, b: { id: 'p_b', name: 'Komal', lang: 'te' } },
+    status: 'sent', consent: {}, statements: [], clips: [], version: 1, approvals: {}, terms: udhaar, termsHash: 'abc123',
+  } as unknown as Parameters<App['deps']['live']['mint']>[0]['deal'];
+  const model = async (env: Record<string, string>) => {
+    const session = await createApp({ ...base, ...env }).deps.live.mint({ deal: deal, side: 'a' });
+    return (session.setup.setup as Record<string, unknown>).model;
+  };
+  assert.match(String(await model({})), /locations\/global\//);
+  assert.match(String(await model({ GOOGLE_CLOUD_LOCATION: 'asia-south1' })), /locations\/asia-south1\//);
+  assert.match(String(await model({ GOOGLE_CLOUD_LOCATION: 'asia-south1', GEMINI_LIVE_LOCATION: 'us-central1' })), /locations\/us-central1\//);
+});

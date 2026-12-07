@@ -45,4 +45,4 @@ jobs:
             --remove-secrets GEMINI_API_KEYS,ACCESS_CODE \
             --remove-env-vars GEMINI_API_KEY \
             --update-secrets LIVE_RELAY_SECRET=gawah-live-relay-secret:latest \
-            --update-env-vars "^#^AI_PROVIDER=gemini#GEMINI_BACKEND=vertex#GEMINI_LIVE_MODEL=gemini-live-2.5-flash-native-audio#STORE=google#GOOGLE_CLOUD_PROJECT=$PROJECT#AUDIO_BUCKET=$BUCKET"
+            --update-env-vars "^#^AI_PROVIDER=gemini#GEMINI_BACKEND=vertex#GEMINI_LIVE_MODEL=gemini-live-2.5-flash-native-audio#GEMINI_LIVE_LOCATION=us-central1#STORE=google#GOOGLE_CLOUD_PROJECT=$PROJECT#AUDIO_BUCKET=$BUCKET"

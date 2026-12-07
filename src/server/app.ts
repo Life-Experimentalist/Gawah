@@ -23,7 +23,7 @@ export const newId = (prefix: string): string => `${prefix}_${randomHex(prefix =
 
 function createAiParts({ ai, gemini, google, liveRelaySecret }: Config, fetcher: typeof fetch): { ai: Ai; live: LiveTokens } {
   if (ai === 'fake') return { ai: createFakeAi(), live: createFakeLiveTokens() };
-  const { keys, backend, model, liveModel, voice, location, thinking } = gemini;
+  const { keys, backend, model, liveModel, voice, location, liveLocation, thinking } = gemini;
   const vertex = backend === 'vertex'
     ? { project: google.project, location, getAccessToken: createMetadataToken({ fetch: fetcher }) }
     : {};
@@ -32,7 +32,7 @@ function createAiParts({ ai, gemini, google, liveRelaySecret }: Config, fetcher:
     live: backend === 'vertex'
       ? createVertexLiveTokens({
           project: google.project,
-          location: location ?? 'global',
+          location: liveLocation ?? location ?? 'global',
           relaySecret: liveRelaySecret,
           model: liveModel,
           voice,
