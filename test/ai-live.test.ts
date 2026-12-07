@@ -27,7 +27,7 @@ test('Vertex Live sessions use a signed short-lived relay ticket and qualified m
   assert.equal(session.url, '/api/live/relay');
   assert.equal(
     (session.setup.setup as Record<string, unknown>).model,
-    'projects/test-project/locations/asia-south1/publishers/google/models/gemini-live-2.5-flash-native-audio',
+    'projects/test-project/locations/asia-south1/publishers/google/models/gemini-3.8-live',
   );
   assert.equal(await verifyRelayTicket(session.token, 'test-secret', now.getTime()), true);
   assert.equal(await verifyRelayTicket(session.token, 'wrong-secret', now.getTime()), false);
@@ -62,12 +62,26 @@ test('the setup message asks for audio, transcripts, compression and resumption,
   assert.equal(setup.model, 'models/some-live');
   assert.deepEqual(setup.generationConfig.responseModalities, ['AUDIO']);
   assert.equal(setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, 'Kore');
-  assert.deepEqual([setup.inputAudioTranscription, setup.outputAudioTranscription, setup.sessionResumption], [{}, {}, {}]);
+  assert.deepEqual(setup.inputAudioTranscription, {
+    languageCodes: ['te-IN', 'en-IN'],
+    customVocabulary: ['Krishna', 'Komal', 'Gawah', 'rupee', 'rupees', 'lakh', 'lakhs', 'crore', 'crores', 'udhaar'],
+    mode: 'VERBATIM',
+  });
+  assert.deepEqual([setup.outputAudioTranscription, setup.sessionResumption], [{}, {}]);
   assert.ok(setup.contextWindowCompression.slidingWindow);
   assert.ok(setup.realtimeInputConfig.automaticActivityDetection);
   const instruction = setup.systemInstruction.parts[0].text;
   for (const piece of ['18000', 'abc123', 'Komal', '2026-12-04']) assert.ok(instruction.includes(piece), piece);
   assert.ok(!instruction.includes('INVITE99'), 'the invite code is not given to the voice agent');
+});
+
+test('input transcription hints the speaker screen language plus Indian English', () => {
+  const hints = (side: 'a' | 'b', changed: Partial<Deal> = {}) =>
+    (buildLiveSetup({ deal: { ...deal, ...changed }, side, model: 'some-live', voice: 'Kore' }) as any).setup.inputAudioTranscription.languageCodes;
+  assert.deepEqual(hints('a'), ['hi-IN', 'en-IN']);
+  assert.deepEqual(hints('b'), ['te-IN', 'en-IN']);
+  assert.deepEqual(hints('a', { parties: { a: { id: 'p_a', name: 'Krishna', lang: 'en' } } }), ['en-IN']);
+  assert.deepEqual(hints('b', { parties: { a: deal.parties.a } }), ['en-IN']);
 });
 
 test('the voice agent is told to date clear timing, to say back what it caught and to ask about a repeat', () => {
@@ -105,7 +119,10 @@ test('a token is one use, short lived, and locks the model, the instruction and 
   assert.equal(body.bidiGenerateContentSetup.model, `models/${DEFAULT_LIVE_MODEL}`);
   assert.equal('sessionResumption' in body.bidiGenerateContentSetup, false);
   const mask = body.fieldMask.split(',');
-  for (const field of ['model', 'systemInstruction.parts', 'tools', 'generationConfig.responseModalities', 'inputAudioTranscription']) {
+  for (const field of [
+    'model', 'systemInstruction.parts', 'tools', 'generationConfig.responseModalities',
+    'inputAudioTranscription.languageCodes', 'inputAudioTranscription.customVocabulary', 'inputAudioTranscription.mode',
+  ]) {
     assert.ok(mask.includes(field), field);
   }
   assert.ok(!mask.some((field: string) => field.startsWith('sessionResumption')));

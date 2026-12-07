@@ -4,7 +4,7 @@ import { buildLiveSetup } from './live.ts';
 import { liveOpening } from './prompts.ts';
 import { DEFAULT_LIVE_VOICE } from './tokens.ts';
 
-const DEFAULT_MODEL = 'gemini-live-2.5-flash-native-audio';
+const DEFAULT_MODEL = 'gemini-3.8-live';
 const SESSION_MS = 15 * 60_000;
 const START_WITHIN_MS = 2 * 60_000;
 const encoder = new TextEncoder();
