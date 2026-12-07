@@ -62,12 +62,12 @@ Moving to another host means a new adapter folder and a build preset. `src/core`
 
 ## Models and settings
 
-The Judge and Writer default to `gemini-3.8-flash`, with `gemini-3.6-flash` and
-`gemini-3.5-flash` as backups. If a model has not answered after 12 seconds, the next one is asked
-as well and the first well-formed answer wins. A model that was unavailable or overtaken is rested
-for a minute, and a key that is out of quota is swapped for the next. A badly formed or blocked
-answer is retried at most once and never passed to another model. The extra call costs tokens that
-the activity log does not count. The voice agent is `gemini-4-live`. Which AI and store are
+The Judge and Writer default to `gemini-3.8-flash`, with `gemini-3.5-flash` as a backup. If a
+model has not answered after 6 seconds, the next one is asked as well and the first well-formed
+answer wins. A model that was unavailable or overtaken is rested for a minute, and a key that is
+out of quota is swapped for the next. A badly formed or blocked answer is retried at most once and
+never passed to another model. The extra call costs tokens that the activity log does not count.
+The voice agent is `gemini-4-live` on the Gemini API and `gemini-3.8-live` on Vertex. Which AI and store are
 used, and every other setting, comes from the environment (`.env.example`). With nothing set, a
 laptop run uses a memory store and a scripted stand-in that the page labels as fake.
 

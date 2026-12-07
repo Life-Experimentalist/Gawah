@@ -29,7 +29,7 @@ ones pinned in `package.json`.
 | App | TanStack Start and Router, React 19, Vite 8, Nitro. Built with `npm run build`, started with `node .output/server/index.mjs` |
 | Interface | Kumo UI (`@cloudflare/kumo`), Phosphor Icons, Anek fonts bundled in the app |
 | Voice agent | Gemini Live. With an API key (`gemini-4-live`), the browser connects directly with a short-lived token. With `GEMINI_BACKEND=vertex` (`gemini-3.8-live`), the browser connects to `/api/live/relay` with a two-minute signed ticket, and the server holds the Vertex socket. That needs `LIVE_RELAY_SECRET` (secret `gawah-live-relay-secret`) and `roles/aiplatform.user` on the runtime service account |
-| Judge and Writer | `gemini-3.8-flash`, with `gemini-3.6-flash` and `gemini-3.5-flash` behind it. API key, or Gemini Enterprise Agent Platform with `AGENT_PLATFORM=1` |
+| Judge and Writer | `gemini-3.8-flash`, with `gemini-3.5-flash` behind it. API key, or Gemini Enterprise Agent Platform with `AGENT_PLATFORM=1` |
 | Hosting | Cloud Run, 0 to 2 instances, built from the `Dockerfile` by Cloud Build |
 | Data | Firestore (Native mode, `(default)` database) and a private Cloud Storage bucket for audio |
 | Secrets | Secret Manager: `gawah-gemini-keys` and `gawah-access-code` |
@@ -173,10 +173,12 @@ gcloud secrets create gawah-gemini-keys --data-file=/path/to/gemini-keys.txt
 read -rs CODE && printf '%s' "$CODE" | gcloud secrets create gawah-access-code --data-file=-
 ```
 
-Live voice sessions always use a Gemini API key. Check in the billing console which account the
-key's project bills to, and whether your credits cover the Gemini API, before relying on them.
-Google's [billing page](https://ai.google.dev/gemini-api/docs/billing) says free-trial and
-Welcome credits cannot pay for Gemini API usage; only other eligible Cloud credits can.
+With `GEMINI_BACKEND=developer`, Live voice sessions use a Gemini API key. Check in the billing
+console which account the key's project bills to, and whether your credits cover the Gemini API,
+before relying on them. Google's [billing page](https://ai.google.dev/gemini-api/docs/billing)
+says free-trial and Welcome credits cannot pay for Gemini API usage; only other eligible Cloud
+credits can. With `GEMINI_BACKEND=vertex`, Live instead uses the runtime service account and the
+signed relay described below.
 
 ## 4. The account the service runs as
 
@@ -333,6 +335,12 @@ The workflow uses `--update-env-vars` and `--update-secrets`, so settings added 
 ones in section 9) and who may call the service are kept. Secrets are read from Secret Manager at
 run time; nothing secret is in GitHub.
 
+The workflow deploys Live voice on Vertex as `gemini-3.8-live` in `us-central1`, separate from the
+Judge and Writer location. Before running it, create `gawah-live-relay-secret` in Secret Manager
+and give the runtime service account `roles/aiplatform.user`. Confirm that the project can open
+that Live model in that region; a model ID being accepted is not enough unless the socket returns
+`setupComplete`.
+
 ### If the GitHub deploy fails
 
 | What you see | What to do |
@@ -383,9 +391,9 @@ The service scales to zero, with at most two instances. The running cost is most
 Live audio is the largest part of it. Each deal page shows the tokens measured for that deal and
 an estimate at list price. Set a budget alert on the project.
 
-Thinking tokens are billed as output, which is the dearest token. The Writer (summaries and the
-brief) and the yes/no reply check run at thinking level `low`; the draft Judge keeps the model's
-default. `GEMINI_THINKING` (`low`, `medium` or `high`) sets one level for every call instead. On
+Thinking tokens are billed as output, which is the dearest token. All built-in tasks (the draft
+Judge, Writer, summaries, the brief and the yes/no reply check) run at thinking level `low`.
+`GEMINI_THINKING` (`low`, `medium` or `high`) sets one level for every call instead. On
 `eval/cases.json` (typed text, one run each, real Gemini) `low` used 53% fewer output tokens
 (42,194 against 90,192) for the same input. Quality was close but not identical: it missed one of
 three "unsaid detail asked about" cases that the default caught, and scored one more on "allowed".

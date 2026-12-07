@@ -86,12 +86,17 @@ test('assess sends the key in a header, structured output, audio inline, and cou
   assert.ok(!JSON.stringify(parts[0]).includes('p_a'), 'internal ids of people are not sent');
 });
 
-test('the thinking level is sent only when one is set', async () => {
-  for (const thinkingLevel of [undefined, 'low'] as const) {
+test('the draft Judge thinks at low unless a level is set', async () => {
+  for (const [thinkingLevel, sent] of [[undefined, 'low'], ['medium', 'medium']] as const) {
     const { send, calls } = mock(said(draft));
     await createGeminiAi({ keys: [KEY_1], fetch: send, thinkingLevel }).assess(assessInput);
-    assert.deepEqual(calls[0]!.body.generationConfig.thinkingConfig, thinkingLevel && { thinkingLevel });
+    assert.deepEqual(calls[0]!.body.generationConfig.thinkingConfig, { thinkingLevel: sent });
   }
+});
+
+test('no retired model is left in the Judge fallback chain', () => {
+  assert.deepEqual(FALLBACK_JUDGE_MODELS, ['gemini-3.5-flash']);
+  assert.ok(!FALLBACK_JUDGE_MODELS.includes('gemini-3.6-flash'));
 });
 
 test('429 and 503 move to the next key', async () => {
@@ -137,14 +142,16 @@ test('an overloaded model hands over to the next at once, and the one that answe
   await assert.rejects(gemini(refused.send).assess(assessInput), AiUnavailable);
   assert.equal(refused.calls.length, 1, 'a request the model refuses is not sent to another');
 
-  const cloud = mock({ status: 503, body: {} }, { status: 404, body: {} }, said(draft));
-  const onCloud = await createGeminiAi({ backend: 'vertex', project: 'p', getAccessToken: async () => 'token', fetch: cloud.send }).assess(assessInput);
-  assert.deepEqual(
-    cloud.calls.map((c) => c.url.split('/models/')[1]!.split(':')[0]),
-    [DEFAULT_JUDGE_MODEL, ...FALLBACK_JUDGE_MODELS],
-    'on Agent Platform an overloaded model and one the project may not call both hand over',
-  );
-  assert.equal(onCloud.use.model, FALLBACK_JUDGE_MODELS[1]);
+  for (const status of [503, 404]) {
+    const cloud = mock({ status, body: {} }, said(draft));
+    const onCloud = await createGeminiAi({ backend: 'vertex', project: 'p', getAccessToken: async () => 'token', fetch: cloud.send }).assess(assessInput);
+    assert.deepEqual(
+      cloud.calls.map((c) => c.url.split('/models/')[1]!.split(':')[0]),
+      [DEFAULT_JUDGE_MODEL, FALLBACK_JUDGE_MODELS[0]],
+      `on Agent Platform HTTP ${status} hands over at once`,
+    );
+    assert.equal(onCloud.use.model, FALLBACK_JUDGE_MODELS[0]);
+  }
 });
 
 test('a server or network error is tried once more, a refused request is not', async () => {
@@ -206,7 +213,8 @@ function byModel(answers: Record<string, 'silent' | { status: number; body: unkn
   return { send, asked, dropped };
 }
 
-const [SECOND, THIRD] = FALLBACK_JUDGE_MODELS as [string, string];
+const [SECOND] = FALLBACK_JUDGE_MODELS as [string];
+const ALL_JUDGES = [DEFAULT_JUDGE_MODEL, ...FALLBACK_JUDGE_MODELS];
 
 test('a slow model gets company, the first answer wins and the rest are given up', async () => {
   const slow = byModel({ [SECOND]: said(draft) });
@@ -229,10 +237,10 @@ test('when every model is silent the whole ask gives up after one time limit', a
   const started = Date.now();
   await assert.rejects(
     createGeminiAi({ keys: [KEY_1], fetch: silent.send, hedgeAfterMs: 50, timeoutMs: 600 }).assess(assessInput),
-    (error: Error) => error instanceof AiUnavailable && [DEFAULT_JUDGE_MODEL, SECOND, THIRD].every((m) => error.message.includes(m)),
+    (error: Error) => error instanceof AiUnavailable && ALL_JUDGES.every((m) => error.message.includes(m)),
   );
   assert.ok(Date.now() - started < 2000);
-  assert.deepEqual(silent.asked, [DEFAULT_JUDGE_MODEL, SECOND, THIRD], 'a silent model is not asked twice');
+  assert.deepEqual(silent.asked, ALL_JUDGES, 'a silent model is not asked twice');
 });
 
 test('a bad answer from any model ends the ask, even while another is still thinking', async () => {
@@ -347,7 +355,7 @@ test('missing credentials are refused at start', () => {
   assert.throws(() => createGeminiAi({ backend: 'vertex', project: 'proj' }), /getAccessToken/);
 });
 
-test('the Writer and the yes/no check think at low, the draft Judge at the default, and a set level wins', async () => {
+test('every built-in task thinks at low, and a set level wins', async () => {
   const lawyer = { level: 'strong' as const, reasons: [] };
   const tasks: Record<string, (ai: ReturnType<typeof createGeminiAi>) => Promise<unknown>> = {
     'judge-draft': (ai) => ai.assess(assessInput),
@@ -361,7 +369,7 @@ test('the Writer and the yes/no check think at low, the draft Judge at the defau
     return calls[0]!.body.generationConfig.thinkingConfig?.thinkingLevel;
   };
   for (const [task, run] of Object.entries(tasks)) {
-    assert.equal(await first(run), task === 'judge-draft' ? undefined : 'low', task);
+    assert.equal(await first(run), 'low', task);
     assert.equal(await first(run, 'high'), 'high', task);
   }
 });
