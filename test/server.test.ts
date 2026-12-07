@@ -182,3 +182,25 @@ test('the voice can run in its own location, falling back to the shared one', as
   assert.match(String(await model({ GOOGLE_CLOUD_LOCATION: 'asia-south1' })), /locations\/asia-south1\//);
   assert.match(String(await model({ GOOGLE_CLOUD_LOCATION: 'asia-south1', GEMINI_LIVE_LOCATION: 'us-central1' })), /locations\/us-central1\//);
 });
+
+test('sign-up and sign-in set an HttpOnly cookie that works as the key, and sign-out clears it', async () => {
+  const app = createApp({});
+  const post = (path: string, body: object = {}) =>
+    handle(new Request(`http://x${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), app);
+  const up = await post('/api/people', { name: 'Krishna', lang: 'hi' });
+  const cookie = up.headers.get('set-cookie') ?? '';
+  assert.match(cookie, /^gawah_key=\S+; Path=\/; HttpOnly; SameSite=Lax; Max-Age=31536000$/);
+  const { signInCode } = await up.json();
+
+  const me = (headers: Record<string, string>) => handle(new Request('http://x/api/me', { headers }), app);
+  const sent = cookie.split(';')[0];
+  assert.equal((await me({ cookie: `theme=dark; ${sent}` })).status, 200);
+  assert.equal((await me({ cookie: 'gawah_key=wrong' })).status, 401);
+  assert.equal((await me({})).status, 401);
+
+  const again = await post('/api/people/signin', { code: signInCode });
+  assert.equal((await me({ cookie: again.headers.get('set-cookie')!.split(';')[0] })).status, 200);
+
+  const out = await post('/api/people/signout');
+  assert.match(out.headers.get('set-cookie') ?? '', /^gawah_key=; .*Max-Age=0/);
+});

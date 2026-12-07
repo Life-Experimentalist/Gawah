@@ -2,8 +2,13 @@
 import type { ReactNode } from 'react';
 import kumoCss from '@cloudflare/kumo/styles/standalone?url';
 import appCss from '../styles/app.css?url';
+import { restoreSession } from '../client/api.ts';
 
 export const Route = createRootRoute({
+  // Before any page reads the saved profile: bring it back from the sign-in cookie if site data was cleared.
+  beforeLoad: async () => {
+    if (typeof window !== 'undefined') await restoreSession();
+  },
   head: () => ({
     meta: [
       { charSet: 'utf-8' },

@@ -41,6 +41,22 @@ export function writeSession(session: Session | null): void {
   else globalThis.localStorage.removeItem(KEY);
 }
 
+/** A phone whose site data was cleared still holds the sign-in cookie. Ask the server who it is, and keep the answer. */
+export async function restoreSession(): Promise<Session | null> {
+  const saved = readSession();
+  if (saved) return saved;
+  try {
+    const response = await fetch('/api/me');
+    if (!response.ok) return null;
+    // The key stays in the cookie, which the page cannot read, so there is no token here.
+    const session: Session = { person: ((await response.json()) as { person: PersonRef }).person, token: '' };
+    writeSession(session);
+    return session;
+  } catch {
+    return null;
+  }
+}
+
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const token = readSession()?.token;
   const headers = new Headers(init.headers);
@@ -69,6 +85,7 @@ export const api = {
     return { person, token, code: signInCode };
   },
   signIn: (code: string) => post<Session>('/api/people/signin', { code }),
+  signOut: () => post<{ ok: true }>('/api/people/signout').catch(() => undefined),
   invite: (code: string) => get<{ from: { name: string; lang: string }; taken: boolean }>(`/api/invites/${encodeURIComponent(code)}`),
   join: async (code: string) => (await post<{ deal: DealView }>(`/api/invites/${encodeURIComponent(code)}/join`)).deal,
   deals: async () => (await get<{ deals: DealView[] }>('/api/deals')).deals,

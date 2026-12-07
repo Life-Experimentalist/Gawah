@@ -8,6 +8,16 @@ import type { App } from './app.ts';
 
 export const bearer = (request: Request): string => /^Bearer (.+)$/i.exec(request.headers.get('authorization') ?? '')?.[1].trim() ?? '';
 
+const COOKIE = 'gawah_key';
+
+/** The key kept in the sign-in cookie, for a phone whose site data was cleared. The header wins when both are sent. */
+export const cookieKey = (request: Request): string =>
+  /(?:^|;\s*)gawah_key=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1] ?? '';
+
+/** HttpOnly, so the page's scripts never see it. Lax, so another site cannot make this one act. A year, or 0 to clear. */
+export const keyCookie = (key: string, secure: boolean): string =>
+  `${COOKIE}=${key}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${key ? 31_536_000 : 0}${secure ? '; Secure' : ''}`;
+
 /** Compares digests, so the time taken says nothing about the secret. */
 export const sameSecret = async (given: string, wanted: string): Promise<boolean> => (await sha256(given)) === (await sha256(wanted));
 

@@ -50,6 +50,7 @@ export function Home({ session, onForget }: { session: Session; onForget(): void
 
   const forget = () => {
     writeSession(null);
+    void api.signOut();
     onForget();
   };
 
