@@ -47,8 +47,8 @@ are the ones pinned in `package.json`.
 | Language and runtime | TypeScript 7.0.2, Node.js 24 or newer (24.18.0 on the laptop, `node:24-slim` in the Dockerfile) |
 | App | TanStack Start 1.170.0, TanStack Router 1.170.46, React 19.3.1, Vite 8.4.1, Nitro 3.0.261103-rc |
 | Interface | Kumo UI components (`@cloudflare/kumo` 2.19.1), Phosphor Icons 2.1.10, Anek Latin, Devanagari and Telugu fonts 5.3.0 |
-| Voice agent | Gemini Live, `gemini-4-live`, native audio, from the browser over a WebSocket with a short-lived token |
-| Judge and Writer | `gemini-3.8-flash`, backed by `gemini-3.6-flash` and `gemini-3.5-flash` when it is unavailable or silent, structured output |
+| Voice agent | Gemini Live, native audio: `gemini-4-live` with an API key (browser WebSocket, short-lived token), `gemini-3.8-live` on Vertex (server relay). The live transcript is asked for in the speaker's screen language plus Indian English, verbatim |
+| Judge and Writer | `gemini-3.8-flash`, backed by `gemini-3.5-flash` when it is unavailable or silent, structured output, thinking level `low` |
 | Actions | Its own MCP server, registered as a custom connector in Gemini Enterprise |
 | Google APIs | Called over REST with `fetch`; no Google SDK in the app |
 | Tests | `node --test`, no network |
@@ -113,7 +113,8 @@ written by the team. Nothing here is a claim about real shop counters or human v
 
 On the evening of 5 December the Judge and Writer began asking the next model when the first has
 not answered after 12 seconds. The results under "After that change" were measured with it. The
-other figures here are older.
+other figures here are older. That wait is 6 seconds now, and the model order has changed, so these
+numbers are a record of what was measured then, not of what the code does today.
 
 **31 written cases, typed text** (`eval/cases.json`, one full run, commit `befeb35`, default
 model order; a 32nd case, for dates in summaries, was added later). The amounts and dates fed to the Judge came from a stand-in used only by the eval,
