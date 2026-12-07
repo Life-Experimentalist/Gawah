@@ -97,6 +97,12 @@ html[data-theme='kumo'] body {
   overflow-x: clip;
 }
 
+html {
+  /* Page width and side padding; the size tiers at the end of the file change them. */
+  --measure: 68rem;
+  --gutter: 1rem;
+}
+
 html,
 body {
   /* No rubber-band pull of the whole page, and no sideways drift. */
@@ -116,9 +122,9 @@ body {
 
 .cover-in {
   box-sizing: border-box;
-  max-width: 68rem;
+  max-width: var(--measure);
   margin: 0 auto;
-  padding: 0.7rem 1rem;
+  padding: 0.7rem var(--gutter);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -185,9 +191,9 @@ body {
 /* The honest label when no model is connected: always there, never loud. */
 .stand-in {
   box-sizing: border-box;
-  max-width: 68rem;
+  max-width: var(--measure);
   margin: 0 auto;
-  padding: 0 1rem 0.6rem;
+  padding: 0 var(--gutter) 0.6rem;
   display: flex;
   align-items: flex-start;
   gap: 0.4rem;
@@ -206,9 +212,9 @@ body {
 
 .track {
   box-sizing: border-box;
-  max-width: 68rem;
+  max-width: var(--measure);
   margin: 0 auto;
-  padding: 0.15rem 1rem 0.85rem;
+  padding: 0.15rem var(--gutter) 0.85rem;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.35rem;
@@ -255,9 +261,9 @@ body {
   box-sizing: border-box;
   flex: 1;
   width: 100%;
-  max-width: 68rem;
+  max-width: var(--measure);
   margin: 0 auto;
-  padding: 1.25rem 1rem calc(2rem + env(safe-area-inset-bottom));
+  padding: 1.25rem var(--gutter) calc(2rem + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -280,7 +286,7 @@ body {
 
 @media (min-width: 60rem) {
   .page {
-    padding: 2.25rem 1.5rem 3rem;
+    padding: 2.25rem var(--gutter) 3rem;
   }
 
   .page.two {
@@ -297,10 +303,10 @@ body {
 
 .foot {
   box-sizing: border-box;
-  max-width: 68rem;
+  max-width: var(--measure);
   width: 100%;
   margin: 0 auto;
-  padding: 0 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  padding: 0 var(--gutter) calc(1.5rem + env(safe-area-inset-bottom));
   color: var(--pencil);
   font-size: 0.85rem;
 }
@@ -2126,5 +2132,199 @@ a.invite-link {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
+  }
+}
+
+/* Screen sizes.
+   Phone is the base. Then: small cover screens, tablets, laptops, wide monitors,
+   landscape phones, and screens split by a hinge (Surface Duo, Galaxy Fold style). */
+
+/* Foldable cover screens and other very narrow widths (under 22.5rem). */
+@media (max-width: 22.5rem) {
+  html {
+    --gutter: 0.75rem;
+  }
+
+  .wordmark {
+    height: 2rem;
+  }
+
+  .who span:last-child {
+    max-width: 5rem;
+  }
+
+  .track {
+    gap: 0.25rem;
+  }
+
+  .track li {
+    font-size: 0.7rem;
+  }
+
+  .app .main-action {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 18.5rem) {
+  .who span:last-child {
+    display: none;
+  }
+}
+
+/* Tablets and unfolded foldables in portrait (40rem to 60rem): a centred, narrower page. */
+@media (min-width: 40rem) and (max-width: 59.99rem) {
+  html {
+    --measure: 46rem;
+    --gutter: 1.5rem;
+  }
+
+  .page {
+    padding-top: 1.75rem;
+    gap: 1.75rem;
+  }
+
+  .track li {
+    font-size: 0.85rem;
+  }
+
+  .home {
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+
+  .home .start {
+    position: sticky;
+    top: 1.5rem;
+  }
+
+  .captions {
+    height: min(24svh, 14rem);
+  }
+
+  .captions p {
+    font-size: 1.1rem;
+  }
+}
+
+/* Laptops: the two column page starts at 60rem (above). Wide monitors get more room. */
+@media (min-width: 90rem) {
+  html {
+    --measure: 76rem;
+    --gutter: 2rem;
+  }
+
+  .page.two {
+    grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
+    column-gap: 4rem;
+  }
+
+  .home {
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    column-gap: 4rem;
+  }
+}
+
+/* Short screens: a phone held sideways, or a small laptop window. The dock and cover give back height. */
+@media (max-height: 32rem) {
+  .cover-in {
+    min-height: 3rem;
+    padding-block: 0.4rem;
+  }
+
+  .wordmark {
+    height: 2rem;
+  }
+
+  .track {
+    padding-bottom: 0.55rem;
+  }
+
+  .page {
+    padding-top: 0.9rem;
+  }
+
+  .dock-in {
+    padding-block: 0.4rem;
+    gap: 0.35rem;
+  }
+
+  .captions {
+    height: max(4.5rem, 24svh);
+  }
+
+  .captions p {
+    font-size: 0.9rem;
+    padding-block: 0.3rem;
+  }
+}
+
+/* Side by side screens with a hinge between them (viewport segments).
+   Each column lives in its own screen, and nothing important sits under the hinge. */
+@media (horizontal-viewport-segments: 2) {
+  html {
+    --measure: none;
+    --gutter: 1rem;
+    --hinge: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+  }
+
+  .page,
+  .foot {
+    width: 100%;
+  }
+
+  .page.two,
+  .home {
+    padding-inline: 0;
+    grid-template-columns: env(viewport-segment-width 0 0) env(viewport-segment-width 1 0);
+    column-gap: var(--hinge);
+    justify-content: start;
+  }
+
+  .page.two > *,
+  .home > * {
+    box-sizing: border-box;
+    padding-inline: var(--gutter);
+  }
+
+  .page.two .side {
+    position: sticky;
+    top: 1.5rem;
+  }
+
+  .track {
+    grid-template-columns: 1fr 1fr var(--hinge) 1fr 1fr;
+  }
+
+  .track li:nth-child(3) {
+    grid-column: 4;
+  }
+
+  .track li:nth-child(4) {
+    grid-column: 5;
+  }
+
+  .dock-in {
+    margin: 0;
+    max-width: none;
+    width: env(viewport-segment-width 0 0);
+  }
+}
+
+/* Stacked screens (one above the other): the dock takes the lower screen, the page the upper. */
+@media (vertical-viewport-segments: 2) {
+  .dock {
+    top: env(viewport-segment-top 0 1);
+  }
+
+  .dock-in {
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .captions {
+    height: auto;
+    flex: 1;
+    min-height: 0;
   }
 }

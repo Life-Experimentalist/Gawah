@@ -144,6 +144,22 @@ estimated from the measured tokens. Nothing on screen is a target or a made-up n
 - The printed record (`RecordSheet`) is the browser's Save as PDF, so Hindi and Telugu render with the
   phone's own fonts. It is styled by the print block at the end of `app.css`.
 
+## Screen sizes
+
+The phone layout is the base. `src/styles/app.css` ends with the size tiers, which only change two
+variables (`--measure`, the page width, and `--gutter`, the side padding) plus a few columns:
+
+- under 22.5rem (foldable cover screens): tighter padding and cover.
+- 40rem to 60rem (tablets, unfolded foldables in portrait): a centred 46rem page, two columns on Home.
+- 60rem and up (laptops): two column deal page. 90rem and up: wider page.
+- under 32rem tall (phone held sideways): shorter cover, dock and captions.
+- two screens side by side (`horizontal-viewport-segments: 2`): columns take one screen each, the
+  step track skips the hinge, the voice dock sits in the first screen.
+- two screens stacked (`vertical-viewport-segments: 2`): the dock takes the lower screen.
+
+Checked in Chromium with emulated viewports and its display feature emulation (nothing sits under
+the hinge). Not yet checked on real foldables, tablets or a real phone dock.
+
 ## Status
 
 See `README.md` for what has been run against real Google services and what has only been
