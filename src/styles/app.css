@@ -87,9 +87,21 @@ html[data-theme='kumo'] body {
 }
 
 .app {
-  min-height: 100dvh;
+  /* svh does not change as a phone's address bar slides away, so the page does not resize under a thumb. */
+  min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
+  /* Room for the voice dock, which floats over the bottom edge. Set by the dock itself. */
+  padding-bottom: var(--dock-h, 0px);
+  overflow-x: clip;
+}
+
+html,
+body {
+  /* No rubber-band pull of the whole page, and no sideways drift. */
+  overscroll-behavior-y: none;
+  overflow-x: clip;
 }
 
 /* The cover: wordmark, who is using the phone, and the step track on a deal. */
@@ -1473,10 +1485,14 @@ a.invite-link {
 /* Voice: a dock along the bottom edge, the mic where the thumb rests. */
 
 .dock {
-  position: sticky;
+  position: fixed;
+  right: 0;
   bottom: 0;
+  left: 0;
   z-index: 3;
-  margin-top: auto;
+  /* The mic ring grows past the dock edge; it must not widen the page. */
+  overflow-x: clip;
+  contain: layout;
   background: var(--paper);
   border-radius: 1.25rem 1.25rem 0 0;
   box-shadow: 0 -1px 0 var(--rule), 0 -16px 32px -20px rgba(28, 25, 23, 0.35);
@@ -1495,8 +1511,9 @@ a.invite-link {
 
 .captions {
   /* A fixed height from the first moment of the call, so new words never push the dock taller. */
-  height: min(28dvh, 14rem);
+  height: min(28svh, 14rem);
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -1532,7 +1549,7 @@ a.invite-link {
   }
 
   .captions {
-    height: 16dvh;
+    height: 16svh;
   }
 
   .captions p {
@@ -1605,6 +1622,7 @@ a.invite-link {
   pointer-events: none;
   transform: scale(calc(1.12 + var(--level) * 0.3));
   transition: transform 0.18s ease-out;
+  will-change: transform;
 }
 
 .mic[data-state='speaking'],
@@ -1718,6 +1736,11 @@ a.invite-link {
   display: none;
 }
 
+@page {
+  size: A4;
+  margin: 14mm 14mm 18mm;
+}
+
 @media print {
   body > :not(.record-sheet) {
     display: none !important;
@@ -1729,27 +1752,285 @@ a.invite-link {
   }
 
   .record-sheet {
+    --sheet-ink: #1c1917;
+    --sheet-accent: #6d28d9;
+    --sheet-soft: #f5f3ff;
+    --sheet-line: #ddd6fe;
     display: block;
-    color: #000;
-    font-size: 11pt;
+    position: relative;
+    color: var(--sheet-ink);
+    font-size: 10.5pt;
     line-height: 1.5;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .record-sheet .sheet-watermark {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    z-index: -1;
+    color: var(--sheet-accent);
+    opacity: 0.05;
+    pointer-events: none;
+  }
+
+  .record-sheet .sheet-watermark .wordmark {
+    width: 120mm;
+    height: auto;
+    transform: rotate(-24deg);
+  }
+
+  .record-sheet .sheet-foot {
+    position: fixed;
+    right: 0;
+    bottom: -12mm;
+    left: 0;
+    padding-top: 2mm;
+    border-top: 1px solid var(--sheet-line);
+    font-size: 8pt;
+    color: #57534e;
+    text-align: center;
+  }
+
+  .record-sheet .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8mm;
+    padding: 6mm 8mm;
+    border-radius: 3mm;
+    background: #1c1917;
+    color: #fff;
+    break-inside: avoid;
+  }
+
+  .record-sheet .sheet-brand {
+    display: grid;
+    gap: 2mm;
+  }
+
+  .record-sheet .sheet-brand .wordmark {
+    width: 42mm;
+    height: auto;
+    color: #fff;
+  }
+
+  .record-sheet .sheet-brand span {
+    font-size: 8.5pt;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #c4b5fd;
+  }
+
+  .record-sheet .sheet-seal {
+    width: 26mm;
+    height: 26mm;
+    flex: none;
+    color: #c4b5fd;
+  }
+
+  .record-sheet .sheet-disclaimer {
+    margin: 3mm 0 0;
+    padding: 2mm 3mm;
+    border-left: 1.2mm solid var(--sheet-accent);
+    background: var(--sheet-soft);
+    font-size: 8.5pt;
+    color: #44403c;
+  }
+
+  .record-sheet .sheet-title {
+    margin-top: 6mm;
   }
 
   .record-sheet h1 {
-    font-size: 20pt;
-    margin: 0 0 0.3rem;
+    font-size: 21pt;
+    line-height: 1.2;
+    margin: 0 0 0.2rem;
   }
 
   .record-sheet h2 {
-    font-size: 14pt;
-    margin: 1.2rem 0 0.4rem;
-    border-bottom: 1px solid #000;
+    display: flex;
+    align-items: center;
+    gap: 2.5mm;
+    font-size: 13pt;
+    margin: 7mm 0 2.5mm;
+    padding-bottom: 1.5mm;
+    border-bottom: 0.4mm solid var(--sheet-accent);
     break-after: avoid;
   }
 
+  .record-sheet .sheet-no {
+    display: inline-grid;
+    place-items: center;
+    width: 6.5mm;
+    height: 6.5mm;
+    border-radius: 50%;
+    background: var(--sheet-accent);
+    color: #fff;
+    font-size: 9pt;
+    font-weight: 700;
+  }
+
   .record-sheet h3 {
-    font-size: 11pt;
-    margin: 0.7rem 0 0.2rem;
+    font-size: 9pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sheet-accent);
+    margin: 3.5mm 0 1.5mm;
+    break-after: avoid;
+  }
+
+  .record-sheet .sheet-parties {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm;
+    margin-top: 5mm;
+  }
+
+  .record-sheet .sheet-party {
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+    padding: 3mm 4mm;
+    border: 0.3mm solid var(--sheet-line);
+    border-radius: 3mm;
+    background: var(--sheet-soft);
+    break-inside: avoid;
+  }
+
+  .record-sheet .sheet-party strong,
+  .record-sheet .sheet-party small {
+    display: block;
+  }
+
+  .record-sheet .sheet-party small {
+    font-size: 8.5pt;
+    color: #57534e;
+  }
+
+  .record-sheet .sheet-initial {
+    display: inline-grid;
+    place-items: center;
+    width: 10mm;
+    height: 10mm;
+    flex: none;
+    border-radius: 50%;
+    background: var(--sheet-accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13pt;
+  }
+
+  .record-sheet ul,
+  .record-sheet ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .record-sheet .sheet-cards li {
+    display: flex;
+    align-items: baseline;
+    gap: 3mm;
+    margin-bottom: 1.8mm;
+    padding: 2mm 3mm;
+    border: 0.3mm solid var(--sheet-line);
+    border-radius: 2mm;
+  }
+
+  .record-sheet .sheet-amount {
+    flex: none;
+    min-width: 22mm;
+    font-weight: 700;
+    color: var(--sheet-accent);
+  }
+
+  .record-sheet .sheet-summary {
+    margin-top: 3mm;
+    padding: 2.5mm 3.5mm;
+    border-radius: 2mm;
+    background: var(--sheet-soft);
+    break-inside: avoid;
+  }
+
+  .record-sheet .sheet-summary h3 {
+    margin-top: 0;
+  }
+
+  .record-sheet .sheet-summary li {
+    margin-bottom: 1mm;
+    padding-left: 4mm;
+    position: relative;
+  }
+
+  .record-sheet .sheet-summary li::before {
+    content: '';
+    position: absolute;
+    left: 0.5mm;
+    top: 2.2mm;
+    width: 1.6mm;
+    height: 1.6mm;
+    border-radius: 50%;
+    background: var(--sheet-accent);
+  }
+
+  .record-sheet .sheet-attest {
+    margin-bottom: 2.5mm;
+    padding: 2.5mm 3.5mm;
+    border: 0.3mm solid var(--sheet-line);
+    border-left: 1.2mm solid var(--sheet-accent);
+    border-radius: 2mm;
+    break-inside: avoid;
+  }
+
+  .record-sheet .sheet-attest p {
+    margin: 0;
+  }
+
+  .record-sheet .sheet-attest-head {
+    display: flex;
+    align-items: center;
+    gap: 2mm;
+    margin-bottom: 1mm !important;
+  }
+
+  .record-sheet .sheet-tick {
+    display: inline-grid;
+    place-items: center;
+    width: 4.5mm;
+    height: 4.5mm;
+    border-radius: 50%;
+    background: var(--sheet-accent);
+    color: #fff;
+    font-size: 8pt;
+  }
+
+  .record-sheet .sheet-said li {
+    display: grid;
+    gap: 0.5mm;
+    max-width: 82%;
+    margin: 0 0 2.2mm;
+    padding: 2mm 3mm;
+    border-radius: 3mm 3mm 3mm 0.8mm;
+    background: #f5f5f4;
+    break-inside: avoid;
+  }
+
+  .record-sheet .sheet-said li.right {
+    margin-left: auto;
+    border-radius: 3mm 3mm 0.8mm 3mm;
+    background: var(--sheet-soft);
+  }
+
+  .record-sheet .sheet-who {
+    font-size: 8pt;
+    color: #57534e;
+  }
+
+  .record-sheet q {
+    quotes: none;
   }
 
   .record-sheet table {
@@ -1759,13 +2040,16 @@ a.invite-link {
 
   .record-sheet th {
     width: 30%;
-    padding: 0.2rem 0.5rem 0.2rem 0;
+    padding: 1.2mm 3mm 1.2mm 0;
+    border-bottom: 0.2mm solid var(--sheet-line);
     text-align: left;
     vertical-align: top;
+    font-weight: 600;
   }
 
   .record-sheet td {
-    padding: 0.2rem 0;
+    padding: 1.2mm 0;
+    border-bottom: 0.2mm solid var(--sheet-line);
     overflow-wrap: anywhere;
   }
 
@@ -1776,12 +2060,71 @@ a.invite-link {
   }
 
   .record-sheet .sheet-meta {
-    font-size: 9.5pt;
-    color: #333;
+    margin: 1mm 0 0;
+    font-size: 8.5pt;
+    color: #57534e;
   }
 
   .record-sheet .sheet-hash {
     font-family: ui-monospace, Consolas, monospace;
-    font-size: 9.5pt;
+    font-size: 8.5pt;
+    word-break: break-all;
+  }
+
+  .record-sheet p.sheet-hash {
+    padding: 2mm 3mm;
+    border-radius: 2mm;
+    background: #f5f5f4;
+  }
+}
+
+/* Installed-app notices: offline, and a new version ready. */
+.pwa-bar {
+  position: fixed;
+  top: calc(0.5rem + env(safe-area-inset-top));
+  right: 0.75rem;
+  left: 0.75rem;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+
+.pwa-note {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 28rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.9rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px -8px rgba(28, 25, 23, 0.6);
+}
+
+/* The install button and the iPhone hint on Home. */
+.install {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+
+.install p {
+  color: var(--pencil);
+  font-size: 0.95rem;
+}
+
+/* Standalone: the app owns the whole screen, so keep taps from selecting text or opening the callout. */
+@media (display-mode: standalone) {
+  .app button,
+  .app .entry {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 }

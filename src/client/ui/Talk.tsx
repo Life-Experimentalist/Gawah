@@ -3,7 +3,7 @@
 import { Button } from '@cloudflare/kumo/components/button';
 import { Input } from '@cloudflare/kumo/components/input';
 import { Microphone, Stop } from '@phosphor-icons/react';
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Strings } from '../strings.ts';
 import { Elapsed } from './Elapsed.tsx';
 import { Note } from './Shell.tsx';
@@ -12,6 +12,32 @@ import type { Voice } from './useVoice.ts';
 export function Talk({ voice, canStart, t }: { voice: Voice; canStart: boolean; t: Strings }) {
   const [text, setText] = useState('');
   const captions = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLElement>(null);
+  const mic = useRef<HTMLButtonElement>(null);
+
+  // The dock floats over the page, so the page keeps room for it. Its height is told to the page
+  // here, and a dock that grows never pushes what the person is reading.
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const element = dock.current;
+    if (!element) return;
+    const measure = () => root.setProperty('--dock-h', `${element.offsetHeight}px`);
+    measure();
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(element);
+    return () => {
+      watcher.disconnect();
+      root.removeProperty('--dock-h');
+    };
+  }, []);
+
+  // The voice level goes straight to the mic, not through the page.
+  useEffect(() => {
+    voice.levelSink.current = (level) => mic.current?.style.setProperty('--level', String(level));
+    return () => {
+      voice.levelSink.current = null;
+    };
+  }, [voice.levelSink]);
 
   // The box is short on a phone, so keep the newest words in view.
   useEffect(() => {
@@ -26,7 +52,7 @@ export function Talk({ voice, canStart, t }: { voice: Voice; canStart: boolean; 
   }
 
   return (
-    <section className="dock" aria-label={t.talk}>
+    <section className="dock" aria-label={t.talk} ref={dock}>
       <div className="dock-in">
         {voice.live || voice.captions.length ? (
           <div className="captions" aria-live="polite" ref={captions}>
@@ -44,8 +70,8 @@ export function Talk({ voice, canStart, t }: { voice: Voice; canStart: boolean; 
             <button
               type="button"
               className="mic"
+              ref={mic}
               data-state={voice.state}
-              style={{ '--level': voice.level } as CSSProperties}
               aria-label={voice.live ? t.stopTalk : t.talk}
               onClick={() => (voice.live ? voice.stop() : voice.start())}
             >

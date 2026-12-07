@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /d/
+Disallow: /join/
+Disallow: /mcp
+Disallow: /health
+
+Sitemap: https://gawah.vkrishna04.me/sitemap.xml

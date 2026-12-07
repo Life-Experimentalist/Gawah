@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c1917">
+  <meta name="robots" content="noindex">
+  <title>Offline | Gawah</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1c1917; color: #fff; font-family: system-ui, sans-serif; }
+    main { min-height: 100svh; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 1rem;
+      padding: calc(2rem + env(safe-area-inset-top)) 1.5rem calc(2rem + env(safe-area-inset-bottom)); text-align: center; }
+    img { width: 5rem; height: 5rem; border-radius: 1.25rem; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    p { margin: 0; max-width: 24rem; line-height: 1.5; color: #d6d3d1; }
+    button { margin-top: 0.5rem; min-height: 3rem; padding: 0 1.5rem; border: 0; border-radius: 0.75rem; background: #6d28d9; color: #fff; font: inherit; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icon-192.png" alt="" width="80" height="80">
+    <h1>You are offline</h1>
+    <p>Gawah listens and records over the internet, so it cannot open a deal without a connection. Your deals are safe on the server. Connect and try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>

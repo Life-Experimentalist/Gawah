@@ -130,6 +130,20 @@ estimated from the measured tokens. Nothing on screen is a target or a made-up n
   only checks a draft.
 - Gemini keys stay on the server. The phone gets a one-use Live token.
 
+## Installable app, search and print
+
+- The site is an installable web app: `public/manifest.webmanifest`, icons (any and maskable), and
+  `public/sw.js`. The service worker caches only the app's own built files and icons. It never
+  caches `/api`, `/mcp`, `/health`, `/d/` or `/join/`, and page navigations always go to the
+  network, with `public/offline.html` shown when there is none. A new version is applied only when
+  the person taps Reload. It registers in production builds only.
+- Search and link previews: public pages (`/`, `/legal`) carry a canonical address, Open Graph and
+  Twitter tags and JSON-LD (`src/client/site.ts`). Deals and invites are `noindex` and disallowed in
+  `public/robots.txt`. Pages are rendered in the browser, so crawlers rely on these tags and the
+  `noscript` text; none of this has been measured against a search engine.
+- The printed record (`RecordSheet`) is the browser's Save as PDF, so Hindi and Telugu render with the
+  phone's own fonts. It is styled by the print block at the end of `app.css`.
+
 ## Status
 
 See `README.md` for what has been run against real Google services and what has only been
