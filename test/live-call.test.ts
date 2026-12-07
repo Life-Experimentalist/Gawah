@@ -242,7 +242,7 @@ test('a tool call waits until the words and audio before it are stored', async (
   w.socket.say(heard('Komal ko atharah hazaar ka maal'));
   w.socket.say(toolCall('c1', 'save_draft', { deal_id: 'someone_else', reply: { via: 'tap' }, terms: { title: 't' } }));
   await w.advance(100);
-  assert.deepEqual(w.log, []);
+  assert.deepEqual(w.log, ['upload']);
   assert.equal(w.seen.states.at(-1), 'checking');
   await w.advance(1000);
   assert.deepEqual(w.log, ['upload', 'add_statement', 'save_draft']);
@@ -293,6 +293,31 @@ test('a turn with no output from the agent is stored too, and noise is not', asy
   w.socket.say(done);
   await w.advance(1000);
   assert.deepEqual(w.log, ['upload', 'add_statement']);
+});
+
+test('a turn with no transcript uploads audio while holding the tool call for about 1.5 seconds', async () => {
+  const w = await connected();
+  w.speak();
+  w.socket.say(toolCall('c1', 'get_deal'));
+  await w.advance(100);
+  assert.deepEqual(w.log, ['upload'], 'audio upload starts while transcript is still settling');
+  await w.advance(1300);
+  assert.deepEqual(w.log, ['upload'], 'the tool still waits for the transcript window');
+  await w.advance(300);
+  assert.deepEqual(w.log, ['upload', 'get_deal']);
+});
+
+test('a steady stream of transcript cannot hold a tool call back for more than 3 seconds', async () => {
+  const w = await connected();
+  w.speak();
+  w.socket.say(toolCall('c1', 'get_deal'));
+  for (let at = 0; at < 2900; at += 200) {
+    w.socket.say(heard('aur '));
+    await w.advance(200);
+  }
+  await w.advance(300);
+  assert.deepEqual(w.log.at(-1), 'get_deal');
+  assert.ok(named(w.calls, 'add_statement')[0]!.text.startsWith('aur'));
 });
 
 test('speech that got no transcript still goes up as audio before a tool call', async () => {

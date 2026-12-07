@@ -16,12 +16,13 @@ import { toGeminiSchema } from './schema.ts';
 
 /**
  * A stable Flash model that takes audio and structured output. It had been generally available for
- * about three months when this was chosen (December 2026): older than the Gemini 4 ids, and it
- * thinks at "medium" by default, where the Flash-Lite models default to "minimal".
+ * about three months when this was chosen (December 2026): older than the Gemini 4 ids. Every
+ * built-in task runs it at thinking level "low" (see the task definitions below).
  */
 export const DEFAULT_JUDGE_MODEL = 'gemini-3.8-flash';
-/** Tried in order when the default model is overloaded or silent. Not used when a model is named. */
-export const FALLBACK_JUDGE_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash'];
+/** Tried when the default model is overloaded or silent. Not used when a model is named. Retired
+ * ids (such as gemini-3.6-flash) must not be listed here: they only waste a hedge cycle. */
+export const FALLBACK_JUDGE_MODELS = ['gemini-3.5-flash'];
 
 export interface GeminiAiOptions {
   /** Gemini API keys (backend "developer"). The next one is used when a key answers 429 or 503. */
@@ -38,8 +39,8 @@ export interface GeminiAiOptions {
   /** How long a model is waited for alone before the next one is asked as well. */
   hedgeAfterMs?: number;
   /**
-   * How long the model reasons before answering, for every task. Unset leaves each task its own:
-   * the Writer and the yes/no check think at "low", the draft Judge at the model's default.
+   * How long the model reasons before answering, for every task. Every built-in task uses "low"
+   * unless this option overrides it.
    */
   thinkingLevel?: 'low' | 'medium' | 'high';
   fetch?: typeof fetch;
@@ -164,7 +165,7 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
   const location = options.location ?? 'global';
   const keys = (options.keys ?? []).filter(Boolean);
   const timeoutMs = options.timeoutMs ?? 75_000;
-  const hedgeAfterMs = options.hedgeAfterMs ?? 12_000;
+  const hedgeAfterMs = options.hedgeAfterMs ?? 6_000;
   const send = options.fetch ?? fetch;
   if (backend === 'developer' && !keys.length) throw new Error('createGeminiAi needs at least one API key');
   if (backend === 'vertex' && !(options.project && options.getAccessToken)) {
@@ -313,6 +314,7 @@ export function createGeminiAi(options: GeminiAiOptions): Ai {
         system: JUDGE_DRAFT_SYSTEM,
         schema: DRAFT_SCHEMA,
         temperature: 0,
+        thinking: 'low',
         parts: [
           caseData({
             today: input.today,
