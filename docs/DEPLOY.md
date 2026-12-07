@@ -29,7 +29,7 @@ ones pinned in `package.json`.
 | App | TanStack Start and Router, React 19, Vite 8, Nitro. Built with `npm run build`, started with `node .output/server/index.mjs` |
 | Interface | Kumo UI (`@cloudflare/kumo`), Phosphor Icons, Anek fonts bundled in the app |
 | Voice agent | Gemini Live. With an API key (`gemini-4-live`), the browser connects directly with a short-lived token. With `GEMINI_BACKEND=vertex` (`gemini-3.8-live`), the browser connects to `/api/live/relay` with a two-minute signed ticket, and the server holds the Vertex socket. That needs `LIVE_RELAY_SECRET` (secret `gawah-live-relay-secret`) and `roles/aiplatform.user` on the runtime service account |
-| Judge and Writer | `gemini-3.8-flash`, with `gemini-3.6-flash` and `gemini-3.5-flash` behind it. Gemini Enterprise Agent Platform (Vertex) as deployed, or an API key |
+| Judge and Writer | `gemini-3.8-flash`, with `gemini-3.6-flash` and `gemini-3.5-flash` behind it. API key, or Gemini Enterprise Agent Platform with `AGENT_PLATFORM=1` |
 | Hosting | Cloud Run, 0 to 2 instances, built from the `Dockerfile` by Cloud Build |
 | Data | Firestore (Native mode, `(default)` database) and a private Cloud Storage bucket for audio |
 | Secrets | Secret Manager: `gawah-gemini-keys` and `gawah-access-code` |
@@ -197,15 +197,11 @@ done
 
 The service can create and read audio objects. It has no role that deletes them.
 
-The deploy workflow runs Gemini on Gemini Enterprise Agent Platform (formerly Vertex AI), billed to
-the project. One-time setup: enable `aiplatform.googleapis.com`, grant the runtime service account
-`roles/aiplatform.user`, and create the secret `gawah-live-relay-secret` (`openssl rand -hex 32`)
-with `roles/secretmanager.secretAccessor` for the same account. The workflow sets
-`GEMINI_BACKEND=vertex` and `GEMINI_LIVE_MODEL=gemini-3.8-live`. To go back to API keys, set
-`GEMINI_BACKEND=developer` and `GEMINI_API_KEY` by hand. Leave `GOOGLE_CLOUD_LOCATION` unset (it means `global`): Gemini 3.8
+To run the Judge and Writer on Gemini Enterprise Agent Platform (formerly Vertex AI) instead of
+an API key, enable `aiplatform.googleapis.com`, grant `roles/aiplatform.user` and set
+`GEMINI_BACKEND=vertex`. Leave `GOOGLE_CLOUD_LOCATION` unset (it means `global`): Gemini 3.8
 Flash is listed for `global`, `us` and `eu`, not `asia-south1`, whatever region Cloud Run is in.
-The backups are the same as with a key: 3.6 Flash, then 3.5 Flash. A model the project may not call
-(403 or 404, as new projects get for 3.6 Flash) hands over to the next, like an overloaded one.
+The fallback there is 3.5 Flash, because new projects are refused 3.6 Flash.
 
 ## 5. Let Cloud Run build from source
 

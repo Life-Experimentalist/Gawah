@@ -38,7 +38,7 @@ jobs:
       # "update" keeps settings added by hand, such as the MCP ones. Who may call the service is
       # also left as it is. Gemini runs on Vertex AI in the GCP project (no API keys, no free-tier
       # cap). The runtime service account needs roles/aiplatform.user, and the secret
-      # gawah-live-relay-secret signs the voice relay tickets (docs/DEPLOY.md, section 4).
+      # gawah-live-relay-secret signs the voice relay tickets.
       - run: |
           gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION" \
             --service-account "$RUNTIME_SA" --min-instances 0 --max-instances 2 \
