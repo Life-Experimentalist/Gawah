@@ -10,6 +10,7 @@ import { rupees } from '../format.ts';
 import { strings, type Strings } from '../strings.ts';
 import { runTour } from '../tour.ts';
 import type { DealStatus, DealView, PersonRef } from '../../core/types.ts';
+import { CopyButton } from './CopyButton.tsx';
 import { Note, Shell } from './Shell.tsx';
 import { usePoll } from './usePoll.ts';
 
@@ -145,6 +146,7 @@ export function Home({ session, onForget }: { session: Session; onForget(): void
             <div className="your-code">
               <small>{t.yourCode}</small>
               <code>{session.code}</code>
+              <CopyButton text={session.code} label={t.copyCode} done={t.copied} />
               <p>{t.yourCodeHelp}</p>
             </div>
           ) : null}

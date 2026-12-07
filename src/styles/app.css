@@ -1143,6 +1143,26 @@ html[data-theme='kumo'] body {
   border: 2px dashed var(--accent);
 }
 
+.invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.invite-side {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+a.invite-link {
+  text-decoration: underline;
+}
+
 .invite-link {
   padding: 0.65rem 0.8rem;
   border-radius: 0.6rem;
@@ -1692,3 +1712,76 @@ html[data-theme='kumo'] body {
 .your-code p { margin: 0; opacity: .75; font-size: .9rem; }
 
 .invite-qr { display: block; margin: 0 auto; border-radius: 12px; background: #fff; }
+
+/* The record as a printed page: hidden on screen, the only thing printed. */
+.record-sheet {
+  display: none;
+}
+
+@media print {
+  body > :not(.record-sheet) {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .record-sheet {
+    display: block;
+    color: #000;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  .record-sheet h1 {
+    font-size: 20pt;
+    margin: 0 0 0.3rem;
+  }
+
+  .record-sheet h2 {
+    font-size: 14pt;
+    margin: 1.2rem 0 0.4rem;
+    border-bottom: 1px solid #000;
+    break-after: avoid;
+  }
+
+  .record-sheet h3 {
+    font-size: 11pt;
+    margin: 0.7rem 0 0.2rem;
+  }
+
+  .record-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .record-sheet th {
+    width: 30%;
+    padding: 0.2rem 0.5rem 0.2rem 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .record-sheet td {
+    padding: 0.2rem 0;
+    overflow-wrap: anywhere;
+  }
+
+  .record-sheet li,
+  .record-sheet p {
+    break-inside: avoid;
+    overflow-wrap: anywhere;
+  }
+
+  .record-sheet .sheet-meta {
+    font-size: 9.5pt;
+    color: #333;
+  }
+
+  .record-sheet .sheet-hash {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 9.5pt;
+  }
+}

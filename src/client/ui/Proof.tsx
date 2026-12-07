@@ -4,12 +4,13 @@
 import { Button } from '@cloudflare/kumo/components/button';
 import { Collapsible } from '@cloudflare/kumo/components/collapsible';
 import { Loader } from '@cloudflare/kumo/components/loader';
-import { CaretRight, DownloadSimple, Keyboard, LinkBreak, Play, SealCheck, ShieldCheck, Stop } from '@phosphor-icons/react';
+import { CaretRight, DownloadSimple, FilePdf, Keyboard, LinkBreak, Play, SealCheck, ShieldCheck, Stop } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api.ts';
 import { timeText, usageOf } from '../format.ts';
 import type { Strings } from '../strings.ts';
 import type { ActivityEntry, DealView, SealedRecord } from '../../core/types.ts';
+import { RecordSheet } from './RecordSheet.tsx';
 import { Note } from './Shell.tsx';
 import { nameOf } from './Slip.tsx';
 
@@ -46,7 +47,9 @@ export function Record({ deal, t }: { deal: DealView; t: Strings }) {
             {/* Groups of eight are easier to read aloud and compare. */}
             <p className="hash">{found.record.hash.match(/.{1,8}/g)?.join(' ')}</p>
           </div>
+          <Button variant="primary" size="lg" className="wide" icon={<FilePdf size={20} weight="bold" />} onClick={() => window.print()}>{t.savePdf}</Button>
           <Button variant="secondary" size="lg" className="wide" icon={<DownloadSimple size={20} weight="bold" />} onClick={download}>{t.download}</Button>
+          <RecordSheet record={found.record} chain={found.chain} />
         </>
       )}
     </section>

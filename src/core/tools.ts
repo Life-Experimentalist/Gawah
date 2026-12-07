@@ -33,7 +33,7 @@ export const TERMS_SCHEMA: JsonSchema = {
   description: 'The deal exactly as said. Never add a term nobody said.',
   properties: {
     title: str('A short title'),
-    kind: str('What sort of deal it is, for example "goods on credit", "loan", "work", "favour", "land sale"'),
+    kind: str('What sort of deal it is, for example "goods on credit", "loan", "work", "favour", "land sale", "plan", "promise", "statement"'),
     payments: {
       type: 'array',
       description: 'Money to be paid. Empty for a deal with no money.',

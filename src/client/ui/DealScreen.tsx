@@ -17,6 +17,7 @@ import { briefBlocks } from '../format.ts';
 import { LANGUAGES, strings, type Strings } from '../strings.ts';
 import { STEPS, guideFor, offerFor, shareText, stepOf, type Offer, type Shown } from '../view.ts';
 import type { DealView, Issue, Lang, LawyerAdvice, Reply, Terms } from '../../core/types.ts';
+import { CopyButton } from './CopyButton.tsx';
 import { Elapsed } from './Elapsed.tsx';
 import { Record, Said, Work } from './Proof.tsx';
 import { Note, Shell, useConfig } from './Shell.tsx';
@@ -135,8 +136,8 @@ function Lawyer({ deal, lawyer, handle, ack, onAck, needsAck, t }: {
   );
 }
 
-function Invite({ deal, t }: { deal: DealView; t: Strings }) {
-  const [copied, setCopied] = useState(false);
+/** The scan code and the link. `early` is the drafting stage: the other person may join before anything is sent. */
+function Invite({ deal, t, early = false }: { deal: DealView; t: Strings; early?: boolean }) {
   const link = `${location.origin}/join/${deal.inviteCode}`;
   const canShare = typeof navigator.share === 'function';
   const [qr, setQr] = useState('');
@@ -146,12 +147,18 @@ function Invite({ deal, t }: { deal: DealView; t: Strings }) {
   // The button that sent the deal sits at the bottom; the link to share is at the top.
   // A block body: some browsers return a promise from scrollTo, and React would call it as the cleanup.
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+    if (!early) window.scrollTo(0, 0);
+  }, [early]);
   return (
     <section className="invite">
-      <p className="invite-link">{link}</p>
-      {qr ? <img className="invite-qr" src={qr} alt="QR code for the invite link" width={240} height={240} /> : null}
+      {early ? <p className="quiet small">{t.connectNowHelp}</p> : null}
+      <div className="invite-row">
+        {qr ? <img className="invite-qr" src={qr} alt="QR code for the invite link" width={240} height={240} /> : null}
+        <div className="invite-side">
+          <a className="invite-link" href={link} target="_blank" rel="noreferrer" aria-label={t.openLink}>{link}</a>
+          <CopyButton text={link} label={t.copyLink} done={t.copied} variant={canShare ? 'secondary' : 'primary'} />
+        </div>
+      </div>
       {canShare ? (
         <Button
           variant="primary"
@@ -164,15 +171,6 @@ function Invite({ deal, t }: { deal: DealView; t: Strings }) {
           {t.share}
         </Button>
       ) : null}
-      <Button
-        variant={canShare ? 'secondary' : 'primary'}
-        size="lg"
-        className="wide"
-        icon={copied ? <Check size={22} weight="bold" /> : <Copy size={22} weight="bold" />}
-        onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => setCopied(false))}
-      >
-        {copied ? t.copied : t.copyLink}
-      </Button>
     </section>
   );
 }
@@ -413,6 +411,18 @@ export function DealScreen({ id, session }: { id: string; session: Session }) {
 
       {/* Sharing the link is the next step, so it comes before the deal it carries. */}
       {deal.me === 'a' && deal.status === 'sent' && deal.inviteCode && offer.waiting === 'join' ? <Invite deal={deal} t={t} /> : null}
+      {/* Scan first: the other person can join while the deal is still being said, and hears it when it is sent. */}
+      {deal.me === 'a' && deal.status === 'drafting' && deal.inviteCode ? (
+        <Collapsible.Root>
+          <Collapsible.Trigger render={<Button variant="secondary" size="lg" className="wide disclose" />}>
+            <CaretRight className="caret" size={18} weight="bold" aria-hidden />
+            {t.connectNow}
+          </Collapsible.Trigger>
+          <Collapsible.Panel>
+            <Invite deal={deal} t={t} early />
+          </Collapsible.Panel>
+        </Collapsible.Root>
+      ) : null}
 
       {shown ? <Slip deal={deal} shown={shown} t={t} sealing={sealing} /> : null}
       {sealed ? <PassOn deal={deal} t={t} /> : null}
