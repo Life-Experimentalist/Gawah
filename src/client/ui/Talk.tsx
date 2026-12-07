@@ -28,7 +28,7 @@ export function Talk({ voice, canStart, t }: { voice: Voice; canStart: boolean; 
   return (
     <section className="dock" aria-label={t.talk}>
       <div className="dock-in">
-        {voice.captions.length ? (
+        {voice.live || voice.captions.length ? (
           <div className="captions" aria-live="polite" ref={captions}>
             {voice.captions.map((c, i) => <p key={i} className={c.who}>{c.text}</p>)}
           </div>

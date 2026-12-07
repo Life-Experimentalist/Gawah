@@ -18,6 +18,7 @@ interface Options {
 function request(method: string, path: string, options: Options = {}): Request {
   const headers: Record<string, string> = { ...options.headers };
   if (options.token) headers.authorization = `Bearer ${options.token}`;
+  if (options.body !== undefined) headers['content-type'] = 'application/json';
   if (options.type) headers['content-type'] = options.type;
   const body = options.raw ?? (options.body === undefined ? undefined : JSON.stringify(options.body));
   return new Request(`${BASE}${path}`, { method, headers, body: body as BodyInit | undefined });
@@ -203,4 +204,14 @@ test('sign-up and sign-in set an HttpOnly cookie that works as the key, and sign
 
   const out = await post('/api/people/signout');
   assert.match(out.headers.get('set-cookie') ?? '', /^gawah_key=; .*Max-Age=0/);
+});
+
+test('a form post from another site cannot sign anyone in or change a deal', async () => {
+  const app = createApp({});
+  const form = (path: string, headers: Record<string, string>) =>
+    handle(new Request(`http://x${path}`, { method: 'POST', headers, body: '{"name":"Eve","lang":"hi"}' }), app);
+  assert.equal((await form('/api/people', { 'content-type': 'text/plain' })).status, 400);
+  assert.equal((await form('/api/people', { 'content-type': 'application/x-www-form-urlencoded' })).status, 400);
+  assert.equal((await form('/api/people', { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await form('/api/people', { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' })).status, 201);
 });

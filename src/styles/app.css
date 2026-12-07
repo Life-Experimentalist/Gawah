@@ -1474,7 +1474,8 @@ html[data-theme='kumo'] body {
 }
 
 .captions {
-  max-height: 28dvh;
+  /* A fixed height from the first moment of the call, so new words never push the dock taller. */
+  height: min(28dvh, 14rem);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -1511,7 +1512,7 @@ html[data-theme='kumo'] body {
   }
 
   .captions {
-    max-height: 16dvh;
+    height: 16dvh;
   }
 
   .captions p {
@@ -1555,7 +1556,7 @@ html[data-theme='kumo'] body {
   color: #fff;
   box-shadow: 0 6px 16px -6px rgba(28, 25, 23, 0.6), 0 0 0 4px var(--paper), 0 0 0 6px var(--cover);
   cursor: pointer;
-  transition: background-color 0.2s, box-shadow 0.08s linear;
+  transition: background-color 0.2s;
 }
 
 .mic:active {
@@ -1570,7 +1571,20 @@ html[data-theme='kumo'] body {
 .mic[data-state='listening'] {
   background: var(--haldi);
   color: var(--ink);
-  box-shadow: 0 6px 16px -6px rgba(177, 124, 0, 0.6), 0 0 0 4px var(--paper), 0 0 0 calc(6px + var(--level) * 18px) rgba(242, 174, 28, 0.55);
+  box-shadow: 0 6px 16px -6px rgba(177, 124, 0, 0.6), 0 0 0 4px var(--paper), 0 0 0 6px rgba(242, 174, 28, 0.55);
+}
+
+/* The ring grows with the voice. It is a scaled circle, so it never repaints or moves the layout. */
+.mic[data-state='listening']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgba(242, 174, 28, 0.4);
+  pointer-events: none;
+  transform: scale(calc(1.12 + var(--level) * 0.3));
+  transition: transform 0.18s ease-out;
 }
 
 .mic[data-state='speaking'],

@@ -48,9 +48,15 @@ export function Home({ session, onForget }: { session: Session; onForget(): void
   const [busy, setBusy] = useState('');
   const [forgetting, setForgetting] = useState(false);
 
-  const forget = () => {
+  // Signing out clears the cookie on the server, so it only counts once that worked. A key the server
+  // already refuses has no cookie worth keeping, so that path leaves at once.
+  const forget = async (rejected = false) => {
+    try {
+      await api.signOut();
+    } catch (failure) {
+      if (!rejected) return setError((failure as Error).message);
+    }
     writeSession(null);
-    void api.signOut();
     onForget();
   };
 
@@ -60,7 +66,7 @@ export function Home({ session, onForget }: { session: Session; onForget(): void
       setError('');
     } catch (failure) {
       // A key the server no longer knows (a restarted memory store) cannot be used again.
-      if (failure instanceof ApiError && failure.status === 401) forget();
+      if (failure instanceof ApiError && failure.status === 401) void forget(true);
       else setError((failure as Error).message);
     }
   }, 5000);
@@ -142,7 +148,7 @@ export function Home({ session, onForget }: { session: Session; onForget(): void
               <p>{t.yourCodeHelp}</p>
             </div>
           ) : null}
-          <Button variant="ghost" size="lg" className="text-action quiet-link" onClick={() => (forgetting ? forget() : setForgetting(true))}>
+          <Button variant="ghost" size="lg" className="text-action quiet-link" onClick={() => (forgetting ? void forget() : setForgetting(true))}>
             {forgetting ? t.forgetAgain : t.forget}
           </Button>
         </section>

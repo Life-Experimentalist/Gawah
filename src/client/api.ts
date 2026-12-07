@@ -85,7 +85,7 @@ export const api = {
     return { person, token, code: signInCode };
   },
   signIn: (code: string) => post<Session>('/api/people/signin', { code }),
-  signOut: () => post<{ ok: true }>('/api/people/signout').catch(() => undefined),
+  signOut: () => post<{ ok: true }>('/api/people/signout'),
   invite: (code: string) => get<{ from: { name: string; lang: string }; taken: boolean }>(`/api/invites/${encodeURIComponent(code)}`),
   join: async (code: string) => (await post<{ deal: DealView }>(`/api/invites/${encodeURIComponent(code)}/join`)).deal,
   deals: async () => (await get<{ deals: DealView[] }>('/api/deals')).deals,

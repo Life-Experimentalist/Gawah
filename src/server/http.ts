@@ -35,7 +35,14 @@ const text = (value: unknown, name: string): string => {
   return value;
 };
 
+/** A page on another site cannot send application/json without a preflight, so a form post cannot set the cookie. */
+function jsonOnly(request: Request): void {
+  const type = request.headers.get('content-type');
+  if (type && !/^application\/json(;|$)/i.test(type)) throw new Invalid('send JSON');
+}
+
 async function signUp({ app, request }: Call): Promise<Response> {
+  jsonOnly(request);
   const body = await readJson(request);
   const created = await createPerson(app.deps, text(body.name, 'name'), text(body.lang, 'lang'));
   return json(created, 201, { 'set-cookie': keyCookie(created.token, app.config.production) });
@@ -65,6 +72,7 @@ const ROUTES: Route[] = [
   {
     method: 'POST', path: ['people', 'signin'], open: true,
     async run({ app, request }) {
+      jsonOnly(request);
       const found = await signIn(app.deps, text((await readJson(request)).code, 'code'));
       if (!found) return fail(403, 'forbidden', 'That sign-in code is not right');
       return json(found, 200, { 'set-cookie': keyCookie(found.token, app.config.production) });
@@ -157,6 +165,8 @@ export async function handle(request: Request, app: App): Promise<Response> {
   const chosen = found.find((f) => f.route.method === request.method);
   if (!chosen) return fail(405, 'invalid', 'That method is not used here', { allow: found.map((f) => f.route.method).join(', ') });
 
+  // The cookie is SameSite=Lax already. This also refuses a change that a browser says began on another site.
+  if (request.method !== 'GET' && request.headers.get('sec-fetch-site') === 'cross-site') return fail(403, 'forbidden', 'Only the Gawah pages may do that');
   try {
     let me: PersonRef | null = null;
     if (!chosen.route.open) {
