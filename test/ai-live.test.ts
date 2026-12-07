@@ -27,7 +27,7 @@ test('Vertex Live sessions use a signed short-lived relay ticket and qualified m
   assert.equal(session.url, '/api/live/relay');
   assert.equal(
     (session.setup.setup as Record<string, unknown>).model,
-    'projects/test-project/locations/asia-south1/publishers/google/models/gemini-3.8-live',
+    'projects/test-project/locations/asia-south1/publishers/google/models/gemini-live-2.5-flash-native-audio',
   );
   assert.equal(await verifyRelayTicket(session.token, 'test-secret', now.getTime()), true);
   assert.equal(await verifyRelayTicket(session.token, 'wrong-secret', now.getTime()), false);

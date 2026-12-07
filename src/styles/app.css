@@ -1523,6 +1523,8 @@ html[data-theme='kumo'] body {
   display: flex;
   align-items: center;
   gap: 1rem;
+  /* The row keeps its height when the label wraps or the timer appears, so the dock does not jump. */
+  min-height: 5.25rem;
 }
 
 .mic-state {

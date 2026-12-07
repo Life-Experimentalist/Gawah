@@ -179,6 +179,16 @@ test('the setup goes first, then microphone audio once the service is ready', as
   assert.deepEqual(w.seen.states, ['connecting', 'listening']);
 });
 
+test('the mic level is only reported when its step changes, so the page is not redrawn on every frame', async () => {
+  const w = await connected();
+  w.mic(400, 0.2);
+  const steady = w.seen.levels.length;
+  assert.ok(steady >= 1 && steady <= 2, `a steady voice reports its level ${steady} times`);
+  w.mic(400, 0.2);
+  assert.equal(w.seen.levels.length, steady);
+  assert.ok(w.seen.levels.every((level) => level * 8 === Math.round(level * 8)));
+});
+
 test('a 48 kHz microphone is resampled before it is sent', async () => {
   const { audio, socket } = await connected();
   audio.on!.frame(new Float32Array(1920).fill(0.1), 48000);
@@ -688,7 +698,7 @@ test('while a tool call is being worked on the agent is sent silence, so noise c
   await w.advance(100);
   w.mic(40, 0.2);
   assert.ok(lastFrame().every((sample) => sample === 0), 'silence while the call is open');
-  assert.equal(w.seen.levels.at(-1), 0);
+  assert.ok(w.seen.levels.every((level) => level === 0), 'the ring stays flat');
   finish({ ok: true } as ActionResult);
   await w.advance(100);
   w.mic(40, 0.2);
