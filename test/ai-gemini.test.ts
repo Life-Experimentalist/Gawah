@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createGeminiAi, DEFAULT_JUDGE_MODEL, FALLBACK_JUDGE_MODELS, VERTEX_FALLBACK_JUDGE_MODELS } from '../src/ai/gemini.ts';
+import { createGeminiAi, DEFAULT_JUDGE_MODEL, FALLBACK_JUDGE_MODELS } from '../src/ai/gemini.ts';
 import { AiUnavailable } from '../src/core/ports.ts';
 import type { AssessInput, CheckReplyInput } from '../src/core/ports.ts';
 import type { DraftVerdict, ReplyVerdict, Terms } from '../src/core/types.ts';
@@ -137,13 +137,14 @@ test('an overloaded model hands over to the next at once, and the one that answe
   await assert.rejects(gemini(refused.send).assess(assessInput), AiUnavailable);
   assert.equal(refused.calls.length, 1, 'a request the model refuses is not sent to another');
 
-  const cloud = mock({ status: 503, body: {} }, said(draft));
-  await createGeminiAi({ backend: 'vertex', project: 'p', getAccessToken: async () => 'token', fetch: cloud.send }).assess(assessInput);
+  const cloud = mock({ status: 503, body: {} }, { status: 404, body: {} }, said(draft));
+  const onCloud = await createGeminiAi({ backend: 'vertex', project: 'p', getAccessToken: async () => 'token', fetch: cloud.send }).assess(assessInput);
   assert.deepEqual(
     cloud.calls.map((c) => c.url.split('/models/')[1]!.split(':')[0]),
-    [DEFAULT_JUDGE_MODEL, ...VERTEX_FALLBACK_JUDGE_MODELS],
-    'on Agent Platform the chain holds only models a new project may call',
+    [DEFAULT_JUDGE_MODEL, ...FALLBACK_JUDGE_MODELS],
+    'on Agent Platform an overloaded model and one the project may not call both hand over',
   );
+  assert.equal(onCloud.use.model, FALLBACK_JUDGE_MODELS[1]);
 });
 
 test('a server or network error is tried once more, a refused request is not', async () => {
