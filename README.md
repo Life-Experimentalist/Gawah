@@ -5,6 +5,8 @@ both approve it by voice, and a sealed record keeps the voices, the words and th
 
 Gawah is a witness, not a legal contract.
 
+Live: https://gawah.vkrishna04.me/
+
 ## A deal, start to finish
 
 Krishna runs a kirana shop and speaks Hindi. Komal speaks Telugu and takes stock from him on
@@ -221,3 +223,5 @@ logo files in `brand/` are covered by the same licence.
 ## Team
 
 Komal Kumar Adimulam, Krishna GSVV and Teja Chalamalasetty.
+
+More projects: https://vkrishna04.me/projects
