@@ -94,6 +94,14 @@ export function Shell({ t, back, who, band, aside, dock, narrow, children }: {
         <p>{t.notContract}</p>
         {t.unreviewed ? <p>{t.unreviewed}</p> : null}
         <p><Link to="/legal" className="foot-link">{t.legalLink}</Link></p>
+        <p>
+          <a href="https://vkrishna04.me/" className="foot-link">Built by VKrishna04 and team</a> ·{" "}
+          <a href="https://vkrishna04.me/projects" className="foot-link">More projects</a>
+        </p>
+        <p>
+          Also from me:{" "}
+          <a href="https://parley.vkrishna04.me/" className="foot-link">Parley</a>
+        </p>
       </footer>
     </div>
   );
