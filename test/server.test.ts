@@ -18,6 +18,7 @@ interface Options {
 function request(method: string, path: string, options: Options = {}): Request {
   const headers: Record<string, string> = { ...options.headers };
   if (options.token) headers.authorization = `Bearer ${options.token}`;
+  if (options.body !== undefined) headers['content-type'] = 'application/json';
   if (options.type) headers['content-type'] = options.type;
   const body = options.raw ?? (options.body === undefined ? undefined : JSON.stringify(options.body));
   return new Request(`${BASE}${path}`, { method, headers, body: body as BodyInit | undefined });
@@ -165,4 +166,52 @@ test('real adapters are chosen from the environment, and missing settings stop t
   assert.deepEqual([app.config.ai, app.config.store, app.config.gemini.keys], ['gemini', 'google', ['k1', 'k2']]);
   // The stand-in never reads keys, even when they are present.
   assert.deepEqual(createApp({ GEMINI_API_KEYS: 'k1' }).config.gemini.keys, []);
+});
+
+test('the voice can run in its own location, falling back to the shared one', async () => {
+  const base = { AI_PROVIDER: 'gemini', GEMINI_BACKEND: 'vertex', STORE: 'memory', GOOGLE_CLOUD_PROJECT: 'demo', LIVE_RELAY_SECRET: 's' };
+  const deal = {
+    id: 'd_1', createdAt: '2026-12-04T09:00:00.000Z', updatedAt: '2026-12-04T09:00:00.000Z', inviteCode: 'INVITE99',
+    parties: { a: { id: 'p_a', name: 'Krishna', lang: 'hi' }, b: { id: 'p_b', name: 'Komal', lang: 'te' } },
+    status: 'sent', consent: {}, statements: [], clips: [], version: 1, approvals: {}, terms: udhaar, termsHash: 'abc123',
+  } as unknown as Parameters<App['deps']['live']['mint']>[0]['deal'];
+  const model = async (env: Record<string, string>) => {
+    const session = await createApp({ ...base, ...env }).deps.live.mint({ deal: deal, side: 'a' });
+    return (session.setup.setup as Record<string, unknown>).model;
+  };
+  assert.match(String(await model({})), /locations\/global\//);
+  assert.match(String(await model({ GOOGLE_CLOUD_LOCATION: 'asia-south1' })), /locations\/asia-south1\//);
+  assert.match(String(await model({ GOOGLE_CLOUD_LOCATION: 'asia-south1', GEMINI_LIVE_LOCATION: 'us-central1' })), /locations\/us-central1\//);
+});
+
+test('sign-up and sign-in set an HttpOnly cookie that works as the key, and sign-out clears it', async () => {
+  const app = createApp({});
+  const post = (path: string, body: object = {}) =>
+    handle(new Request(`http://x${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), app);
+  const up = await post('/api/people', { name: 'Krishna', lang: 'hi' });
+  const cookie = up.headers.get('set-cookie') ?? '';
+  assert.match(cookie, /^gawah_key=\S+; Path=\/; HttpOnly; SameSite=Lax; Max-Age=31536000$/);
+  const { signInCode } = await up.json();
+
+  const me = (headers: Record<string, string>) => handle(new Request('http://x/api/me', { headers }), app);
+  const sent = cookie.split(';')[0];
+  assert.equal((await me({ cookie: `theme=dark; ${sent}` })).status, 200);
+  assert.equal((await me({ cookie: 'gawah_key=wrong' })).status, 401);
+  assert.equal((await me({})).status, 401);
+
+  const again = await post('/api/people/signin', { code: signInCode });
+  assert.equal((await me({ cookie: again.headers.get('set-cookie')!.split(';')[0] })).status, 200);
+
+  const out = await post('/api/people/signout');
+  assert.match(out.headers.get('set-cookie') ?? '', /^gawah_key=; .*Max-Age=0/);
+});
+
+test('a form post from another site cannot sign anyone in or change a deal', async () => {
+  const app = createApp({});
+  const form = (path: string, headers: Record<string, string>) =>
+    handle(new Request(`http://x${path}`, { method: 'POST', headers, body: '{"name":"Eve","lang":"hi"}' }), app);
+  assert.equal((await form('/api/people', { 'content-type': 'text/plain' })).status, 400);
+  assert.equal((await form('/api/people', { 'content-type': 'application/x-www-form-urlencoded' })).status, 400);
+  assert.equal((await form('/api/people', { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await form('/api/people', { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' })).status, 201);
 });

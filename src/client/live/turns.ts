@@ -17,9 +17,12 @@ const MAX_QUIET = MIC_RATE * 30;
 
 /** The transcript is complete enough once it has been quiet this long after the turn ended. */
 const SETTLE_MS = 500;
-/** How long to wait for a first word of transcript. */
-const FIRST_WORD_MS = 2500;
-const LONGEST_WAIT_MS = 5000;
+/**
+ * How long to wait for a first word of transcript. Kept short because a tool call waits on this:
+ * the audio is uploaded either way, and words that come later still attach to the same clip (LATE_MS).
+ */
+const FIRST_WORD_MS = 1500;
+const LONGEST_WAIT_MS = 3000;
 /** Transcript this soon after a turn, with no new speech, still belongs to that turn. */
 const LATE_MS = 5000;
 const POLL_MS = 100;
@@ -175,14 +178,23 @@ export function createTurns({ dealId, api, clock, caption, problem }: TurnsOptio
     let waiting = true;
     collecting += 1;
     jobs.push(async () => {
+      const uploaded = upload(turn).then(
+        (noAudio) => ({ ok: true as const, noAudio }),
+        (error: unknown) => ({ ok: false as const, error }),
+      );
       if (waiting) {
         await transcript(turn);
         waiting = false;
         collecting -= 1;
       }
-      // With no words there is nothing to store yet. The audio stays in case they arrive late.
-      if (!turn.unsent.trim()) return;
-      const noAudio = await upload(turn);
+      const audio = await uploaded;
+      if (!audio.ok) throw audio.error;
+      const noAudio = audio.noAudio;
+      // With no words there is nothing to store yet. The audio is still uploaded for the Judge.
+      if (!turn.unsent.trim()) {
+        if (noAudio) tell(`The audio of what you said was not saved. ${noAudio}`);
+        return;
+      }
       let result;
       try {
         result = await api.act('add_statement', {

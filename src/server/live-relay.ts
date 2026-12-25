@@ -50,7 +50,7 @@ export default defineWebSocketHandler(async (event) => {
   if (!(await verifyRelayTicket(ticket, secret))) {
     return { upgrade() { throw new Response('Unauthorized', { status: 401 }); } };
   }
-  const url = endpoint(config.gemini.location ?? 'global');
+  const url = endpoint(config.gemini.liveLocation ?? config.gemini.location ?? 'global');
 
   return {
     async open(peer: Peer) {

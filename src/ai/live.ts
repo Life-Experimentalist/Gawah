@@ -15,7 +15,28 @@ export interface LiveSetupInput {
   today?: string;
 }
 
+/** The speaker's screen language mapped to a BCP-47 code. en-IN is always added for code-switching. */
+const LANGUAGE_HINTS: Record<string, string> = { en: 'en-IN', hi: 'hi-IN', te: 'te-IN' };
+const DEAL_WORDS = ['Gawah', 'rupee', 'rupees', 'lakh', 'lakhs', 'crore', 'crores', 'udhaar'];
+
 const hasProperties = (schema: JsonSchema): boolean => Object.keys(schema.properties ?? {}).length > 0;
+
+const uniq = (values: string[]): string[] => [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+
+/**
+ * The input-transcription hints. An empty config lets the model re-detect the language on every
+ * short utterance and drift into unrelated scripts, so the languages the speaker is likely to use
+ * are passed as hints (this biases, it does not lock out code-switching), with party names and the
+ * deal's money words as custom vocabulary. The mode is VERBATIM: this is evidence, so filler words
+ * and self-corrections are kept, never cleaned up.
+ */
+function transcriptionConfig(deal: Deal, side: Side): Record<string, unknown> {
+  const person = side === 'a' ? deal.parties.a : deal.parties.b;
+  const screen = person?.lang.split('-')[0]?.toLowerCase() ?? '';
+  const languageCodes = uniq([LANGUAGE_HINTS[screen] ?? '', 'en-IN']);
+  const names = uniq([deal.parties.a.name, deal.parties.b?.name].filter((name): name is string => Boolean(name)));
+  return { languageCodes, customVocabulary: uniq([...names, ...DEAL_WORDS]), mode: 'VERBATIM' };
+}
 
 /**
  * Every tool is BLOCKING: Gemini 3.8 Live and Gemini 4 Live (at its default thinking level) run tools in the background unless told otherwise, and
@@ -40,7 +61,7 @@ export function buildLiveSetup({ deal, side, model, voice, today }: LiveSetupInp
       },
       systemInstruction: { parts: [{ text: liveInstruction(deal, side, today) }] },
       tools: [{ functionDeclarations: liveDeclarations(side) }],
-      inputAudioTranscription: {},
+      inputAudioTranscription: transcriptionConfig(deal, side),
       outputAudioTranscription: {},
       contextWindowCompression: { slidingWindow: {} },
       // The browser adds the handle here when it reconnects.

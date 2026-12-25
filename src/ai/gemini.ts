@@ -16,14 +16,13 @@ import { toGeminiSchema } from './schema.ts';
 
 /**
  * A stable Flash model that takes audio and structured output. It had been generally available for
- * about three months when this was chosen (December 2026): older than the Gemini 4 ids, and it
- * thinks at "medium" by default, where the Flash-Lite models default to "minimal".
+ * about three months when this was chosen (December 2026): older than the Gemini 4 ids. Every
+ * built-in task runs it at thinking level "low" (see the task definitions below).
  */
 export const DEFAULT_JUDGE_MODEL = 'gemini-3.8-flash';
-/** Tried in order when the default model is overloaded or silent. Not used when a model is named. */
-export const FALLBACK_JUDGE_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash'];
-/** Agent Platform refuses 3.6 Flash to new projects, and a refusal would end the chain there. */
-export const VERTEX_FALLBACK_JUDGE_MODELS = ['gemini-3.5-flash'];
+/** Tried when the default model is overloaded or silent. Not used when a model is named. Retired
+ * ids (such as gemini-3.6-flash) must not be listed here: they only waste a hedge cycle. */
+export const FALLBACK_JUDGE_MODELS = ['gemini-3.5-flash'];
 
 export interface GeminiAiOptions {
   /** Gemini API keys (backend "developer"). The next one is used when a key answers 429 or 503. */
@@ -40,8 +39,8 @@ export interface GeminiAiOptions {
   /** How long a model is waited for alone before the next one is asked as well. */
   hedgeAfterMs?: number;
   /**
-   * How long the model reasons before answering, for every task. Unset leaves each task its own:
-   * the Writer and the yes/no check think at "low", the draft Judge at the model's default.
+   * How long the model reasons before answering, for every task. Every built-in task uses "low"
+   * unless this option overrides it.
    */
   thinkingLevel?: 'low' | 'medium' | 'high';
   fetch?: typeof fetch;
@@ -162,12 +161,11 @@ async function clipParts(audio: AudioInput[], statements: Statement[]): Promise<
  */
 export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) => Promise<AiResult<T>> {
   const backend = options.backend ?? 'developer';
-  const fallbacks = backend === 'vertex' ? VERTEX_FALLBACK_JUDGE_MODELS : FALLBACK_JUDGE_MODELS;
-  const models = [options.model ?? DEFAULT_JUDGE_MODEL, ...(options.fallbackModels ?? (options.model ? [] : fallbacks))];
+  const models = [options.model ?? DEFAULT_JUDGE_MODEL, ...(options.fallbackModels ?? (options.model ? [] : FALLBACK_JUDGE_MODELS))];
   const location = options.location ?? 'global';
   const keys = (options.keys ?? []).filter(Boolean);
   const timeoutMs = options.timeoutMs ?? 75_000;
-  const hedgeAfterMs = options.hedgeAfterMs ?? 12_000;
+  const hedgeAfterMs = options.hedgeAfterMs ?? 6_000;
   const send = options.fetch ?? fetch;
   if (backend === 'developer' && !keys.length) throw new Error('createGeminiAi needs at least one API key');
   if (backend === 'vertex' && !(options.project && options.getAccessToken)) {
@@ -182,7 +180,7 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
   // Only a hint for this instance: losing it costs time, nothing else.
   const restingUntil = new Map<string, number>();
 
-  type Failure = { why: string; busy?: boolean; retry?: boolean; overloaded?: boolean; silent?: boolean };
+  type Failure = { why: string; busy?: boolean; retry?: boolean; overloaded?: boolean; unavailable?: boolean; silent?: boolean };
   /** What one model came to. "handOver" says it was not available, so another model may be asked. */
   type Outcome<T> = { model: string; tokens: Tokens } & ({ value: T } | { why: string; handOver: boolean });
   type Call<T> = { body: unknown; read: Ask<T>['read']; until: number; dropped: AbortSignal };
@@ -211,7 +209,8 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
       return { why: describeThrown(error, timeoutMs, secrets), retry: !silent, silent };
     }
     if (reply.status !== 200) {
-      return { why: describeStatus(reply, secrets), busy: reply.status === 429 || reply.status === 503, retry: reply.status >= 500, overloaded: reply.status === 503 };
+      // 403 and 404 say this project may not call the model (Agent Platform refuses some to new projects).
+      return { why: describeStatus(reply, secrets), busy: reply.status === 429 || reply.status === 503, retry: reply.status >= 500, overloaded: reply.status === 503, unavailable: reply.status === 403 || reply.status === 404 };
     }
     const response = reply.body as GenerateReply | undefined;
     countTokens(tokens, response?.usageMetadata);
@@ -241,7 +240,7 @@ export function createGeminiAsk(options: GeminiAiOptions): <T>(request: Ask<T>) 
       } else if (outcome.retry && !retried) {
         retried = true;
       } else {
-        return { ...gone, handOver: Boolean(outcome.busy) };
+        return { ...gone, handOver: Boolean(outcome.busy || outcome.unavailable) };
       }
     }
   }
@@ -315,6 +314,7 @@ export function createGeminiAi(options: GeminiAiOptions): Ai {
         system: JUDGE_DRAFT_SYSTEM,
         schema: DRAFT_SCHEMA,
         temperature: 0,
+        thinking: 'low',
         parts: [
           caseData({
             today: input.today,

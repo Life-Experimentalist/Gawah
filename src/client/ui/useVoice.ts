@@ -16,11 +16,12 @@ export interface Caption {
 export function useVoice(dealId: string, onTool: (result: ActionResult) => void) {
   const [state, setState] = useState<VoiceState | 'idle'>('idle');
   const [captions, setCaptions] = useState<Caption[]>([]);
-  const [level, setLevel] = useState(0);
   const [replyMs, setReplyMs] = useState<number | null>(null);
   const [checkingSince, setCheckingSince] = useState<number | null>(null);
   const [problem, setProblem] = useState('');
   const call = useRef<VoiceCall | null>(null);
+  /** Where the mic level goes. It is written straight to the mic's style, so a sound never re-draws the page. */
+  const levelSink = useRef<((level: number) => void) | null>(null);
   /** Goes up on every start and stop, so a call that arrives late is hung up. */
   const turn = useRef(0);
   const tool = useRef(onTool);
@@ -32,7 +33,7 @@ export function useVoice(dealId: string, onTool: (result: ActionResult) => void)
     call.current = null;
     setState('idle');
     setCheckingSince(null);
-    setLevel(0);
+    levelSink.current?.(0);
   }
 
   /** Call from the tap itself. Pass `audio` when something has to be awaited first. */
@@ -66,7 +67,7 @@ export function useVoice(dealId: string, onTool: (result: ActionResult) => void)
             return next.slice(-4);
           });
         },
-        level: (value) => current() && setLevel(value),
+        level: (value) => { if (current()) levelSink.current?.(value); },
         tool: (_name, result) => current() && tool.current(result),
         replyTime: (ms) => current() && setReplyMs(ms),
         problem: (message) => current() && setProblem(message),
@@ -97,7 +98,7 @@ export function useVoice(dealId: string, onTool: (result: ActionResult) => void)
   }, [dealId]);
 
   const live = state !== 'idle' && state !== 'closed';
-  return { state, live, captions, level, replyMs, checkingSince, problem, start, stop, send };
+  return { state, live, captions, levelSink, replyMs, checkingSince, problem, start, stop, send };
 }
 
 export type Voice = ReturnType<typeof useVoice>;

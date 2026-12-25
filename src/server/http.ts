@@ -9,7 +9,7 @@ import {
 import type { PersonRef } from '../core/types.ts';
 import { Invalid } from '../core/util.ts';
 import type { App } from './app.ts';
-import { bearer } from './auth.ts';
+import { bearer, cookieKey, keyCookie } from './auth.ts';
 import { fail, json, readBytes, readJson } from './wire.ts';
 
 interface Call {
@@ -35,9 +35,17 @@ const text = (value: unknown, name: string): string => {
   return value;
 };
 
+/** A page on another site cannot send application/json without a preflight, so a form post cannot set the cookie. */
+function jsonOnly(request: Request): void {
+  const type = request.headers.get('content-type');
+  if (type && !/^application\/json(;|$)/i.test(type)) throw new Invalid('send JSON');
+}
+
 async function signUp({ app, request }: Call): Promise<Response> {
+  jsonOnly(request);
   const body = await readJson(request);
-  return json(await createPerson(app.deps, text(body.name, 'name'), text(body.lang, 'lang')), 201);
+  const created = await createPerson(app.deps, text(body.name, 'name'), text(body.lang, 'lang'));
+  return json(created, 201, { 'set-cookie': keyCookie(created.token, app.config.production) });
 }
 
 async function liveSession({ app, request, me }: Call): Promise<Response> {
@@ -64,11 +72,13 @@ const ROUTES: Route[] = [
   {
     method: 'POST', path: ['people', 'signin'], open: true,
     async run({ app, request }) {
+      jsonOnly(request);
       const found = await signIn(app.deps, text((await readJson(request)).code, 'code'));
       if (!found) return fail(403, 'forbidden', 'That sign-in code is not right');
-      return json(found);
+      return json(found, 200, { 'set-cookie': keyCookie(found.token, app.config.production) });
     },
   },
+  { method: 'POST', path: ['people', 'signout'], open: true, async run({ app }) { return json({ ok: true }, 200, { 'set-cookie': keyCookie('', app.config.production) }); } },
   {
     // The code is the secret. It shows only who sent it, never the deal.
     method: 'GET', path: ['invites', ':'], open: true,
@@ -155,10 +165,12 @@ export async function handle(request: Request, app: App): Promise<Response> {
   const chosen = found.find((f) => f.route.method === request.method);
   if (!chosen) return fail(405, 'invalid', 'That method is not used here', { allow: found.map((f) => f.route.method).join(', ') });
 
+  // The cookie is SameSite=Lax already. This also refuses a change that a browser says began on another site.
+  if (request.method !== 'GET' && request.headers.get('sec-fetch-site') === 'cross-site') return fail(403, 'forbidden', 'Only the Gawah pages may do that');
   try {
     let me: PersonRef | null = null;
     if (!chosen.route.open) {
-      me = await authenticate(app.deps, bearer(request));
+      me = await authenticate(app.deps, bearer(request) || cookieKey(request));
       if (!me) return fail(401, 'forbidden', 'Sign in again');
     }
     return await chosen.route.run({ app, request, params: chosen.params, me: me! });

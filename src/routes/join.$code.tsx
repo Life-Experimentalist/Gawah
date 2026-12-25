@@ -5,11 +5,12 @@ import { Loader } from '@cloudflare/kumo/components/loader';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { api, readSession, type Session } from '../client/api.ts';
+import { privateHead } from '../client/site.ts';
 import { strings } from '../client/strings.ts';
 import { Note, Shell } from '../client/ui/Shell.tsx';
 import { SignUp, Welcome, preferredLang } from '../client/ui/SignUp.tsx';
 
-export const Route = createFileRoute('/join/$code')({ ssr: false, component: Join });
+export const Route = createFileRoute('/join/$code')({ ssr: false, head: () => privateHead('Join a deal | Gawah'), component: Join });
 
 function Join() {
   const { code } = Route.useParams();

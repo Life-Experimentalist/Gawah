@@ -7,7 +7,7 @@ export interface Config {
   ai: 'gemini' | 'fake';
   store: 'memory' | 'google';
   /** Only read when ai is "gemini". Undefined means the adapter's default. */
-  gemini: { keys: string[]; backend: 'developer' | 'vertex'; model?: string; liveModel?: string; voice?: string; location?: string; thinking?: 'low' | 'medium' | 'high' };
+  gemini: { keys: string[]; backend: 'developer' | 'vertex'; model?: string; liveModel?: string; voice?: string; location?: string; liveLocation?: string; thinking?: 'low' | 'medium' | 'high' };
   /** Signs the short-lived ticket the phone shows the voice relay. Only read when the backend is "vertex". */
   liveRelaySecret: string;
   /** Only read when store is "google" or the Judge runs on Vertex. */
@@ -53,6 +53,7 @@ export function readConfig(env: Env): Config {
       liveModel: set('GEMINI_LIVE_MODEL'),
       voice: set('GEMINI_LIVE_VOICE'),
       location: set('GOOGLE_CLOUD_LOCATION'),
+      liveLocation: set('GEMINI_LIVE_LOCATION'),
       thinking: set('GEMINI_THINKING') ? choice<'low' | 'medium' | 'high'>(env, 'GEMINI_THINKING', ['low', 'medium', 'high'], 'low') : undefined,
     },
     google: {

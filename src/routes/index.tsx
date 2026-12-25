@@ -3,6 +3,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { readSession, type Session } from '../client/api.ts';
+import { publicHead } from '../client/site.ts';
 import { strings } from '../client/strings.ts';
 import { runTour } from '../client/tour.ts';
 import { Home } from '../client/ui/Home.tsx';
@@ -10,7 +11,7 @@ import { Shell } from '../client/ui/Shell.tsx';
 import { SignIn, SignUp, Welcome, preferredLang } from '../client/ui/SignUp.tsx';
 
 // The session lives on the phone, so there is nothing to render on the server.
-export const Route = createFileRoute('/')({ ssr: false, component: Start });
+export const Route = createFileRoute('/')({ ssr: false, head: () => publicHead('/'), component: Start });
 
 function Start() {
   const [session, setSession] = useState<Session | null>(readSession);

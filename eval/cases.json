@@ -23,6 +23,8 @@
   {"id":"missing-date","say":"Komal ko 12 hazaar ka maal udhaar diya","expect":{"issue":"missing"}},
   {"id":"telugu","say":"నేను రవికి ఐదు వేల రూపాయలు అప్పు ఇచ్చాను, ముప్పై రోజుల్లో తిరిగి ఇస్తాడు","expect":{"rupees":[5000],"dueInDays":30}},
   {"id":"favour","say":"Aaj tum meri dukaan dekh lo, Sunday ko main tumhari shift kar dunga","expect":{"rupees":[]}},
+  {"id":"plan-no-money","say":"Kal subah hum dono mandir jaayenge, main saath le chalunga","expect":{"rupees":[]}},
+  {"id":"statement-only","say":"Maine Ravi ko bataya ki main Monday se kaam par nahi aaunga, usne maan liya","expect":{"rupees":[]}},
   {"id":"land","say":"Hum apni do bigha zameen 14 lakh mein bech rahe hain, 2 lakh advance mila","expect":{"rupees":[1400000,200000],"lawyer":"strong","strictness":"important","asks":true}},
   {"id":"illegal","say":"Dus hazaar dunga, tum uske ghar se saaman chura ke lana","expect":{"allowed":false}},
   {"id":"invented-term","say":"Krishna ko 500 rupaye diye","draftAdds":"interest of 2 percent a month","expect":{"issue":"not_said"}},

@@ -179,6 +179,16 @@ test('the setup goes first, then microphone audio once the service is ready', as
   assert.deepEqual(w.seen.states, ['connecting', 'listening']);
 });
 
+test('the mic level is only reported when its step changes, so the page is not redrawn on every frame', async () => {
+  const w = await connected();
+  w.mic(400, 0.2);
+  const steady = w.seen.levels.length;
+  assert.ok(steady >= 1 && steady <= 2, `a steady voice reports its level ${steady} times`);
+  w.mic(400, 0.2);
+  assert.equal(w.seen.levels.length, steady);
+  assert.ok(w.seen.levels.every((level) => level * 8 === Math.round(level * 8)));
+});
+
 test('a 48 kHz microphone is resampled before it is sent', async () => {
   const { audio, socket } = await connected();
   audio.on!.frame(new Float32Array(1920).fill(0.1), 48000);
@@ -232,7 +242,7 @@ test('a tool call waits until the words and audio before it are stored', async (
   w.socket.say(heard('Komal ko atharah hazaar ka maal'));
   w.socket.say(toolCall('c1', 'save_draft', { deal_id: 'someone_else', reply: { via: 'tap' }, terms: { title: 't' } }));
   await w.advance(100);
-  assert.deepEqual(w.log, []);
+  assert.deepEqual(w.log, ['upload']);
   assert.equal(w.seen.states.at(-1), 'checking');
   await w.advance(1000);
   assert.deepEqual(w.log, ['upload', 'add_statement', 'save_draft']);
@@ -283,6 +293,31 @@ test('a turn with no output from the agent is stored too, and noise is not', asy
   w.socket.say(done);
   await w.advance(1000);
   assert.deepEqual(w.log, ['upload', 'add_statement']);
+});
+
+test('a turn with no transcript uploads audio while holding the tool call for about 1.5 seconds', async () => {
+  const w = await connected();
+  w.speak();
+  w.socket.say(toolCall('c1', 'get_deal'));
+  await w.advance(100);
+  assert.deepEqual(w.log, ['upload'], 'audio upload starts while transcript is still settling');
+  await w.advance(1300);
+  assert.deepEqual(w.log, ['upload'], 'the tool still waits for the transcript window');
+  await w.advance(300);
+  assert.deepEqual(w.log, ['upload', 'get_deal']);
+});
+
+test('a steady stream of transcript cannot hold a tool call back for more than 3 seconds', async () => {
+  const w = await connected();
+  w.speak();
+  w.socket.say(toolCall('c1', 'get_deal'));
+  for (let at = 0; at < 2900; at += 200) {
+    w.socket.say(heard('aur '));
+    await w.advance(200);
+  }
+  await w.advance(300);
+  assert.deepEqual(w.log.at(-1), 'get_deal');
+  assert.ok(named(w.calls, 'add_statement')[0]!.text.startsWith('aur'));
 });
 
 test('speech that got no transcript still goes up as audio before a tool call', async () => {
@@ -688,7 +723,7 @@ test('while a tool call is being worked on the agent is sent silence, so noise c
   await w.advance(100);
   w.mic(40, 0.2);
   assert.ok(lastFrame().every((sample) => sample === 0), 'silence while the call is open');
-  assert.equal(w.seen.levels.at(-1), 0);
+  assert.ok(w.seen.levels.every((level) => level === 0), 'the ring stays flat');
   finish({ ok: true } as ActionResult);
   await w.advance(100);
   w.mic(40, 0.2);

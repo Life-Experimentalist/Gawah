@@ -111,6 +111,15 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
 
   let resample: ((input: Float32Array) => Float32Array) | undefined;
   let micRate = 0;
+  // A frame comes every few tens of milliseconds, and each level re-draws the page. Eighths are
+  // enough for the ring around the mic, and nothing is sent while the step stays the same.
+  let shownLevel = 0;
+  function showLevel(level: number): void {
+    const step = Math.round(level * 8) / 8;
+    if (step === shownLevel) return;
+    shownLevel = step;
+    events.level(step);
+  }
   function frame(samples: Float32Array, rate: number): void {
     if (closed) return;
     if (!resample || rate !== micRate) {
@@ -121,11 +130,11 @@ export async function startVoice(options: VoiceOptions): Promise<VoiceCall> {
     if (!pcm.length) return;
     // While the agent waits for a check, any speech or noise would cancel it and start it again.
     if ([...open].some((id) => !cancelled.has(id))) {
-      events.level(0);
+      showLevel(0);
       if (ready) sendAudio(new Int16Array(pcm.length));
       return;
     }
-    events.level(Math.min(1, loudness(pcm) * 5));
+    showLevel(Math.min(1, loudness(pcm) * 5));
     if (!ready) return;
     // Loud frames during playback are mostly echo, and ones while an answer is owed are mostly
     // noise, so neither moves the reply timer.

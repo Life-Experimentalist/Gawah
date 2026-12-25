@@ -62,12 +62,12 @@ Moving to another host means a new adapter folder and a build preset. `src/core`
 
 ## Models and settings
 
-The Judge and Writer default to `gemini-3.8-flash`, with `gemini-3.6-flash` and
-`gemini-3.5-flash` as backups. If a model has not answered after 12 seconds, the next one is asked
-as well and the first well-formed answer wins. A model that was unavailable or overtaken is rested
-for a minute, and a key that is out of quota is swapped for the next. A badly formed or blocked
-answer is retried at most once and never passed to another model. The extra call costs tokens that
-the activity log does not count. The voice agent is `gemini-4-live`. Which AI and store are
+The Judge and Writer default to `gemini-3.8-flash`, with `gemini-3.5-flash` as a backup. If a
+model has not answered after 6 seconds, the next one is asked as well and the first well-formed
+answer wins. A model that was unavailable or overtaken is rested for a minute, and a key that is
+out of quota is swapped for the next. A badly formed or blocked answer is retried at most once and
+never passed to another model. The extra call costs tokens that the activity log does not count.
+The voice agent is `gemini-4-live` on the Gemini API and `gemini-3.8-live` on Vertex. Which AI and store are
 used, and every other setting, comes from the environment (`.env.example`). With nothing set, a
 laptop run uses a memory store and a scripted stand-in that the page labels as fake.
 
@@ -129,6 +129,36 @@ estimated from the measured tokens. Nothing on screen is a target or a made-up n
 - MCP can never approve for a person: `record_approval` is not offered, and `save_draft` over MCP
   only checks a draft.
 - Gemini keys stay on the server. The phone gets a one-use Live token.
+
+## Installable app, search and print
+
+- The site is an installable web app: `public/manifest.webmanifest`, icons (any and maskable), and
+  `public/sw.js`. The service worker caches only the app's own built files and icons. It never
+  caches `/api`, `/mcp`, `/health`, `/d/` or `/join/`, and page navigations always go to the
+  network, with `public/offline.html` shown when there is none. A new version is applied only when
+  the person taps Reload. It registers in production builds only.
+- Search and link previews: public pages (`/`, `/legal`) carry a canonical address, Open Graph and
+  Twitter tags and JSON-LD (`src/client/site.ts`). Deals and invites are `noindex` and disallowed in
+  `public/robots.txt`. Pages are rendered in the browser, so crawlers rely on these tags and the
+  `noscript` text; none of this has been measured against a search engine.
+- The printed record (`RecordSheet`) is the browser's Save as PDF, so Hindi and Telugu render with the
+  phone's own fonts. It is styled by the print block at the end of `app.css`.
+
+## Screen sizes
+
+The phone layout is the base. `src/styles/app.css` ends with the size tiers, which only change two
+variables (`--measure`, the page width, and `--gutter`, the side padding) plus a few columns:
+
+- under 22.5rem (foldable cover screens): tighter padding and cover.
+- 40rem to 60rem (tablets, unfolded foldables in portrait): a centred 46rem page, two columns on Home.
+- 60rem and up (laptops): two column deal page. 90rem and up: wider page.
+- under 32rem tall (phone held sideways): shorter cover, dock and captions.
+- two screens side by side (`horizontal-viewport-segments: 2`): columns take one screen each, the
+  step track skips the hinge, the voice dock sits in the first screen.
+- two screens stacked (`vertical-viewport-segments: 2`): the dock takes the lower screen.
+
+Checked in Chromium with emulated viewports and its display feature emulation (nothing sits under
+the hinge). Not yet checked on real foldables, tablets or a real phone dock.
 
 ## Status
 

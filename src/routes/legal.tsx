@@ -2,13 +2,14 @@
 // No lawyer has reviewed it, and the page says so.
 
 import { createFileRoute } from '@tanstack/react-router';
+import { publicHead } from '../client/site.ts';
 import { strings } from '../client/strings.ts';
 import { Shell } from '../client/ui/Shell.tsx';
 import { preferredLang } from '../client/ui/SignUp.tsx';
 
 export const Route = createFileRoute('/legal')({
   ssr: false,
-  head: () => ({ meta: [{ title: 'Privacy and what Gawah is not' }] }),
+  head: () => publicHead('/legal', 'Privacy, and what Gawah is not | Gawah', 'What Gawah keeps, who can see it, and what it is not. Gawah is a prototype and not a legal contract, legal advice or a registration of anything.'),
   component: Legal,
 });
 
